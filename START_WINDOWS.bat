@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
   echo Creating virtual environment...
   %PYTHON_CMD% -m venv .venv || (pause & exit /b 1)
 )
-".venv\Scripts\python.exe" -c "import flask, reportlab, waitress" >nul 2>&1 || (
+".venv\Scripts\python.exe" -c "import flask, reportlab, waitress, psycopg; from vercel.blob import sync" >nul 2>&1 || (
   echo Installing dependencies - internet required on first run...
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt || (echo Setup failed. & pause & exit /b 1)
 )

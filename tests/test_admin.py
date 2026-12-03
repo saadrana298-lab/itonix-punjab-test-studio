@@ -12,7 +12,7 @@ def test_admin_dashboard_and_books_pages(client):
     assert "Admin Panel" in html
     assert "Books in catalog" in html
     html = client.get("/admin/books").get_data(as_text=True)
-    assert "Books folder" in html
+    assert "Reference books" in html
     assert "Add a book manually" in html
 
 

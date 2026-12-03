@@ -178,6 +178,16 @@ def books_delete(book_id):
 
 @admin_bp.get("/books/file/<path:relpath>")
 def books_download(relpath):
+    if current_app.config.get('CLOUD_STORAGE'):
+        from io import BytesIO
+        from .cloud_books import download_book
+        from vercel.blob import BlobNotFoundError
+        try:
+            data, filename = download_book(relpath)
+        except (KeyError, BlobNotFoundError):
+            abort(404)
+        return send_file(BytesIO(data), mimetype='application/pdf',
+                         as_attachment=True, download_name=filename)
     base = Path(_base())
     target = (base / relpath).resolve()
     if base.resolve() not in target.parents or not target.is_file():

@@ -2,7 +2,7 @@ ITONIX SOLUTIONS - PUNJAB TEST STUDIO
 
 WINDOWS QUICK START
 1. Extract this ZIP to a normal folder.
-2. Install Python 3.11 or later if needed.
+2. Install Python 3.12 or later if needed (3.13 recommended).
 3. Double-click START_WINDOWS.bat. First setup needs internet.
 4. Open http://127.0.0.1:5000 in Chrome or Edge.
 5. Choose Create account. Use a password of 12-128 characters.
@@ -36,13 +36,14 @@ python -m pip_audit
 python -m bandit -r src
 
 DEPLOYMENT
-Designed for one persistent server with a writable data directory.
-Use Waitress (included), HTTPS, PTS_HTTPS=1 and a unique SECRET_KEY.
-Store secrets outside source control. Back up SQLite and books.
-Do not deploy this SQLite/local-files edition unchanged to Vercel serverless:
-accounts and saved papers need durable shared storage there. Migration to managed
-PostgreSQL/object storage and shared rate limiting is needed for that deployment.
-No public deployment was performed.
+Local installations use Waitress and a writable data directory.
+Vercel installations use managed PostgreSQL and private Blob storage, with separate
+production and preview data. Set stable SECRET_KEY, DATABASE_URL, PTS_CLOUD_STORAGE=1,
+BLOB_READ_WRITE_TOKEN and PTS_HTTPS=1 through Vercel environment settings.
+Run the explicit schema migration before release. See docs/MAINTENANCE.md for
+deployment checks, migrations, private-storage tests and recovery instructions.
+Cloud reference-PDF uploads must be smaller than 4 MB.
+Store secrets outside source control. Back up database data and reference PDFs.
 
 PAPER CONTENT
 General Matric board-style practice layout; not official BISE-issued papers or

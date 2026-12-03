@@ -28,3 +28,6 @@ punjab_saved_tests.json
 # Book PDFs are several GB — never commit them (folder structure is kept
 # through the .gitkeep files).
 books/**/*.pdf
+
+.vercel
+.env*

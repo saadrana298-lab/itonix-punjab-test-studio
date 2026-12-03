@@ -6,9 +6,11 @@ saved-paper libraries, and downloadable A4 PDFs with a faint logo watermark.
 **Start here:** [Windows setup and current limitations](START_HERE.txt) ·
 [Maintenance and deployment pipeline](docs/MAINTENANCE.md).
 
-**Hosting status:** this revision is the tested local/persistent-server edition.
-Vercel hosting is pending account linking and migration to durable cloud storage.
-Do not use temporary SQLite storage for a public Vercel deployment.
+**Hosting:** local installations use SQLite. Vercel uses managed PostgreSQL for
+accounts, sessions, saved papers and custom questions, plus private Blob storage
+for reference PDFs. Production and preview resources are separate. Cloud uploads
+are limited to files smaller than 4 MB. See the maintenance guide for migration,
+deployment and recovery commands.
 
 **Paper format:** general Matric practice layout for Classes 9 and 10, with
 configurable marks, time and question counts. It is not an official BISE Lahore

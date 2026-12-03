@@ -1,0 +1,13 @@
+.venv
+.git
+.env
+.env.*
+__pycache__
+.pytest_cache
+backups
+instance
+/data
+validation
+*.sqlite3
+*.sqlite3-*
+books/**/*.pdf

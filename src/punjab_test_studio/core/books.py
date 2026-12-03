@@ -44,6 +44,14 @@ CUSTOM_BOOKS_NAME = "custom_books.json"
 CUSTOM_QUESTIONS_NAME = "custom_questions.json"
 
 
+def _cloud():
+    from flask import has_app_context, current_app
+    if has_app_context() and current_app.config.get('CLOUD_STORAGE'):
+        from ..web import cloud_books
+        return cloud_books
+    return None
+
+
 def books_dir():
     """Resolve the books folder (see module docstring)."""
     env = os.environ.get("PTS_BOOKS_DIR")
@@ -94,6 +102,9 @@ def _safe_name(filename):
 # ---------------------------------------------------------------- books
 
 def read_custom_books(base=None):
+    backend = _cloud()
+    if backend:
+        return backend.read_custom_books(base)
     base = Path(base) if base else books_dir()
     items = _read_json(base / CUSTOM_BOOKS_NAME, [])
     return items if isinstance(items, list) else []
@@ -101,6 +112,9 @@ def read_custom_books(base=None):
 
 def list_books(base=None):
     """Catalog + custom books, each with a ``present`` file flag."""
+    backend = _cloud()
+    if backend:
+        return backend.list_books(base)
     base = Path(base) if base else books_dir()
     out = []
     for entry in load_catalog():
@@ -141,7 +155,7 @@ def books_summary(base=None):
     manual = [i for i in items if i["source"] != "catalog"]
     questions = read_custom_questions(base)
     return {
-        "books_dir": str(Path(base) if base else books_dir()),
+        "books_dir": "Private cloud storage" if _cloud() else str(Path(base) if base else books_dir()),
         "catalog_books": len([i for i in items
                               if i["source"] == "catalog"]),
         "total_books": len(items),
@@ -161,6 +175,9 @@ def add_book(meta, file_bytes=None, filename=None, base=None):
     year, medium, chapters (list or one-per-line text).
     Returns the stored book dict.
     """
+    backend = _cloud()
+    if backend:
+        return backend.add_book(meta, file_bytes, filename, base)
     base = Path(base) if base else books_dir()
     base.mkdir(parents=True, exist_ok=True)
     title = str(meta.get("title") or "").strip()
@@ -212,6 +229,9 @@ def add_book(meta, file_bytes=None, filename=None, base=None):
 
 def delete_book(book_id, base=None):
     """Remove a manually registered book (and its file, if manual)."""
+    backend = _cloud()
+    if backend:
+        return backend.delete_book(book_id, base)
     base = Path(base) if base else books_dir()
     items = read_custom_books(base)
     kept, removed = [], None
@@ -265,6 +285,9 @@ def import_books_from_folder(source, base=None):
 # ------------------------------------------------------------ questions
 
 def read_custom_questions(base=None):
+    backend = _cloud()
+    if backend:
+        return backend.read_custom_questions(base)
     base = Path(base) if base else books_dir()
     data = _read_json(base / CUSTOM_QUESTIONS_NAME, {})
     return data if isinstance(data, dict) else {}
@@ -288,6 +311,9 @@ def add_question(level, subject, kind, payload, base=None):
     """
     if kind not in ("mcq", "short", "long"):
         raise ValueError("Unknown question type: %r" % kind)
+    backend = _cloud()
+    if backend:
+        return backend.add_question(level, subject, kind, payload, base)
     base = Path(base) if base else books_dir()
     data = read_custom_questions(base)
     key = "%s|%s" % (level, subject)
@@ -351,6 +377,9 @@ def add_questions_bulk(level, subject, kind, text, base=None):
 
 
 def delete_question(level, subject, kind, index, base=None):
+    backend = _cloud()
+    if backend:
+        return backend.delete_question(level, subject, kind, index, base)
     base = Path(base) if base else books_dir()
     data = read_custom_questions(base)
     key = "%s|%s" % (level, subject)

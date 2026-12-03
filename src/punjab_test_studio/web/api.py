@@ -42,6 +42,13 @@ def _error(message, status=400):
 @api_bp.get("/health")
 def health():
     from .. import __version__
+    from .database import db
+    try:
+        row = db().execute('SELECT version FROM schema_version WHERE version=1').fetchone()
+        if row is None:
+            return jsonify(status='unavailable'), 503
+    except Exception:
+        return jsonify(status='unavailable'), 503
     return jsonify({"status": "ok", "service": "punjab-test-studio",
                     "version": __version__})
 

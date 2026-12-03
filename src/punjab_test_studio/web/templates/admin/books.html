@@ -4,9 +4,8 @@
 <div class="page-head">
   <div>
     <span class="eyebrow dark">ADMIN PANEL</span>
-    <h1>Books folder</h1>
-    <p>{{ summary.files_present }} of {{ summary.total_books }} book files
-    are present in <code>{{ summary.books_dir }}</code>.</p>
+    <h1>Reference books</h1>
+    <p>{{ summary.files_present }} reference PDFs available in your library.</p>
   </div>
   <a class="button" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
 </div>
@@ -16,10 +15,9 @@
 {{ skipped or 0 }} skipped (already present).</p>
 {% endif %}
 
-<p class="muted">A book marked <em>Not in folder</em> is in the catalog — copy its PDF
-to the path shown (or use Import on the Admin dashboard, or upload it
-below) and it will show as present. Its question bank, where one was
-built from it, already ships inside the app.</p>
+<p class="muted">Catalog titles may have no PDF attached. Upload reference PDFs below;
+uploads do not automatically extract questions. Add questions through the question library.</p>
+{% if config.CLOUD_STORAGE %}<p class="notice">Private PDF uploads must be smaller than 4 MB. Split larger books into chapters before uploading.</p>{% endif %}
 
 <form method="get" class="card filter-bar">
   <label>Level
@@ -49,7 +47,7 @@ built from it, already ships inside the app.</p>
       <td class="nowrap">{% if book.size_bytes %}{{ "%.1f"|format(book.size_bytes / 1048576) }} MB{% endif %}</td>
       <td>
         {% if book.present %}<span class="badge ok">Present</span>
-        {% elif book.source == 'catalog' %}<span class="badge warn">Not in folder</span>
+        {% elif book.source == 'catalog' %}<span class="badge warn">No PDF attached</span>
         {% else %}<span class="badge">{{ book.status }}</span>{% endif %}
       </td>
       <td class="row-actions">

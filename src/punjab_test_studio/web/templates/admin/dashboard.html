@@ -5,10 +5,10 @@
   <div>
     <span class="eyebrow dark">ADMIN PANEL</span>
     <h1>Dashboard</h1>
-    <p>Books folder: <code>{{ summary.books_dir }}</code></p>
+    <p>Manage reference books and your question library.</p>
   </div>
   <div class="actions">
-    <a class="button" href="{{ url_for('admin.books') }}">📚 Books folder</a>
+    <a class="button" href="{{ url_for('admin.books') }}">📚 Reference books</a>
     <a class="button" href="{{ url_for('admin.questions') }}">✎ Manual questions</a>
   </div>
 </div>
@@ -19,12 +19,12 @@
   <div class="card stat-card">
     <span class="stat-label">Books in catalog</span>
     <p class="stat">{{ summary.catalog_books }}</p>
-    <p>Every downloaded book, listed in <code>books/books_catalog.json</code>.</p>
+    <p>Reference titles listed in the included catalog.</p>
   </div>
   <div class="card stat-card">
     <span class="stat-label">Book files present</span>
     <p class="stat">{{ summary.files_present }} / {{ summary.total_books }}</p>
-    <p>PDF files actually inside the books folder right now.</p>
+    <p>Reference PDFs available to download.</p>
   </div>
   <div class="card stat-card">
     <span class="stat-label">Manually added books</span>
@@ -39,6 +39,7 @@
   </div>
 </div>
 
+{% if config.ALLOW_LOCAL_IMPORT and not config.CLOUD_STORAGE %}
 <section class="card">
   <h2>Import all books from a local folder</h2>
   <p>Point this at a folder that already holds the downloaded books
@@ -54,4 +55,5 @@
     <button type="submit" class="primary">Import books</button>
   </form>
 </section>
+{% endif %}
 {% endblock %}

@@ -50,7 +50,10 @@ class Config:
     SAVED_TESTS_FILE = os.environ.get("PTS_SAVED_TESTS_FILE", "")
     BOOKS_DIR = os.environ.get("PTS_BOOKS_DIR", "")
     ADMIN_PASSWORD = os.environ.get("PTS_ADMIN_PASSWORD", "")
-    MAX_CONTENT_LENGTH = 20 * 1024 * 1024  # book PDF uploads
+    DATABASE_URL = os.environ.get("DATABASE_URL", "")
+    CLOUD_STORAGE = os.environ.get("PTS_CLOUD_STORAGE", "0") == "1"
+    VERCEL = os.environ.get("VERCEL", "0") == "1"
+    MAX_CONTENT_LENGTH = 4 * 1024 * 1024 if VERCEL else 20 * 1024 * 1024
     HOST = os.environ.get("HOST", "127.0.0.1")
     PORT = int(os.environ.get("PORT", "5000"))
     JSON_AS_ASCII = False
@@ -72,6 +75,9 @@ class TestingConfig(Config):
     # Never let a developer's local .env leak into the test run.
     ADMIN_PASSWORD = ""
     BOOKS_DIR = ""
+    DATABASE_URL = ""
+    CLOUD_STORAGE = False
+    VERCEL = False
 
 
 CONFIGS = {

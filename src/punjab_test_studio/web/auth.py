@@ -3,7 +3,6 @@ import json
 import hashlib
 import re
 import secrets
-import sqlite3
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -11,15 +10,9 @@ from pathlib import Path
 from flask import (Blueprint, abort, current_app, g, jsonify, redirect,
                    render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
+from .database import db, migrate, INTEGRITY_ERRORS
 
 auth_bp = Blueprint('auth', __name__)
-
-
-def db():
-    if 'db' not in g:
-        g.db = sqlite3.connect(current_app.config['DATABASE'], timeout=20)
-        g.db.row_factory = sqlite3.Row
-    return g.db
 
 
 def csrf_token():
@@ -40,42 +33,40 @@ def start_session(user_id):
     session['user_id'] = user_id
     session.permanent = True
     now = time.time()
-    with db():
+    with db().transaction():
         db().execute('DELETE FROM sessions WHERE digest=? OR expires<=?', (old_digest, now))
         db().execute('INSERT INTO sessions(digest, user_id, expires) VALUES (?, ?, ?)',
                      (_session_digest(), user_id, now + 8 * 3600))
 
 
 def init_auth(app):
-    directory = Path(app.config.get('DATA_DIR') or app.instance_path)
-    directory.mkdir(parents=True, exist_ok=True)
-    if not app.config.get('SECRET_KEY') or app.config['SECRET_KEY'] in {'dev-only-change-me', 'change-me-to-a-long-random-string'}:
-        key = directory / '.session-key'
-        try:
-            with key.open('x', encoding='utf-8') as handle:
-                handle.write(secrets.token_hex(32))
-        except FileExistsError:
-            pass
-        app.config['SECRET_KEY'] = key.read_text().strip()
-    app.config.setdefault('DATABASE', str(directory / 'studio.sqlite3'))
+    cloud = bool(app.config.get('DATABASE_URL'))
+    if app.config.get('VERCEL') and not cloud:
+        raise RuntimeError('Vercel requires a durable DATABASE_URL.')
+    if app.config.get('CLOUD_STORAGE') and not cloud:
+        raise RuntimeError('Cloud storage requires PostgreSQL for durable metadata.')
+    if cloud:
+        if len(app.config.get('SECRET_KEY') or '') < 32:
+            raise RuntimeError('A stable SECRET_KEY of at least 32 characters is required.')
+    else:
+        directory = Path(app.config.get('DATA_DIR') or app.instance_path)
+        directory.mkdir(parents=True, exist_ok=True)
+        if not app.config.get('SECRET_KEY') or app.config['SECRET_KEY'] in {'dev-only-change-me', 'change-me-to-a-long-random-string'}:
+            key = directory / '.session-key'
+            try:
+                with key.open('x', encoding='utf-8') as handle:
+                    handle.write(secrets.token_hex(32))
+            except FileExistsError:
+                pass
+            app.config['SECRET_KEY'] = key.read_text().strip()
+        app.config.setdefault('DATABASE', str(directory / 'studio.sqlite3'))
     app.config.setdefault('CSRF_ENABLED', True)
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
                       PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
-    with app.app_context():
-        db().executescript('''
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE, password TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS papers (
-                id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, body TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS attempts (identity TEXT NOT NULL, at REAL NOT NULL);
-            CREATE INDEX IF NOT EXISTS attempts_lookup ON attempts(identity, at);
-            CREATE TABLE IF NOT EXISTS sessions (
-                digest TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires REAL NOT NULL);
-            CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
-        ''')
-        db().commit()
-        g.pop('db').close()
+    if not cloud:
+        with app.app_context():
+            migrate(db())
+            g.pop('db').close()
     app.register_blueprint(auth_bp)
     app.jinja_env.globals['csrf_token'] = csrf_token
 
@@ -111,10 +102,14 @@ def init_auth(app):
                 abort(400, 'A JSON object is required.')
         if endpoint in {'auth.signin', 'auth.signup', 'admin.login_post'} and request.method == 'POST':
             identity = request.remote_addr or 'local'
+            if app.config.get('VERCEL'):
+                # Vercel overwrites this header at its trusted ingress.
+                identity = request.headers.get('x-vercel-forwarded-for', identity).split(',')[0].strip()
             now = time.time()
-            with db():
+            with db().transaction():
+                db().lock('auth-attempts:' + identity)
                 db().execute('DELETE FROM attempts WHERE at < ?', (now - 900,))
-                count = db().execute('SELECT count(*) FROM attempts WHERE identity=?', (identity,)).fetchone()[0]
+                count = db().execute('SELECT count(*) AS total FROM attempts WHERE identity=?', (identity,)).fetchone()['total']
                 if count >= 20:
                     return render_template('auth.html', mode='signin', error='Too many attempts. Try again in 15 minutes.'), 429
                 db().execute('INSERT INTO attempts VALUES (?, ?)', (identity, now))
@@ -149,12 +144,12 @@ def signup():
             error = 'Passwords do not match.'
         else:
             try:
-                with db():
-                    row = db().execute('INSERT INTO users(name,email,password) VALUES (?,?,?)',
-                                       (name, email, generate_password_hash(password)))
-                start_session(row.lastrowid)
+                with db().transaction():
+                    row = db().execute('INSERT INTO users(name,email,password) VALUES (?,?,?) RETURNING id',
+                                       (name, email, generate_password_hash(password))).fetchone()
+                start_session(row['id'])
                 return redirect(url_for('web.index'))
-            except sqlite3.IntegrityError:
+            except INTEGRITY_ERRORS:
                 error = 'Unable to create an account with these details. Try signing in.'
     return render_template('auth.html', mode='signup', error=error), (400 if error else 200)
 
@@ -180,7 +175,7 @@ def signin():
 
 @auth_bp.post('/signout')
 def signout():
-    with db():
+    with db().transaction():
         db().execute('DELETE FROM sessions WHERE digest=?', (_session_digest(),))
     session.clear()
     return redirect(url_for('auth.signin'))
@@ -192,7 +187,7 @@ def read_saved(_path=None):
 
 
 def save_test(paper, _path=None):
-    with db():
+    with db().transaction():
         db().execute('INSERT INTO papers(owner,body) VALUES (?,?)', (g.user['id'], json.dumps(paper)))
     return paper
 
@@ -200,7 +195,7 @@ def save_test(paper, _path=None):
 def delete_saved(index, _path=None):
     if index < 0:
         raise IndexError(index)
-    with db():
+    with db().transaction():
         row = db().execute('SELECT id,body FROM papers WHERE owner=? ORDER BY id LIMIT 1 OFFSET ?',
                            (g.user['id'], index)).fetchone()
         if row is None:
