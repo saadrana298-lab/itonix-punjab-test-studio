@@ -1,0 +1,56 @@
+ITONIX SOLUTIONS - PUNJAB TEST STUDIO
+
+WINDOWS QUICK START
+1. Extract this ZIP to a normal folder.
+2. Install Python 3.11 or later if needed.
+3. Double-click START_WINDOWS.bat. First setup needs internet.
+4. Open http://127.0.0.1:5000 in Chrome or Edge.
+5. Choose Create account. Use a password of 12-128 characters.
+6. Select Class 9 or 10, subject and chapters. Adjust counts, marks and time.
+7. Generate Test Paper, then Download PDF. Every page has a light watermark.
+8. Save to library to retain an exact copy; Open reopens a saved paper.
+
+ACCOUNTS AND DATA
+The release includes no demo credentials or user data.
+Accounts and private libraries use SQLite in the instance directory by default.
+Optional PTS_DATA_DIR changes storage location. Back up the entire data directory,
+including .session-key. Preserve it when updating the application.
+Paper preview links expire after seven days. Saved papers can be reopened later.
+Account sessions expire after eight hours on the server. Sign out immediately
+revokes that device's session. Updating from the earlier edition requires signing
+in again once; accounts and saved papers are preserved.
+There is no email verification, email delivery or self-service password reset.
+An email address is not proof of verified identity.
+
+ADMIN
+Admin is disabled by default. Set PTS_ADMIN_PASSWORD in an optional .env file,
+restart, then sign in to an ordinary account and open Admin Panel.
+The additional admin password is required. No account is automatically an admin.
+Web import from arbitrary server folders is disabled. Use scripts/import_books.py locally.
+
+TESTS
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python scripts/check_bank.py
+python -m pip_audit
+python -m bandit -r src
+
+DEPLOYMENT
+Designed for one persistent server with a writable data directory.
+Use Waitress (included), HTTPS, PTS_HTTPS=1 and a unique SECRET_KEY.
+Store secrets outside source control. Back up SQLite and books.
+Do not deploy this SQLite/local-files edition unchanged to Vercel serverless:
+accounts and saved papers need durable shared storage there. Migration to managed
+PostgreSQL/object storage and shared rate limiting is needed for that deployment.
+No public deployment was performed.
+
+PAPER CONTENT
+General Matric board-style practice layout; not official BISE-issued papers or
+an exact year/subject-specific pairing scheme. Counts and marks are configurable.
+The inherited bank includes generated/general fallback material. Teachers must
+review correctness and chapter relevance. PDF upload stores reference books; it
+does not automatically extract textbook questions. English-medium export is supported.
+Answer keys cover MCQs. Written answers require teacher evaluation.
+
+Older bundled documentation describes the previous edition. Where it conflicts,
+this setup guide and the new test report take precedence.

@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.vercel/
+*.sqlite3-*
+*.db
+*.log
+backups/
+instance/
+*.sqlite3
+.session-key
+.pytest_cache/
+punjab_saved_tests.json
+
+# Runtime data folder at the project root only.
+# (Do NOT write plain "data/" — that also hides src/punjab_test_studio/data,
+#  which is the question bank the app needs.)
+/data/
+/DEMO_OUTPUT/
+
+# Book PDFs are several GB — never commit them (folder structure is kept
+# through the .gitkeep files).
+books/**/*.pdf

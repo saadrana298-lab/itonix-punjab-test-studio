@@ -1,0 +1,12 @@
+{
+ "ics1|Mathematics": "11|Mathematics",
+ "ics2|Mathematics": "12|Mathematics",
+ "ics1|Physics": "11|Physics",
+ "ics2|Physics": "12|Physics",
+ "igcse|Physics": "olevel|Physics",
+ "igcse|Chemistry": "olevel|Chemistry",
+ "igcse|Biology": "olevel|Biology",
+ "igcse|Computer Science": "olevel|Computer Science",
+ "olevel|English Language": "English",
+ "olevel|Islamiyat": "Islamiat"
+}

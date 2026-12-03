@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Page not found — Punjab Test Studio{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <span class="error-code">404</span>
+  <h1>Page not found</h1>
+  <p>The page you asked for does not exist (or the generated paper has
+  expired after a server restart).</p>
+  <a class="button primary" href="{{ url_for('web.index') }}">Back to the generator</a>
+</div>
+{% endblock %}

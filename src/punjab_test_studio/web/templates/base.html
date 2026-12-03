@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#304944"><meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Punjab Test Studio{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css') }}"></head>
+{% set ep = request.endpoint or '' %}
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('web.index') }}">
+        <img class="brand-logo" src="{{ url_for('static', filename='img/itonix-logo.png') }}" alt="Itonix Solutions">
+        <span>Punjab Test Studio<small>BY ITONIX SOLUTIONS</small></span>
+      </a>
+      <button class="menu-toggle no-print" id="menu-toggle" type="button"
+              aria-label="Toggle menu" aria-controls="main-nav"
+              aria-expanded="false">☰</button>
+<nav id="main-nav">{% if g.user %}<a href="{{ url_for('web.index') }}" class="{{ 'active' if ep == 'web.index' }}">Paper builder</a><a href="{{ url_for('web.saved') }}" class="{{ 'active' if ep == 'web.saved' }}">My library</a>{% if config.ADMIN_PASSWORD %}<a href="{{ url_for('admin.dashboard') }}">Admin Panel</a>{% endif %}<form method="post" action="{{ url_for('auth.signout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small" type="submit">Sign out</button></form>{% else %}<a href="{{ url_for('auth.signin') }}">Sign in</a><a class="active" href="{{ url_for('auth.signup') }}">Create account</a>{% endif %}</nav>
+    </div>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+<footer class="site-footer"><strong>Itonix Solutions</strong><span>Thoughtfully built for better learning.</span><a href="https://www.itonixsolutions.com">itonixsolutions.com</a></footer>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

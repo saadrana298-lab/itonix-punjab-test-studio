@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.clsLabel }} {{ paper.subject }} — Punjab Test Studio{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <span class="eyebrow dark">GENERATED PAPER</span>
+    <h1>{{ paper.clsLabel }} · {{ paper.subject }}</h1>
+    <p>Review the paper below, then print, download or save it to your library.</p>
+  </div>
+  <a class="button" href="{{ url_for('web.index') }}">New paper</a>
+</div>
+
+<div class="actions toolbar no-print">
+  <a class="button primary" href="{{ url_for('web.pdf_download', token=token) }}">Download PDF</a><button type="button" data-print>Print paper</button>
+  <a class="button" href="{{ url_for('web.paper_download', token=token) }}">⬇ Paper (.txt)</a>
+  <a class="button" href="{{ url_for('web.key_download', token=token) }}">⬇ Answer key (.txt)</a>
+  {% if show_key %}
+  <a class="button" href="{{ url_for('web.paper', token=token) }}">Hide answer key</a>
+  {% else %}
+  <a class="button" href="{{ url_for('web.paper', token=token, key=1) }}">Show answer key</a>
+  {% endif %}
+  <form method="post" action="{{ url_for('web.paper_save', token=token) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">★ Save to library</button>
+  </form>
+</div>
+
+<aside class="review-note no-print">Board-style practice assessment. Review questions, coverage and marks against the current subject-specific board scheme before use. This is not an official board-issued paper.</aside>
+<article class="exam-paper"><header class="exam-brand"><img src="{{ url_for('static', filename='img/itonix-logo.png') }}" alt="Itonix Solutions"><div>ASSESSMENT SERIES<br><strong>{{ paper.board }}</strong></div></header><div class="exam-title"><p>{{ paper.school|upper }}</p><h1>{{ paper.subject|upper }}</h1><h2>{{ paper.title }} · {{ paper.clsLabel }}</h2><span>Practice assessment · {{ paper.medium }}</span></div><div class="exam-meta"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div><div class="exam-student"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div><p class="exam-instructions"><strong>Instructions:</strong> Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.</p>
+{% if paper.mcqs %}<section><h3 class="exam-section">SECTION A · OBJECTIVE <span>{{ paper.mcqs|length }} × {{ paper.mcqMarks }} = {{ paper.mcqs|length * paper.mcqMarks }} marks</span></h3><p><strong>Q.1</strong> Choose the correct answer.</p><ol class="exam-questions">{% for q in paper.mcqs %}<li><div>{{ q.text }}</div><div class="exam-options">{% for option in q.options %}<span>({{ 'ABCD'[loop.index0] }}) {{ option }}</span>{% endfor %}</div></li>{% endfor %}</ol></section>{% endif %}
+{% if paper.shorts %}<section><h3 class="exam-section">SECTION B · SHORT ANSWERS <span>{{ paper.shorts|length }} × {{ paper.shortMarks }} = {{ paper.shorts|length * paper.shortMarks }} marks</span></h3><p><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> Give brief answers to all the following.</p><ol class="exam-questions">{% for q in paper.shorts %}<li>{{ q }}</li>{% endfor %}</ol></section>{% endif %}
+{% if paper.longs %}<section><h3 class="exam-section">SECTION C · EXTENDED ANSWERS <span>{{ paper.longs|length }} × {{ paper.longMarks }} = {{ paper.longs|length * paper.longMarks }} marks</span></h3><p>Answer all questions in detail. Include diagrams or working where appropriate.</p><ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">{% for q in paper.longs %}<li>{{ q }}</li>{% endfor %}</ol></section>{% endif %}
+<footer class="exam-footer"><strong>Prepared with Itonix Solutions</strong><span>itonixsolutions.com · Practice assessment</span></footer></article>
+
+{% if show_key %}
+<h2 class="key-heading no-print">Answer key</h2>
+<p class="no-print">Teacher copy — excluded from student paper printing.</p><pre class="paper key no-print">{{ key }}</pre>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Books — Admin Panel{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">ADMIN PANEL</span>
+    <h1>Books folder</h1>
+    <p>{{ summary.files_present }} of {{ summary.total_books }} book files
+    are present in <code>{{ summary.books_dir }}</code>.</p>
+  </div>
+  <a class="button" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
+</div>
+
+{% if imported is not none %}
+<p class="notice success">Import finished: {{ imported }} file(s) copied,
+{{ skipped or 0 }} skipped (already present).</p>
+{% endif %}
+
+<p class="muted">A book marked <em>Not in folder</em> is in the catalog — copy its PDF
+to the path shown (or use Import on the Admin dashboard, or upload it
+below) and it will show as present. Its question bank, where one was
+built from it, already ships inside the app.</p>
+
+<form method="get" class="card filter-bar">
+  <label>Level
+    <select name="level">
+      <option value="">All levels</option>
+      {% for lv in levels %}
+      <option value="{{ lv }}" {% if lv == level %}selected{% endif %}>{{ labels[lv] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Search title / file
+    <input type="text" name="q" value="{{ query }}" placeholder="e.g. physics">
+  </label>
+  <button type="submit" class="primary">Filter</button>
+</form>
+
+<div class="card table-wrap">
+<table class="saved">
+  <thead><tr><th>Book</th><th>Level</th><th>File in books/</th>
+    <th>Size</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for book in books %}
+    <tr>
+      <td>{{ book.title }}</td>
+      <td class="nowrap">{{ labels.get(book.level, book.level) }}</td>
+      <td><code class="path">{{ book.file }}</code></td>
+      <td class="nowrap">{% if book.size_bytes %}{{ "%.1f"|format(book.size_bytes / 1048576) }} MB{% endif %}</td>
+      <td>
+        {% if book.present %}<span class="badge ok">Present</span>
+        {% elif book.source == 'catalog' %}<span class="badge warn">Not in folder</span>
+        {% else %}<span class="badge">{{ book.status }}</span>{% endif %}
+      </td>
+      <td class="row-actions">
+        {% if book.present and book.file %}
+        <a class="button small" href="{{ url_for('admin.books_download', relpath=book.file) }}">Download</a>
+        {% endif %}
+        {% if book.source in ('manual', 'manual-upload') %}
+        <form method="post" data-confirm="Delete this book?"
+              action="{{ url_for('admin.books_delete', book_id=book.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="danger small">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No books match this filter.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<section class="card">
+  <h2>Add a book manually</h2>
+  <p>Register a book by hand. Attach its PDF and the file is stored
+  in <code>books/manual/</code>; without a PDF only the book details
+  are registered. Afterwards, add its questions on the
+  <a href="{{ url_for('admin.questions') }}">Manual questions</a>
+  page — those questions are used in generated papers.</p>
+  <form method="post" enctype="multipart/form-data"
+        action="{{ url_for('admin.books_upload') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid">
+      <label>Book title *
+        <input type="text" name="title" required></label>
+      <label>Level
+        <select name="level">
+          {% for lv in levels %}<option value="{{ lv }}">{{ labels[lv] }}</option>{% endfor %}
+        </select></label>
+      <label>Subject
+        <input type="text" name="subject" placeholder="Physics"></label>
+      <label>Author
+        <input type="text" name="author"></label>
+      <label>Publisher
+        <input type="text" name="publisher" placeholder="PCTB / Hodder"></label>
+      <label>Edition
+        <input type="text" name="edition" placeholder="New SNC 2023"></label>
+      <label>Year
+        <input type="text" name="year" inputmode="numeric"></label>
+      <label>Medium
+        <select name="medium"><option>English Medium</option>
+          <option>Urdu Medium</option></select></label>
+      <label>Book PDF
+        <input type="file" name="pdf" accept="application/pdf,.pdf"></label>
+    </div>
+    <label>Chapters (one per line)
+      <textarea name="chapters" rows="4"></textarea></label>
+    <div><button type="submit" class="primary">Add book</button></div>
+  </form>
+</section>
+{% endblock %}

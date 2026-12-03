@@ -1,0 +1,20 @@
+PUNJAB TEST STUDIO - LOCALHOST EDITION
+
+WINDOWS:
+1. Extract this ZIP completely.
+2. Install Python 3.10 or newer from https://www.python.org/downloads/ (check Add Python to PATH).
+3. Double-click START_WINDOWS.bat.
+4. On the first run, internet is needed to install Flask; later runs work offline.
+5. Open http://127.0.0.1:5000 (Admin: http://127.0.0.1:5000/admin).
+6. Keep the black terminal window open while using the app. Close it to stop the server.
+
+LINUX / MAC:
+1. Extract the ZIP; install Python 3 and python3-venv if needed.
+2. Run: bash START_LINUX_MAC.sh
+3. Open http://127.0.0.1:5000
+
+IMPORTANT:
+- This is a localhost launcher, not a standalone Windows .exe.
+- Flask installation needs internet once. No internet is needed for generating papers afterward.
+- Textbook PDF files are NOT included in the source ZIP. The built-in question bank is included.
+- For access only on your own computer, bind to 127.0.0.1 (default).

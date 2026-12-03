@@ -1,0 +1,766 @@
+{
+ "9": {
+  "Mathematics": [
+   "Real Numbers",
+   "Logarithms",
+   "Sets and Functions",
+   "Factorization and Algebraic Manipulation",
+   "Linear Equations and Inequalities",
+   "Trigonometry",
+   "Coordinate Geometry",
+   "Logic",
+   "Similar Figures",
+   "Graphs of Functions",
+   "Loci and Construction",
+   "Information Handling",
+   "Probability"
+  ],
+  "Physics": [
+   "Physical Quantities and Measurements",
+   "Kinematics",
+   "Dynamics",
+   "Turning Effect of Forces",
+   "Work and Energy",
+   "Mechanical Properties of Matter",
+   "Thermal Properties of Matter",
+   "Magnetism",
+   "Nature of Science"
+  ],
+  "Chemistry": [
+   "States of Matter",
+   "Atomic Structure",
+   "Chemical Bonding",
+   "Stoichiometry",
+   "Energetics",
+   "Equilibria",
+   "Acids, Bases and Salts",
+   "Periodic Table",
+   "Group Properties and Elements",
+   "Environmental Chemistry",
+   "Hydrocarbons",
+   "Empirical Data and Chemical Analysis",
+   "Laboratory and Practical Skills"
+  ],
+  "Biology": [
+   "The Science of Biology",
+   "Biodiversity",
+   "The Cell",
+   "Cell Cycle",
+   "Tissues, Organs and Organ Systems",
+   "Molecular Biology",
+   "Enzymes",
+   "Bioenergetics",
+   "Plant Physiology",
+   "Reproduction in Plants"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Computer Science": [
+   "Introduction to Systems",
+   "Number Systems",
+   "Digital Systems and Logic Design",
+   "System Troubleshooting",
+   "Networks",
+   "Computational Thinking",
+   "Programming Fundamentals",
+   "Data and Analysis"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Islamiat": [
+   "قرآن مجید کا تعارف",
+   "حدیث مبارکہ",
+   "ایمان اور عبادات",
+   "سیرت النبی ﷺ",
+   "اخلاق و آداب",
+   "حقوق العباد"
+  ],
+  "Pakistan Studies": [
+   "Ideological Basis of Pakistan",
+   "Making of Pakistan",
+   "Land and Environment",
+   "History of Pakistan",
+   "Citizenship and Governance"
+  ]
+ },
+ "10": {
+  "Mathematics": [
+   "Quadratic Equations",
+   "Theory of Quadratic Equations",
+   "Variations",
+   "Partial Fractions",
+   "Sets and Functions",
+   "Basic Statistics",
+   "Introduction to Trigonometry",
+   "Projection of a Side of a Triangle",
+   "Chords of a Circle",
+   "Tangent to a Circle",
+   "Chords and Arcs",
+   "Angle in a Segment",
+   "Practical Geometry"
+  ],
+  "Physics": [
+   "Simple Harmonic Motion and Waves",
+   "Sound",
+   "Geometrical Optics",
+   "Electrostatics",
+   "Current Electricity",
+   "Electromagnetism",
+   "Basic Electronics",
+   "Information and Communication Technology",
+   "Atomic and Nuclear Physics"
+  ],
+  "Chemistry": [
+   "Chemical Equilibrium",
+   "Acids, Bases and Salts",
+   "Organic Chemistry",
+   "Hydrocarbons",
+   "Biochemistry",
+   "The Atmosphere",
+   "Water",
+   "Chemical Industries"
+  ],
+  "Biology": [
+   "Gaseous Exchange",
+   "Homeostasis",
+   "Coordination and Control",
+   "Support and Movement",
+   "Reproduction",
+   "Inheritance",
+   "Man and His Environment",
+   "Biotechnology",
+   "Pharmacology"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Computer Science": [
+   "Introduction to Programming",
+   "User Interaction",
+   "Conditional Logic",
+   "Data Structures",
+   "Functions",
+   "Introduction to Software Development",
+   "Introduction to Python",
+   "Emerging Technologies"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Islamiat": [
+   "قرآن و سنت",
+   "ایمان و عبادات",
+   "اخلاقیات",
+   "سیرت النبی ﷺ",
+   "حقوق العباد",
+   "اسلامی معاشرت"
+  ],
+  "Pakistan Studies": [
+   "Ideological Basis of Pakistan",
+   "Pakistan Movement",
+   "Land and Climate",
+   "Population and Society",
+   "Economic Development",
+   "Foreign Relations"
+  ]
+ },
+ "11": {
+  "Mathematics": [
+   "Number Systems",
+   "Sets, Functions and Groups",
+   "Matrices and Determinants",
+   "Quadratic Equations",
+   "Partial Fractions",
+   "Sequences and Series",
+   "Permutation, Combination and Probability",
+   "Mathematical Induction and Binomial Theorem",
+   "Fundamentals of Trigonometry",
+   "Trigonometric Identities",
+   "Trigonometric Functions and Graphs",
+   "Application of Trigonometry",
+   "Inverse Trigonometric Functions",
+   "Solutions of Trigonometric Equations"
+  ],
+  "Physics": [
+   "Measurements",
+   "Vectors and Equilibrium",
+   "Motion and Force",
+   "Work and Energy",
+   "Rotational and Circular Motion",
+   "Fluid Dynamics",
+   "Oscillations",
+   "Waves",
+   "Physical Optics",
+   "Thermodynamics"
+  ],
+  "Chemistry": [
+   "Stoichiometry",
+   "Atomic Structure",
+   "Chemical Bonding",
+   "States of Matter: Gases",
+   "States of Matter: Liquids and Solids",
+   "Chemical Energetics",
+   "Chemical Equilibrium",
+   "Solutions and Electrochemistry"
+  ],
+  "Biology": [
+   "Biological Molecules",
+   "Enzymes",
+   "Cell Structure and Function",
+   "Bioenergetics",
+   "Nutrition in Plants",
+   "Nutrition in Man",
+   "Gaseous Exchange in Man",
+   "Transport in Plants",
+   "Transport in Man",
+   "Homeostasis"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Computer Science": [
+   "Introduction to Computer Systems",
+   "Computer Memory and Storage",
+   "Data Representation",
+   "Digital Logic and Gates",
+   "Operating Systems",
+   "Data Communication",
+   "Computer Networks",
+   "Problem Solving and Algorithms",
+   "Programming Fundamentals"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Islamiat": [
+   "قرآن و حدیث",
+   "ایمانیات و عبادات",
+   "سیرت النبی ﷺ",
+   "اخلاق و معاملات",
+   "اسلامی تہذیب و تمدن",
+   "حقوق و فرائض"
+  ]
+ },
+ "12": {
+  "Mathematics": [
+   "Functions and Limits",
+   "Differentiation",
+   "Integration",
+   "Introduction to Analytic Geometry",
+   "Linear Inequalities and Linear Programming",
+   "Conic Sections",
+   "Vectors"
+  ],
+  "Physics": [
+   "Electrostatics",
+   "Current Electricity",
+   "Electromagnetism",
+   "Electromagnetic Induction",
+   "Electronics",
+   "Dawn of Modern Physics",
+   "Atomic Spectra",
+   "Nuclear Physics"
+  ],
+  "Chemistry": [
+   "Periodic Trends and Transition Elements",
+   "s-Block and p-Block Elements",
+   "Organic Chemistry: Hydrocarbons",
+   "Alkyl Halides and Carbonyl Compounds",
+   "Carboxylic Acids and Macromolecules",
+   "Industrial and Environmental Chemistry",
+   "Analytical Chemistry"
+  ],
+  "Biology": [
+   "Homeostasis",
+   "Coordination and Control",
+   "Reproduction",
+   "Development and Ageing",
+   "Inheritance",
+   "Chromosomal Theory and DNA",
+   "Evolution",
+   "Biotechnology",
+   "Ecosystem and Environment"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Computer Science": [
+   "Data Basics and Databases",
+   "Data Structures",
+   "Object-Oriented Programming",
+   "Operating Systems",
+   "Computer Networks",
+   "Web Development",
+   "Programming in Practice"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Islamiat": [
+   "قرآن و سنت",
+   "ایمانیات",
+   "عبادات و معاملات",
+   "سیرت و تاریخ اسلام",
+   "اخلاق و سماجیات",
+   "حقوق العباد"
+  ]
+ },
+ "ics1": {
+  "Computer Science": [
+   "Overview of Computer Systems",
+   "Computer Memory",
+   "Data Representation",
+   "Digital Logic Design",
+   "Operating Systems",
+   "Data Communication",
+   "Computer Networks",
+   "Problem Solving",
+   "Programming Fundamentals (C Language)"
+  ],
+  "Mathematics": [
+   "Number Systems",
+   "Sets, Functions and Groups",
+   "Matrices and Determinants",
+   "Quadratic Equations",
+   "Partial Fractions",
+   "Sequences and Series",
+   "Permutation, Combination and Probability",
+   "Mathematical Induction and Binomial Theorem",
+   "Fundamentals of Trigonometry",
+   "Trigonometric Identities",
+   "Trigonometric Functions and Graphs",
+   "Application of Trigonometry",
+   "Inverse Trigonometric Functions",
+   "Solutions of Trigonometric Equations"
+  ],
+  "Statistics": [
+   "Introduction to Statistics",
+   "Presentation of Data",
+   "Measures of Central Tendency",
+   "Measures of Dispersion",
+   "Index Numbers",
+   "Probability (Basics)"
+  ],
+  "Physics": [
+   "Measurements",
+   "Vectors and Equilibrium",
+   "Motion and Force",
+   "Work and Energy",
+   "Rotational and Circular Motion",
+   "Fluid Dynamics",
+   "Oscillations",
+   "Waves",
+   "Physical Optics",
+   "Thermodynamics"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Islamiat": [
+   "قرآن و حدیث",
+   "ایمانیات و عبادات",
+   "سیرت النبی ﷺ",
+   "اخلاق و معاملات",
+   "اسلامی تہذیب و تمدن",
+   "حقوق و فرائض"
+  ]
+ },
+ "ics2": {
+  "Computer Science": [
+   "Object-Oriented Programming",
+   "Data Structures",
+   "Database Systems",
+   "Computer Networks (Advanced)",
+   "Web Development",
+   "Software Development"
+  ],
+  "Mathematics": [
+   "Functions and Limits",
+   "Differentiation",
+   "Integration",
+   "Introduction to Analytic Geometry",
+   "Linear Inequalities and Linear Programming",
+   "Conic Sections",
+   "Vectors"
+  ],
+  "Statistics": [
+   "Random Variables",
+   "Probability Distributions",
+   "Sampling and Sampling Distributions",
+   "Estimation",
+   "Hypothesis Testing",
+   "Time Series",
+   "Regression and Correlation"
+  ],
+  "Physics": [
+   "Electrostatics",
+   "Current Electricity",
+   "Electromagnetism",
+   "Electromagnetic Induction",
+   "Electronics",
+   "Dawn of Modern Physics",
+   "Atomic Spectra",
+   "Nuclear Physics"
+  ],
+  "English": [
+   "Unit 1",
+   "Unit 2",
+   "Unit 3",
+   "Unit 4",
+   "Unit 5",
+   "Unit 6",
+   "Unit 7",
+   "Unit 8",
+   "Unit 9",
+   "Unit 10",
+   "Grammar",
+   "Translation",
+   "Writing Skills"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ],
+  "Pakistan Studies": [
+   "Ideological Basis of Pakistan",
+   "Pakistan Movement",
+   "Land and Climate",
+   "Population and Society",
+   "Economic Development",
+   "Foreign Relations"
+  ]
+ },
+ "olevel": {
+  "Mathematics": [
+   "Number",
+   "Algebra and Graphs",
+   "Geometry",
+   "Mensuration",
+   "Trigonometry",
+   "Vectors and Matrices",
+   "Probability",
+   "Statistics"
+  ],
+  "Physics": [
+   "Motion, Forces and Energy",
+   "Thermal Physics",
+   "Waves, Light and Sound",
+   "Electricity and Circuits",
+   "Electromagnetism",
+   "Atomic Physics"
+  ],
+  "Chemistry": [
+   "The Particulate Nature of Matter",
+   "Experimental Techniques",
+   "Atoms, Elements and Compounds",
+   "Stoichiometry",
+   "Electricity and Chemistry",
+   "Chemical Energetics",
+   "Chemical Reactions and Rates",
+   "Acids, Bases and Salts",
+   "The Periodic Table",
+   "Metals",
+   "Organic Chemistry",
+   "Chemistry and the Environment"
+  ],
+  "Biology": [
+   "Cell Structure and Organisation",
+   "Enzymes",
+   "Biological Molecules",
+   "Plant Nutrition",
+   "Human Nutrition",
+   "Transport in Plants",
+   "Transport in Humans",
+   "Gas Exchange and Respiration",
+   "Coordination and Response",
+   "Reproduction",
+   "Organisms and Environment"
+  ],
+  "Computer Science": [
+   "Data Representation",
+   "Data Transmission",
+   "Hardware",
+   "Logic Gates and Logic Circuits",
+   "Operating Systems and System Software",
+   "Security and Ethics",
+   "Databases",
+   "Programming"
+  ],
+  "English Language": [
+   "Reading Comprehension",
+   "Summary Writing",
+   "Directed Writing",
+   "Composition",
+   "Grammar and Vocabulary"
+  ],
+  "Pakistan Studies": [
+   "The History and Culture of Pakistan",
+   "The Environment of Pakistan"
+  ],
+  "Islamiyat": [
+   "Revelation and the Qur'an",
+   "The Life of the Prophet ﷺ",
+   "The First Community",
+   "The Four Caliphs",
+   "Articles of Faith and Pillars of Islam"
+  ],
+  "Urdu": [
+   "سبق 1",
+   "سبق 2",
+   "سبق 3",
+   "سبق 4",
+   "سبق 5",
+   "سبق 6",
+   "سبق 7",
+   "سبق 8",
+   "قواعد",
+   "تحریر"
+  ]
+ },
+ "igcse": {
+  "Mathematics": [
+   "Number",
+   "Algebra and Graphs",
+   "Geometry",
+   "Mensuration",
+   "Co-ordinate Geometry",
+   "Trigonometry",
+   "Vectors and Transformations",
+   "Probability",
+   "Statistics"
+  ],
+  "Physics": [
+   "Motion, Forces and Energy",
+   "Thermal Physics",
+   "Waves",
+   "Electricity and Magnetism",
+   "Atomic Physics"
+  ],
+  "Chemistry": [
+   "The Particulate Nature of Matter",
+   "Atoms, Elements and Compounds",
+   "Stoichiometry",
+   "Electrochemistry",
+   "Chemical Energetics",
+   "Chemical Reactions",
+   "Acids, Bases and Salts",
+   "The Periodic Table",
+   "Metals",
+   "Organic Chemistry"
+  ],
+  "Biology": [
+   "Characteristics of Living Organisms",
+   "Cells and Biological Molecules",
+   "Enzymes",
+   "Plant Nutrition",
+   "Human Nutrition",
+   "Transport",
+   "Respiration",
+   "Coordination and Response",
+   "Reproduction",
+   "Ecology"
+  ],
+  "Computer Science": [
+   "Data Representation",
+   "Data Transmission",
+   "Hardware",
+   "Logic Gates",
+   "Operating Systems",
+   "Security",
+   "Databases",
+   "Programming"
+  ],
+  "English": [
+   "Reading",
+   "Writing",
+   "Grammar and Vocabulary",
+   "Summary and Notes"
+  ]
+ },
+ "alevel": {
+  "Mathematics": [
+   "Quadratics and Functions",
+   "Coordinate Geometry",
+   "Circular Measure and Trigonometry",
+   "Series",
+   "Differentiation",
+   "Integration",
+   "Logarithmic and Exponential Functions",
+   "Vectors",
+   "Probability and Statistics",
+   "Mechanics: Forces and Motion"
+  ],
+  "Physics": [
+   "Kinematics and Dynamics",
+   "Forces, Density and Pressure",
+   "Work, Energy and Power",
+   "Deformation of Solids",
+   "Waves and Superposition",
+   "Electricity and D.C. Circuits",
+   "Particle Physics",
+   "Oscillations",
+   "Gravitational and Electric Fields",
+   "Thermal Physics and Ideal Gases",
+   "Magnetic Fields and Electromagnetism",
+   "Quantum and Nuclear Physics"
+  ],
+  "Chemistry": [
+   "Atomic Structure",
+   "Atoms, Molecules and Stoichiometry",
+   "Chemical Bonding",
+   "States of Matter",
+   "Chemical Energetics",
+   "Electrochemistry",
+   "Equilibria",
+   "Reaction Kinetics",
+   "The Periodic Table",
+   "Organic Chemistry",
+   "Analytical Techniques"
+  ],
+  "Biology": [
+   "Cell Structure",
+   "Biological Molecules",
+   "Enzymes",
+   "Cell Membranes and Transport",
+   "Mitosis and the Cell Cycle",
+   "Nucleic Acids and Protein Synthesis",
+   "Transport in Mammals",
+   "Transport in Plants",
+   "Gas Exchange",
+   "Infectious Diseases and Immunity",
+   "Energy and Respiration",
+   "Genetics and Inheritance",
+   "Selection and Evolution",
+   "Gene Technology"
+  ],
+  "Computer Science": [
+   "Data Representation",
+   "Communication and Internet Technologies",
+   "Hardware and Logic Gates",
+   "System Software and Security",
+   "Databases",
+   "Algorithm Design and Problem Solving",
+   "Data Types and Structures",
+   "Programming and OOP",
+   "Theory of Computation"
+  ]
+ }
+}

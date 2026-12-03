@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Please check the form — Punjab Test Studio{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <span class="error-code">400</span>
+  <h1>Something in the form needs fixing</h1>
+  <p>{{ message }}</p>
+  <button type="button" class="primary" onclick="history.back()">← Go back and fix it</button>
+</div>
+{% endblock %}

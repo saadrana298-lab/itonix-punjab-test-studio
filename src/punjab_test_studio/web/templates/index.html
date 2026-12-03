@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}New paper — Punjab Test Studio{% endblock %}
+{% block content %}
+<section class="hero"><div><span class="eyebrow">ITONIX SOLUTIONS · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX SOLUTIONS</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section><div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">Your workspace</span></div>
+<form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid">
+    <label>Level
+      <select name="level" id="level">
+        {% for level in levels %}
+        <option value="{{ level }}">{{ labels[level] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Subject
+      <select name="subject" id="subject">
+        {% for subject in subjects %}
+        <option value="{{ subject }}">{{ subject }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Board
+      <select name="board" id="board">
+        {% for board in boards %}
+        <option value="{{ board }}">{{ board }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Medium
+      <select name="medium" id="medium">
+        <option>English Medium</option>
+        
+      </select>
+    </label>
+  </div>
+
+  <fieldset class="form-section">
+    <legend>Chapters (none selected = full syllabus)</legend>
+    <div class="chapter-tools">
+      <button type="button" class="small" data-chapters="all">Select all</button>
+      <button type="button" class="small" data-chapters="none">Clear</button>
+    </div>
+    <div class="chapters" id="chapters">
+      {% for chapter in chapters %}
+      <label class="check">
+        <input type="checkbox" name="chapters" value="{{ chapter }}">
+        {{ chapter }}
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Paper type</legend>
+    <div class="presets">
+      {% for name, counts in presets.items() %}
+      <button type="button" class="preset" data-preset="{{ name }}"
+              data-mcq="{{ counts[0] }}" data-short="{{ counts[1] }}"
+              data-long="{{ counts[2] }}" aria-pressed="false">{{ name|upper if name|lower == 'mcq' else name|capitalize }}
+        <small>{{ counts[0] }} MCQ · {{ counts[1] }} S · {{ counts[2] }} L</small></button>
+      {% endfor %}
+    </div>
+    <div class="grid">
+      <label>MCQs (0–100)
+        <input type="number" name="mcq_count" id="mcq_count"
+               value="10" min="0" max="100">
+      </label>
+      <label>Marks per MCQ
+        <input type="number" name="mcq_marks" value="1" min="1" max="20">
+      </label>
+      <label>Short questions (0–100)
+        <input type="number" name="short_count" id="short_count"
+               value="10" min="0" max="100">
+      </label>
+      <label>Marks per short
+        <input type="number" name="short_marks" value="2" min="1" max="20">
+      </label>
+      <label>Long questions (0–40)
+        <input type="number" name="long_count" id="long_count"
+               value="3" min="0" max="40">
+      </label>
+      <label>Marks per long
+        <input type="number" name="long_marks" value="5" min="1" max="40">
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="grid">
+    <label>School name
+      <input type="text" name="school" value="Itonix Solutions" maxlength="120">
+    </label>
+    <label>Paper title
+      <input type="text" name="title" value="Chapter Wise Assessment" maxlength="120">
+    </label>
+    <label>Time allowed (minutes)
+      <input type="number" name="time_allowed" value="90" min="1" max="600">
+    </label>
+    <label>Passing marks (%)
+      <input type="number" name="passing" value="40" min="1" max="100">
+    </label>
+  </div>
+
+  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small>Your selection will be used to generate a new question paper.</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
+</form>
+{% endblock %}

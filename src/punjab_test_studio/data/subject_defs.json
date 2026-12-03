@@ -1,0 +1,636 @@
+{
+ "Physics": [
+  [
+   "velocity",
+   "the rate of change of displacement"
+  ],
+  [
+   "acceleration",
+   "the rate of change of velocity"
+  ],
+  [
+   "momentum",
+   "the product of mass and velocity"
+  ],
+  [
+   "force",
+   "a push or pull that can change the motion of a body"
+  ],
+  [
+   "work",
+   "force multiplied by the distance moved in the direction of the force"
+  ],
+  [
+   "power",
+   "the rate of doing work"
+  ],
+  [
+   "pressure",
+   "force acting per unit area"
+  ],
+  [
+   "density",
+   "mass per unit volume"
+  ],
+  [
+   "frequency",
+   "the number of complete waves passing a point in one second"
+  ],
+  [
+   "wavelength",
+   "the distance between two consecutive crests of a wave"
+  ],
+  [
+   "refraction",
+   "the bending of light when it passes from one medium to another"
+  ],
+  [
+   "reflection",
+   "the bouncing back of light from a surface"
+  ],
+  [
+   "resistance",
+   "the opposition to the flow of electric current"
+  ],
+  [
+   "voltage",
+   "the electrical energy transferred per unit charge"
+  ],
+  [
+   "current",
+   "the rate of flow of electric charge"
+  ],
+  [
+   "kinetic energy",
+   "the energy a body has because of its motion"
+  ],
+  [
+   "potential energy",
+   "the energy stored in a body because of its position or shape"
+  ],
+  [
+   "centre of mass",
+   "the point where the whole mass of a body appears to act"
+  ],
+  [
+   "torque",
+   "the turning effect of a force"
+  ],
+  [
+   "friction",
+   "the force that opposes motion between two surfaces in contact"
+  ],
+  [
+   "conduction",
+   "the transfer of heat through a material without the material moving"
+  ],
+  [
+   "specific heat capacity",
+   "the heat needed to raise the temperature of 1 kg of a substance by 1 °C"
+  ]
+ ],
+ "Chemistry": [
+  [
+   "an atom",
+   "the smallest particle of an element that takes part in a chemical reaction"
+  ],
+  [
+   "a molecule",
+   "a group of two or more atoms chemically bonded together"
+  ],
+  [
+   "an element",
+   "a substance made of only one type of atom"
+  ],
+  [
+   "a compound",
+   "a substance made of two or more elements chemically combined in a fixed ratio"
+  ],
+  [
+   "a mixture",
+   "two or more substances mixed together but not chemically combined"
+  ],
+  [
+   "the mole",
+   "the amount of a substance containing 6.02 × 10²³ particles"
+  ],
+  [
+   "an acid",
+   "a substance that produces hydrogen ions in aqueous solution"
+  ],
+  [
+   "an alkali",
+   "a soluble base that produces hydroxide ions in aqueous solution"
+  ],
+  [
+   "oxidation",
+   "the loss of electrons, or the gain of oxygen"
+  ],
+  [
+   "reduction",
+   "the gain of electrons, or the loss of oxygen"
+  ],
+  [
+   "an isotope",
+   "atoms of the same element with the same number of protons but different numbers of neutrons"
+  ],
+  [
+   "a covalent bond",
+   "a bond formed by the sharing of a pair of electrons between atoms"
+  ],
+  [
+   "an ionic bond",
+   "a bond formed by the transfer of electrons from one atom to another"
+  ],
+  [
+   "electrolysis",
+   "the decomposition of a compound using an electric current"
+  ],
+  [
+   "a catalyst",
+   "a substance that speeds up a reaction without being used up"
+  ],
+  [
+   "neutralisation",
+   "the reaction of an acid with a base to form a salt and water"
+  ],
+  [
+   "the periodic table",
+   "the arrangement of elements in order of increasing atomic number"
+  ],
+  [
+   "a homologous series",
+   "a family of compounds with the same general formula and similar chemical properties"
+  ],
+  [
+   "an ester",
+   "an organic compound formed when a carboxylic acid reacts with an alcohol"
+  ],
+  [
+   "diffusion",
+   "the spreading out of particles from a region of higher concentration to lower concentration"
+  ],
+  [
+   "a saturated solution",
+   "a solution that cannot dissolve any more solute at that temperature"
+  ],
+  [
+   "an exothermic reaction",
+   "a reaction that transfers energy to the surroundings"
+  ]
+ ],
+ "Biology": [
+  [
+   "photosynthesis",
+   "the process by which green plants make glucose from carbon dioxide and water using light energy"
+  ],
+  [
+   "respiration",
+   "the chemical process that releases energy from glucose in cells"
+  ],
+  [
+   "osmosis",
+   "the movement of water from a dilute solution to a concentrated solution through a partially permeable membrane"
+  ],
+  [
+   "diffusion",
+   "the movement of particles from a region of higher concentration to a region of lower concentration"
+  ],
+  [
+   "an enzyme",
+   "a biological catalyst made of protein that speeds up chemical reactions in cells"
+  ],
+  [
+   "mitosis",
+   "cell division that produces two genetically identical daughter cells"
+  ],
+  [
+   "meiosis",
+   "cell division that produces four gametes with half the chromosome number"
+  ],
+  [
+   "a gene",
+   "a length of DNA that codes for one protein"
+  ],
+  [
+   "an allele",
+   "a different form of the same gene"
+  ],
+  [
+   "homeostasis",
+   "the maintenance of a constant internal environment in the body"
+  ],
+  [
+   "transpiration",
+   "the loss of water vapour from the leaves of a plant"
+  ],
+  [
+   "a pathogen",
+   "a micro-organism that causes disease"
+  ],
+  [
+   "an antibody",
+   "a protein produced by white blood cells that destroys or neutralises pathogens"
+  ],
+  [
+   "a vaccine",
+   "a substance containing dead or weakened pathogens that stimulates antibody production"
+  ],
+  [
+   "a neuron",
+   "a nerve cell specialised for carrying electrical impulses"
+  ],
+  [
+   "the nephron",
+   "the microscopic filtering unit of the kidney"
+  ],
+  [
+   "a food chain",
+   "a diagram showing the transfer of energy from one organism to another by feeding"
+  ],
+  [
+   "biodiversity",
+   "the variety of different species living in an area"
+  ],
+  [
+   "a producer",
+   "an organism that makes its own food by photosynthesis"
+  ],
+  [
+   "fertilisation",
+   "the fusion of the nuclei of a male gamete and a female gamete"
+  ]
+ ],
+ "Computer Science": [
+  [
+   "an algorithm",
+   "a step-by-step set of instructions for solving a problem"
+  ],
+  [
+   "a variable",
+   "a named storage location whose value can change during a program"
+  ],
+  [
+   "a constant",
+   "a named storage location whose value cannot change during a program"
+  ],
+  [
+   "a loop",
+   "a programming structure that repeats a block of code"
+  ],
+  [
+   "a function",
+   "a named block of code that performs a specific task and can be reused"
+  ],
+  [
+   "an array",
+   "a data structure that stores several values of the same type under one name"
+  ],
+  [
+   "a database",
+   "an organised collection of data stored electronically"
+  ],
+  [
+   "a primary key",
+   "a field that uniquely identifies each record in a table"
+  ],
+  [
+   "binary",
+   "the base-2 number system that uses only the digits 0 and 1"
+  ],
+  [
+   "a logic gate",
+   "an electronic circuit that performs a logical operation on one or more inputs"
+  ],
+  [
+   "an operating system",
+   "the software that manages the hardware and runs applications on a computer"
+  ],
+  [
+   "a network",
+   "two or more computers connected together so that they can share data and resources"
+  ],
+  [
+   "a protocol",
+   "a set of rules that controls how data is transmitted between devices"
+  ],
+  [
+   "encryption",
+   "converting data into a coded form so that only authorised users can read it"
+  ],
+  [
+   "a compiler",
+   "a program that translates the whole source code into machine code at once"
+  ],
+  [
+   "an interpreter",
+   "a program that translates and runs source code one line at a time"
+  ],
+  [
+   "RAM",
+   "volatile memory that stores data and programs currently in use"
+  ],
+  [
+   "ROM",
+   "non-volatile memory that stores the start-up instructions of a computer"
+  ],
+  [
+   "a sensor",
+   "an input device that detects changes in the environment and sends data to a processor"
+  ],
+  [
+   "pseudocode",
+   "a way of writing an algorithm using plain structured statements, independent of any programming language"
+  ]
+ ],
+ "English": [
+  [
+   "a noun",
+   "a word that names a person, place, thing or idea"
+  ],
+  [
+   "a verb",
+   "a word that shows an action, event or state"
+  ],
+  [
+   "an adjective",
+   "a word that describes a noun"
+  ],
+  [
+   "an adverb",
+   "a word that describes a verb, an adjective or another adverb"
+  ],
+  [
+   "a pronoun",
+   "a word used in place of a noun"
+  ],
+  [
+   "a preposition",
+   "a word that shows the relationship of a noun or pronoun with another word"
+  ],
+  [
+   "a conjunction",
+   "a word that joins words, phrases or clauses"
+  ],
+  [
+   "an article",
+   "the word a, an or the, used before a noun"
+  ],
+  [
+   "a synonym",
+   "a word that has the same or nearly the same meaning as another word"
+  ],
+  [
+   "an antonym",
+   "a word that is opposite in meaning to another word"
+  ],
+  [
+   "active voice",
+   "a sentence in which the subject performs the action of the verb"
+  ],
+  [
+   "passive voice",
+   "a sentence in which the subject receives the action of the verb"
+  ],
+  [
+   "direct speech",
+   "the exact words spoken by a person, written inside quotation marks"
+  ],
+  [
+   "indirect speech",
+   "the reported form of what a person said, without quotation marks"
+  ],
+  [
+   "a paragraph",
+   "a group of sentences dealing with one main idea"
+  ],
+  [
+   "a summary",
+   "a short account of the main points of a passage, written in one's own words"
+  ]
+ ],
+ "Pakistan Studies": [
+  [
+   "the Two-Nation Theory",
+   "the idea that Muslims and Hindus of the subcontinent are two separate nations with different religions, cultures and ways of life"
+  ],
+  [
+   "the Lahore Resolution",
+   "the resolution passed in 1940 demanding separate Muslim states in the north-west and east of India"
+  ],
+  [
+   "the Khilafat Movement",
+   "the movement launched by Indian Muslims to protect the Ottoman Caliphate after the First World War"
+  ],
+  [
+   "the Lucknow Pact",
+   "the 1916 agreement between the Muslim League and the Congress on a joint scheme of reforms"
+  ],
+  [
+   "the Simla Deputation",
+   "the 1906 deputation of Muslim leaders to the Viceroy demanding separate electorates for Muslims"
+  ],
+  [
+   "separate electorates",
+   "the system in which Muslims elected their own representatives to legislatures"
+  ],
+  [
+   "the Pakistan Movement",
+   "the struggle of the Muslims of the subcontinent to achieve a separate homeland, Pakistan"
+  ],
+  [
+   "citizenship",
+   "the legal status of being a member of a country, with defined rights and duties"
+  ],
+  [
+   "a constitution",
+   "the set of fundamental laws and principles by which a country is governed"
+  ],
+  [
+   "the Indus river system",
+   "the river system of the Indus and its tributaries that irrigates most of Pakistan"
+  ],
+  [
+   "the Objective Resolution",
+   "the 1949 resolution that laid down the principles for Pakistan's future constitution"
+  ],
+  [
+   "the Urdu-Hindi Controversy",
+   "the 1867 dispute over the official language that convinced Sir Syed Ahmed Khan that Hindus and Muslims could not work together"
+  ]
+ ],
+ "Statistics": [
+  [
+   "the arithmetic mean",
+   "the sum of all values divided by the number of values"
+  ],
+  [
+   "the median",
+   "the middle value of data arranged in ascending order"
+  ],
+  [
+   "the mode",
+   "the most frequently occurring value in a data set"
+  ],
+  [
+   "the range",
+   "the difference between the maximum and minimum values in a data set"
+  ],
+  [
+   "the variance",
+   "the mean of the squared deviations of values from their mean"
+  ],
+  [
+   "the standard deviation",
+   "the square root of the variance"
+  ],
+  [
+   "primary data",
+   "data collected first-hand by the investigator for the purpose in hand"
+  ],
+  [
+   "secondary data",
+   "data already collected by someone else for another purpose"
+  ],
+  [
+   "a frequency distribution",
+   "a table showing the values of a variable and how often each occurs"
+  ],
+  [
+   "probability",
+   "a measure of the chance that an event will occur, between 0 and 1"
+  ],
+  [
+   "a random variable",
+   "a variable whose value is determined by the outcome of a random experiment"
+  ],
+  [
+   "an index number",
+   "a number that measures the change in a variable over time compared with a base period"
+  ],
+  [
+   "a sample",
+   "a part of the population selected for investigation"
+  ],
+  [
+   "the population",
+   "the whole group of items about which information is required"
+  ],
+  [
+   "correlation",
+   "the relationship between two variables that tend to change together"
+  ],
+  [
+   "a time series",
+   "a set of observations recorded at regular intervals of time"
+  ]
+ ],
+ "Urdu": [
+  [
+   "اسم",
+   "کسی شخص، جگہ، چیز یا کیفیت کے نام کو اسم کہتے ہیں"
+  ],
+  [
+   "فعل",
+   "وہ کلمہ جس سے کسی کام کا کرنا یا ہونا معلوم ہو، فعل کہلاتا ہے"
+  ],
+  [
+   "ضمیر",
+   "وہ لفظ جو اسم کی جگہ استعمال ہو، ضمیر کہلاتا ہے"
+  ],
+  [
+   "صفت",
+   "وہ لفظ جو اسم کی خوبی یا خامی بیان کرے، صفت کہلاتا ہے"
+  ],
+  [
+   "حرف",
+   "وہ لفظ جو دو لفظوں یا دو جملوں کو آپس میں ملائے یا ان کا تعلق ظاہر کرے، حرف کہلاتا ہے"
+  ],
+  [
+   "جملہ",
+   "الفاظ کے اس مجموعے کو جملہ کہتے ہیں جس سے پوری بات سمجھ میں آئے"
+  ],
+  [
+   "مترادف الفاظ",
+   "وہ الفاظ جن کے معنی ایک جیسے ہوں، مترادف الفاظ کہلاتے ہیں"
+  ],
+  [
+   "متضاد الفاظ",
+   "وہ الفاظ جن کے معنی ایک دوسرے کے الٹ ہوں، متضاد الفاظ کہلاتے ہیں"
+  ],
+  [
+   "واحد",
+   "وہ اسم جو ایک شخص یا ایک چیز کو ظاہر کرے، واحد کہلاتا ہے"
+  ],
+  [
+   "جمع",
+   "وہ اسم جو ایک سے زیادہ اشخاص یا اشیا کو ظاہر کرے، جمع کہلاتا ہے"
+  ],
+  [
+   "فاعل",
+   "جملے میں کام کرنے والے کو فاعل کہتے ہیں"
+  ],
+  [
+   "مفعول",
+   "جس پر فعل کا اثر پڑے اسے مفعول کہتے ہیں"
+  ],
+  [
+   "مضمون نگاری",
+   "کسی موضوع پر اپنے خیالات کو ترتیب سے تحریر کرنے کو مضمون نگاری کہتے ہیں"
+  ],
+  [
+   "غزل",
+   "وہ صنفِ سخن جس کا ہر شعر مکمل مضمون رکھتا ہے، غزل کہلاتی ہے"
+  ]
+ ],
+ "Islamiat": [
+  [
+   "توحید",
+   "اللہ تعالیٰ کو اس کی ذات و صفات میں ایک ماننا توحید کہلاتا ہے"
+  ],
+  [
+   "رسالت",
+   "اللہ تعالیٰ کا اپنے بندوں کی ہدایت کے لیے پیغمبر بھیجنا رسالت کہلاتا ہے"
+  ],
+  [
+   "وحی",
+   "اللہ تعالیٰ کا وہ کلام جو فرشتے کے ذریعے نبی پر نازل ہو، وحی کہلاتا ہے"
+  ],
+  [
+   "نماز",
+   "وہ عبادت جو دن میں پانچ مرتبہ مقررہ اوقات پر ادا کی جاتی ہے"
+  ],
+  [
+   "روزہ",
+   "صبح صادق سے غروبِ آفتاب تک کھانے پینے اور دیگر ممنوعات سے رک جانا روزہ ہے"
+  ],
+  [
+   "زکوٰۃ",
+   "صاحبِ نصاب مسلمان کا اپنے مال کا مقررہ حصہ مستحقین کو دینا زکوٰۃ ہے"
+  ],
+  [
+   "حج",
+   "مقررہ ایام میں بیت اللہ کی زیارت اور مناسک کی ادائیگی حج کہلاتی ہے"
+  ],
+  [
+   "حدیث",
+   "نبی کریم ﷺ کے قول، فعل اور تقریر کو حدیث کہتے ہیں"
+  ],
+  [
+   "ایمان",
+   "دل سے تصدیق، زبان سے اقرار اور عمل سے اس کی گواہی ایمان ہے"
+  ],
+  [
+   "تقویٰ",
+   "اللہ کے خوف سے گناہوں سے بچنا اور نیکی اختیار کرنا تقویٰ ہے"
+  ],
+  [
+   "صبر",
+   "مشکل اور آزمائش میں ثابت قدم رہنا اور شکوہ نہ کرنا صبر ہے"
+  ],
+  [
+   "اخلاقِ حسنہ",
+   "اچھے اخلاق اور عمدہ عادات کو اخلاقِ حسنہ کہتے ہیں"
+  ]
+ ]
+}

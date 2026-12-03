@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Manual questions — Admin Panel{% endblock %}
+{% macro delete_form(kind, index) %}
+<form method="post" action="{{ url_for('admin.questions_delete') }}"
+      data-confirm="Delete this question?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="level" value="{{ level }}">
+  <input type="hidden" name="subject" value="{{ subject }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <input type="hidden" name="index" value="{{ index }}">
+  <button type="submit" class="danger small">Delete</button>
+</form>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">ADMIN PANEL</span>
+    <h1>Manually added questions</h1>
+    <p>Saved in the books folder (<code>custom_questions.json</code>) and
+    merged into the bank for that level + subject — generated papers use
+    them automatically.</p>
+  </div>
+  <a class="button" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
+</div>
+
+<form method="get" class="card filter-bar" data-autosubmit>
+  <label>Level
+    <select name="level">
+      {% for lv in levels %}
+      <option value="{{ lv }}" {% if lv == level %}selected{% endif %}>{{ labels[lv] }}</option>
+      {% endfor %}
+    </select></label>
+  <label>Subject
+    <select name="subject">
+      {% for s in subjects %}
+      <option value="{{ s }}" {% if s == subject %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select></label>
+  <noscript><button type="submit">Show</button></noscript>
+</form>
+
+<section class="card">
+  <h2>Current questions — {{ labels.get(level, level) }} · {{ subject }}</h2>
+  {% set groups = [('mcq', 'MCQs'), ('short', 'Short'), ('long', 'Long')] %}
+  {% for kind, title in groups %}
+  <h3>{{ title }} <span class="badge">{{ bank[kind]|length }}</span></h3>
+  {% if bank[kind] %}
+  <ol class="q-list">
+    {% for q in bank[kind] %}
+    <li>
+      <span>{% if kind == 'mcq' %}{{ q[0] }} — <em>{{ q[2] }}</em>{% else %}{{ q }}{% endif %}</span>
+      {{ delete_form(kind, loop.index0) }}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">None yet.</p>
+  {% endif %}
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Add one question</h2>
+  <form method="post" action="{{ url_for('admin.questions_add') }}" class="stack" id="add-question"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="level" value="{{ level }}">
+    <input type="hidden" name="subject" value="{{ subject }}">
+    <div class="grid">
+      <label>Type
+        <select name="kind" id="q-kind"><option value="mcq">MCQ</option>
+          <option value="short">Short</option>
+          <option value="long">Long</option></select></label>
+      <label class="span-wide">Question
+        <input type="text" name="question" required></label>
+    </div>
+    <div class="grid mcq-only">
+      <label>Option 1 <input type="text" name="option1"></label>
+      <label>Option 2 <input type="text" name="option2"></label>
+      <label>Option 3 <input type="text" name="option3"></label>
+      <label>Option 4 <input type="text" name="option4"></label>
+      <label>Correct answer (copy one option exactly)
+        <input type="text" name="answer"></label>
+    </div>
+    <div><button type="submit" class="primary">Add question</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Bulk add (paste many)</h2>
+  <p>Short / long: one question per line. MCQ: one block per question,
+  separated by a blank line — question on the first line, options after
+  it, the correct option starting with <code>*</code> and the others
+  with <code>-</code>.</p>
+  <form method="post" action="{{ url_for('admin.questions_bulk') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="level" value="{{ level }}">
+    <input type="hidden" name="subject" value="{{ subject }}">
+    <label>Type
+      <select name="kind"><option value="short">Short</option>
+        <option value="long">Long</option>
+        <option value="mcq">MCQ</option></select></label>
+    <label>Questions
+      <textarea name="text" rows="8" required></textarea></label>
+    <div><button type="submit" class="primary">Bulk add</button></div>
+  </form>
+</section>
+{% endblock %}

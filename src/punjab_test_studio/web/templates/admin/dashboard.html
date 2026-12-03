@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — Punjab Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">ADMIN PANEL</span>
+    <h1>Dashboard</h1>
+    <p>Books folder: <code>{{ summary.books_dir }}</code></p>
+  </div>
+  <div class="actions">
+    <a class="button" href="{{ url_for('admin.books') }}">📚 Books folder</a>
+    <a class="button" href="{{ url_for('admin.questions') }}">✎ Manual questions</a>
+  </div>
+</div>
+
+<p class="notice">Admin access is active for this session. Sign out when you finish.</p>
+
+<div class="stats">
+  <div class="card stat-card">
+    <span class="stat-label">Books in catalog</span>
+    <p class="stat">{{ summary.catalog_books }}</p>
+    <p>Every downloaded book, listed in <code>books/books_catalog.json</code>.</p>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Book files present</span>
+    <p class="stat">{{ summary.files_present }} / {{ summary.total_books }}</p>
+    <p>PDF files actually inside the books folder right now.</p>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Manually added books</span>
+    <p class="stat">{{ summary.manual_books }}</p>
+    <p>Books registered by hand or uploaded here.</p>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Manually added questions</span>
+    <p class="stat">{{ summary.custom_questions.mcq + summary.custom_questions.short + summary.custom_questions.long }}</p>
+    <p>{{ summary.custom_questions.mcq }} MCQ · {{ summary.custom_questions.short }} short ·
+    {{ summary.custom_questions.long }} long — merged into paper generation automatically.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Import all books from a local folder</h2>
+  <p>Point this at a folder that already holds the downloaded books
+  (for example a <code>books</code> download folder with
+  <code>pctb/</code> and <code>cambridge/</code> inside). Every PDF
+  is copied into the books folder above, keeping its subfolders —
+  after that the Studio never needs Google for the books again.</p>
+  <form method="post" action="{{ url_for('admin.books_import') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Local folder path
+      <input type="text" name="folder" required
+             placeholder="C:\Users\you\Downloads\books">
+    </label>
+    <button type="submit" class="primary">Import books</button>
+  </form>
+</section>
+{% endblock %}

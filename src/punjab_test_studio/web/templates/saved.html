@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Saved tests — Punjab Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">LIBRARY</span>
+    <h1>Saved tests</h1>
+    <p>Papers you saved from the generator.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('web.index') }}">✦ New paper</a>
+</div>
+
+{% if saved %}
+<div class="card table-wrap">
+<table class="saved">
+  <thead>
+    <tr><th>#</th><th>Level</th><th>Subject</th><th>Title</th>
+        <th>Marks</th><th>Questions</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for item in saved %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ item.clsLabel }}</td>
+      <td>{{ item.subject }}</td>
+      <td>{{ item.title }}</td>
+      <td>{{ item.marks }}</td>
+      <td class="nowrap">{{ item.mcqs|length }} MCQ · {{ item.shorts|length }} short ·
+          {{ item.longs|length }} long</td>
+      <td class="row-actions"><a class="button small" href="{{ url_for('web.saved_open', index=loop.index0) }}">Open</a>
+        <form method="post" data-confirm="Delete this saved test?"
+              action="{{ url_for('web.saved_delete', index=loop.index0) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="danger small">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty">
+  <p>No saved tests yet. Generate a paper and choose
+  <strong>Save to library</strong>.</p>
+</div>
+{% endif %}
+{% endblock %}

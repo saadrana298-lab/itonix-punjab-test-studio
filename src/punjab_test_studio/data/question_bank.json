@@ -1,0 +1,714 @@
+{
+ "Mathematics": {
+  "mcq": [
+   [
+    "The value of 7² − 3² is:",
+    [
+     "16",
+     "20",
+     "40",
+     "10"
+    ],
+    "40"
+   ],
+   [
+    "Solving 4x − 5 = 19 gives x =",
+    [
+     "5",
+     "6",
+     "7",
+     "24"
+    ],
+    "6"
+   ],
+   [
+    "The mean of 10, 20, 30, 40 is:",
+    [
+     "20",
+     "25",
+     "30",
+     "35"
+    ],
+    "25"
+   ],
+   [
+    "25% of 360 is:",
+    [
+     "60",
+     "75",
+     "90",
+     "120"
+    ],
+    "90"
+   ],
+   [
+    "The area of a triangle with base 10 cm and height 6 cm is:",
+    [
+     "16 cm²",
+     "30 cm²",
+     "36 cm²",
+     "60 cm²"
+    ],
+    "30 cm²"
+   ],
+   [
+    "If a = 3 and b = 4, then a² + b² =",
+    [
+     "7",
+     "12",
+     "25",
+     "49"
+    ],
+    "25"
+   ],
+   [
+    "The next term of 3, 6, 12, 24, … is:",
+    [
+     "30",
+     "36",
+     "42",
+     "48"
+    ],
+    "48"
+   ],
+   [
+    "√169 equals:",
+    [
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "13"
+   ],
+   [
+    "The slope of the line y = 5x − 2 is:",
+    [
+     "-2",
+     "2",
+     "5",
+     "-5"
+    ],
+    "5"
+   ],
+   [
+    "A rectangle has length 8 cm and width 5 cm. Its perimeter is:",
+    [
+     "13 cm",
+     "26 cm",
+     "40 cm",
+     "80 cm"
+    ],
+    "26 cm"
+   ],
+   [
+    "3/4 as a percentage is:",
+    [
+     "34%",
+     "43%",
+     "70%",
+     "75%"
+    ],
+    "75%"
+   ],
+   [
+    "If x + 9 = 15, then 2x =",
+    [
+     "6",
+     "12",
+     "24",
+     "30"
+    ],
+    "12"
+   ]
+  ],
+  "short": [
+   "Solve the equation 3x + 8 = 29.",
+   "Calculate the area and perimeter of a square of side 9 cm.",
+   "Find the mean of 14, 18, 22, 26, 30.",
+   "A shopkeeper buys an article for Rs 850 and sells it for Rs 1,020. Find the profit and the profit percentage.",
+   "Evaluate (2/3) × (9/4) ÷ (1/2) and simplify your answer.",
+   "Find the value of 5³ − 2⁴.",
+   "The sum of two numbers is 45 and their difference is 9. Find the numbers.",
+   "Calculate the simple interest on Rs 6,000 at 5% per annum for 3 years.",
+   "Find the missing term: 4, 9, 16, 25, __, 49.",
+   "A train covers 240 km in 4 hours. Find its speed in km/h and in m/s."
+  ],
+  "long": [
+   "A rectangular garden is 25 m long and 16 m wide. Find the cost of fencing it at Rs 120 per metre and the cost of levelling it at Rs 35 per square metre.",
+   "Solve the pair of equations 3x + 2y = 23 and x + y = 10, and verify your solution.",
+   "The price of a bicycle is Rs 18,500. A discount of 12% is given, and then 5% tax is charged on the reduced price. Find the amount a customer pays.",
+   "A bag contains 5 white, 7 black and 8 red balls. A ball is drawn at random. Find the probability that it is (i) black, (ii) not white, (iii) white or red.",
+   "The monthly salaries (in thousands of rupees) of 8 workers are 32, 35, 30, 38, 35, 40, 35, 33. Find the mean, median and mode salary."
+  ]
+ },
+ "Physics": {
+  "mcq": [
+   [
+    "The SI unit of force is:",
+    [
+     "Joule",
+     "Newton",
+     "Watt",
+     "Pascal"
+    ],
+    "Newton"
+   ],
+   [
+    "Speed is a:",
+    [
+     "Vector quantity",
+     "Scalar quantity",
+     "Tensor quantity",
+     "None of these"
+    ],
+    "Scalar quantity"
+   ],
+   [
+    "The SI unit of energy is:",
+    [
+     "Newton",
+     "Watt",
+     "Joule",
+     "Volt"
+    ],
+    "Joule"
+   ],
+   [
+    "Acceleration is the rate of change of:",
+    [
+     "Distance",
+     "Velocity",
+     "Mass",
+     "Force"
+    ],
+    "Velocity"
+   ],
+   [
+    "The SI unit of power is:",
+    [
+     "Watt",
+     "Joule",
+     "Newton",
+     "Ohm"
+    ],
+    "Watt"
+   ],
+   [
+    "Mass is measured in:",
+    [
+     "Metre",
+     "Kilogram",
+     "Second",
+     "Newton"
+    ],
+    "Kilogram"
+   ]
+  ],
+  "short": [
+   "Define physics and explain its importance.",
+   "Differentiate between distance and displacement.",
+   "Define speed and velocity.",
+   "What is acceleration?",
+   "State Newton's laws of motion.",
+   "Define work and energy.",
+   "What is pressure?",
+   "Define density.",
+   "What is magnetism?",
+   "Differentiate between scalar and vector quantities."
+  ],
+  "long": [
+   "Explain Newton's three laws of motion with examples.",
+   "Derive the equations of uniformly accelerated motion.",
+   "Explain the principle of conservation of energy.",
+   "Discuss the turning effect of forces with examples.",
+   "Explain the properties of matter."
+  ]
+ },
+ "Chemistry": {
+  "mcq": [
+   [
+    "The smallest particle of an element is:",
+    [
+     "Molecule",
+     "Atom",
+     "Ion",
+     "Compound"
+    ],
+    "Atom"
+   ],
+   [
+    "The atomic number represents the number of:",
+    [
+     "Neutrons",
+     "Protons",
+     "Shells",
+     "Molecules"
+    ],
+    "Protons"
+   ],
+   [
+    "The pH of a neutral solution is:",
+    [
+     "0",
+     "7",
+     "10",
+     "14"
+    ],
+    "7"
+   ],
+   [
+    "The chemical symbol of sodium is:",
+    [
+     "S",
+     "So",
+     "Na",
+     "N"
+    ],
+    "Na"
+   ],
+   [
+    "The electron carries:",
+    [
+     "Positive charge",
+     "Negative charge",
+     "No charge",
+     "Variable charge"
+    ],
+    "Negative charge"
+   ],
+   [
+    "Water has the formula:",
+    [
+     "CO2",
+     "H2O",
+     "O2",
+     "NaCl"
+    ],
+    "H2O"
+   ]
+  ],
+  "short": [
+   "Define chemistry.",
+   "What is an atom?",
+   "Differentiate between elements and compounds.",
+   "Define atomic number and mass number.",
+   "What is a chemical bond?",
+   "Define acids and bases.",
+   "What is a mole?",
+   "Explain the periodic table.",
+   "Define chemical equilibrium.",
+   "What are hydrocarbons?"
+  ],
+  "long": [
+   "Explain the structure of an atom with a labelled diagram.",
+   "Discuss different types of chemical bonding.",
+   "Explain the periodic table and periodic trends.",
+   "Describe the properties of acids, bases and salts.",
+   "Explain the mole concept with numerical examples."
+  ]
+ },
+ "Biology": {
+  "mcq": [
+   [
+    "The basic unit of life is:",
+    [
+     "Tissue",
+     "Cell",
+     "Organ",
+     "Organism"
+    ],
+    "Cell"
+   ],
+   [
+    "The powerhouse of the cell is:",
+    [
+     "Nucleus",
+     "Ribosome",
+     "Mitochondria",
+     "Golgi body"
+    ],
+    "Mitochondria"
+   ],
+   [
+    "Photosynthesis takes place in:",
+    [
+     "Nucleus",
+     "Chloroplast",
+     "Vacuole",
+     "Ribosome"
+    ],
+    "Chloroplast"
+   ],
+   [
+    "DNA stands for:",
+    [
+     "Deoxyribonucleic Acid",
+     "Dynamic Nuclear Acid",
+     "None of these",
+     "Both of these"
+    ],
+    "Deoxyribonucleic Acid"
+   ],
+   [
+    "Enzymes are mainly:",
+    [
+     "Proteins",
+     "Lipids",
+     "Minerals",
+     "Vitamins"
+    ],
+    "Proteins"
+   ]
+  ],
+  "short": [
+   "Define biology.",
+   "What is biodiversity?",
+   "Describe the structure of a cell.",
+   "What are enzymes?",
+   "Define photosynthesis.",
+   "Differentiate between mitosis and meiosis.",
+   "What is cellular respiration?",
+   "Define tissue.",
+   "Explain the function of mitochondria.",
+   "What is reproduction?"
+  ],
+  "long": [
+   "Explain the structure of a typical animal cell with a labelled diagram.",
+   "Describe the process of photosynthesis.",
+   "Explain mitosis and its different stages.",
+   "Discuss the importance of enzymes in living organisms.",
+   "Explain the levels of biological organization."
+  ]
+ },
+ "English": {
+  "mcq": [
+   [
+    "Choose the correct article: ___ apple a day keeps the doctor away.",
+    [
+     "a",
+     "an",
+     "the",
+     "no article"
+    ],
+    "an"
+   ],
+   [
+    "The plural of “child” is:",
+    [
+     "Childs",
+     "Children",
+     "Childes",
+     "Childrens"
+    ],
+    "Children"
+   ],
+   [
+    "The past tense of “go” is:",
+    [
+     "Goed",
+     "Gone",
+     "Went",
+     "Going"
+    ],
+    "Went"
+   ],
+   [
+    "A synonym of “happy” is:",
+    [
+     "Sad",
+     "Joyful",
+     "Angry",
+     "Weak"
+    ],
+    "Joyful"
+   ]
+  ],
+  "short": [
+   "Write the meanings of five difficult words from the chapter.",
+   "Write a summary of the lesson.",
+   "Answer the main question of the chapter.",
+   "Identify five nouns and five verbs.",
+   "Change five sentences into the past tense.",
+   "Write five sentences using appropriate articles.",
+   "Explain the main theme of the lesson.",
+   "Translate five Urdu sentences into English."
+  ],
+  "long": [
+   "Write a detailed summary of the selected chapter.",
+   "Write an essay on the importance of education.",
+   "Translate a suitable Urdu paragraph into English.",
+   "Write a formal letter on an educational topic."
+  ]
+ },
+ "Computer Science": {
+  "mcq": [
+   [
+    "CPU stands for:",
+    [
+     "Central Processing Unit",
+     "Computer Personal Unit",
+     "Control Program Unit",
+     "None of these"
+    ],
+    "Central Processing Unit"
+   ],
+   [
+    "Binary numbers use:",
+    [
+     "0 and 1",
+     "1 and 2",
+     "0 to 9",
+     "A to Z"
+    ],
+    "0 and 1"
+   ],
+   [
+    "Python is a:",
+    [
+     "Programming language",
+     "Hardware device",
+     "Operating system",
+     "Database"
+    ],
+    "Programming language"
+   ],
+   [
+    "RAM is:",
+    [
+     "Permanent memory",
+     "Volatile memory",
+     "Optical memory",
+     "None of these"
+    ],
+    "Volatile memory"
+   ]
+  ],
+  "short": [
+   "Define computer science.",
+   "What is an algorithm?",
+   "Define the binary number system.",
+   "What is a programming language?",
+   "Explain the function of the CPU.",
+   "Differentiate between RAM and ROM.",
+   "What is a network?",
+   "Define data structure."
+  ],
+  "long": [
+   "Explain the basic components of a computer system.",
+   "Describe different number systems with examples.",
+   "Explain algorithms and flowcharts.",
+   "Discuss the importance of computer networks."
+  ]
+ },
+ "Urdu": {
+  "mcq": [
+   [
+    "وہ اسم جو کسی خاص شخص، جگہ یا چیز کا نام ہو، کہلاتا ہے:",
+    [
+     "اسم نکرہ",
+     "اسم معرفہ",
+     "اسم ضمیر",
+     "اسم اشارہ"
+    ],
+    "اسم معرفہ"
+   ],
+   [
+    "”محنت“ کا متضاد ہے:",
+    [
+     "کوشش",
+     "سستی",
+     "جدوجہد",
+     "لگن"
+    ],
+    "سستی"
+   ],
+   [
+    "جس جملے میں خبر دی جائے اسے کہتے ہیں:",
+    [
+     "جملہ انشائیہ",
+     "جملہ خبریہ",
+     "جملہ استفہامیہ",
+     "جملہ ندائیہ"
+    ],
+    "جملہ خبریہ"
+   ],
+   [
+    "”کتاب“ کا جمع ہے:",
+    [
+     "کتابیں",
+     "کتب",
+     "کتابوں",
+     "کتابی"
+    ],
+    "کتب"
+   ],
+   [
+    "فعل کی کتنی اقسام ہیں؟",
+    [
+     "دو",
+     "تین",
+     "چار",
+     "پانچ"
+    ],
+    "تین"
+   ]
+  ],
+  "short": [
+   "اسم کی تعریف کریں اور اس کی اقسام بیان کریں۔",
+   "فعل ماضی اور فعل حال میں فرق واضح کریں۔",
+   "جملہ خبریہ کی تعریف مثال سمیت لکھیں۔",
+   "متضاد الفاظ سے کیا مراد ہے؟ پانچ مثالیں دیں۔",
+   "حروفِ جار کی تعریف کریں اور مثالیں دیں۔",
+   "ضمیر کی تعریف کریں۔",
+   "صفت اور موصوف کی تعریف مثال سمیت لکھیں۔",
+   "مترادف الفاظ کی پانچ مثالیں لکھیں۔"
+  ],
+  "long": [
+   "اردو قواعد میں اسم کی اقسام تفصیل سے بیان کریں۔",
+   "جملے کی اقسام تفصیل اور مثالوں کے ساتھ بیان کریں۔",
+   "اپنے پسندیدہ مضمون پر ایک تفصیلی نوٹ لکھیں۔",
+   "خط نویسی کے اصول بیان کرتے ہوئے ایک نمونہ خط لکھیں۔"
+  ]
+ },
+ "Islamiat": {
+  "mcq": [
+   [
+    "قرآن مجید کی سب سے پہلی سورت کون سی ہے؟",
+    [
+     "سورۃ البقرہ",
+     "سورۃ الفاتحہ",
+     "سورۃ یٰسٓ",
+     "سورۃ الملک"
+    ],
+    "سورۃ الفاتحہ"
+   ],
+   [
+    "قرآن مجید میں کل سورتیں کتنی ہیں؟",
+    [
+     "110",
+     "114",
+     "116",
+     "120"
+    ],
+    "114"
+   ],
+   [
+    "اسلام کے بنیادی ارکان کتنے ہیں؟",
+    [
+     "تین",
+     "چار",
+     "پانچ",
+     "چھ"
+    ],
+    "پانچ"
+   ],
+   [
+    "پہلی وحی کس غار میں نازل ہوئی؟",
+    [
+     "غارِ ثور",
+     "غارِ حرا",
+     "غارِ کہف",
+     "ان میں سے کوئی نہیں"
+    ],
+    "غارِ حرا"
+   ],
+   [
+    "زکوٰۃ کا نصاب سونے کے حساب سے کتنا ہے؟",
+    [
+     "ساڑھے سات تولے",
+     "دس تولے",
+     "ساڑھے پانچ تولے",
+     "بارہ تولے"
+    ],
+    "ساڑھے سات تولے"
+   ]
+  ],
+  "short": [
+   "وحی سے کیا مراد ہے؟",
+   "حدیث کی تعریف کریں۔",
+   "ایمانِ مفصل بیان کریں۔",
+   "نماز کی اہمیت پر نوٹ لکھیں۔",
+   "زکوٰۃ کے فوائد بیان کریں۔",
+   "سیرت النبی ﷺ سے کیا مراد ہے؟",
+   "اخلاقِ حسنہ کی تعریف کریں۔",
+   "حقوق العباد سے کیا مراد ہے؟"
+  ],
+  "long": [
+   "توحید کی تعریف اور اس کے تقاضے تفصیل سے بیان کریں۔",
+   "نبی کریم ﷺ کی مکی زندگی کے اہم واقعات بیان کریں۔",
+   "نماز کی فضیلت اور اس کے معاشرتی اثرات پر تفصیلی نوٹ لکھیں۔",
+   "قرآن مجید کے تعارف اور اس کی حفاظت پر مفصل مضمون لکھیں۔"
+  ]
+ },
+ "Pakistan Studies": {
+  "mcq": [
+   [
+    "Pakistan came into being on:",
+    [
+     "14 August 1947",
+     "23 March 1940",
+     "3 June 1947",
+     "14 August 1948"
+    ],
+    "14 August 1947"
+   ],
+   [
+    "The Lahore Resolution was passed in:",
+    [
+     "1930",
+     "1940",
+     "1942",
+     "1946"
+    ],
+    "1940"
+   ],
+   [
+    "Quaid-e-Azam Muhammad Ali Jinnah was born in:",
+    [
+     "Lahore",
+     "Delhi",
+     "Karachi",
+     "Bombay"
+    ],
+    "Karachi"
+   ],
+   [
+    "The first Constitution of Pakistan was enforced in:",
+    [
+     "1956",
+     "1962",
+     "1973",
+     "1958"
+    ],
+    "1956"
+   ],
+   [
+    "The national language of Pakistan is:",
+    [
+     "Punjabi",
+     "Urdu",
+     "Sindhi",
+     "English"
+    ],
+    "Urdu"
+   ]
+  ],
+  "short": [
+   "What is meant by the Two-Nation Theory?",
+   "Write a short note on the Lahore Resolution 1940.",
+   "What were the main points of the Lucknow Pact 1916?",
+   "Describe the importance of the Simla Deputation 1906.",
+   "Write a note on the Khilafat Movement.",
+   "What are the main physical features of Pakistan?",
+   "Define citizenship and its basic duties.",
+   "Write a short note on the Pakistan Movement."
+  ],
+  "long": [
+   "Explain the ideological basis of Pakistan with reference to the Two-Nation Theory.",
+   "Describe the main events of the Pakistan Movement from 1940 to 1947.",
+   "Discuss the land and climate of Pakistan in detail.",
+   "Explain the problems faced by Pakistan at the time of independence and how they were handled."
+  ]
+ }
+}
