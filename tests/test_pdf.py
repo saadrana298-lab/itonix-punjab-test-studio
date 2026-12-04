@@ -17,9 +17,11 @@ def test_pdf_multipage_watermark_and_no_answers():
     paper = generate_paper('10', 'Physics', mcq_count=15, short_count=20, long_count=8)
     pdf = pymupdf.open(stream=paper_pdf(paper), filetype='pdf')
     assert len(pdf) >= 2
+    assert 'ITONIX Test Studio' in pdf.metadata['title']
     for page in pdf:
         assert page.get_images()  # logo watermark on all pages
         assert 'Itonix Solutions' in page.get_text()
+        assert 'ITONIX Test Studio' in page.get_text()
         assert 'Page ' in page.get_text()
         assert 'ANSWER KEY' not in page.get_text()
         resources = pdf.xref_get_key(page.xref, 'Resources')[1]

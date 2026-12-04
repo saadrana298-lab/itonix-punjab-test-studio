@@ -1,4 +1,4 @@
-"""Punjab Test Studio — syllabus-faithful test paper generator.
+"""ITONIX Test Studio — syllabus-faithful test paper generator.
 
 Levels: Class 9, Class 10, Class 11, Class 12, ICS Part 1, ICS Part 2,
 O Level, IGCSE and A Level. Punjab boards for the school levels;

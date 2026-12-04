@@ -23,7 +23,7 @@ def run_gui():
     state = {"paper": None, "showing_key": False}
 
     root = tk.Tk()
-    root.title("Punjab Test Studio — Python")
+    root.title("ITONIX Test Studio — Python")
     root.geometry("1180x760")
 
     left = tk.Frame(root, padx=10, pady=10)
@@ -38,7 +38,7 @@ def run_gui():
 
     row("School name")
     school_e = tk.Entry(left, width=34)
-    school_e.insert(0, "Punjab Test Studio")
+    school_e.insert(0, "ITONIX Test Studio")
     school_e.pack(fill="x")
     row("Test title")
     title_e = tk.Entry(left, width=34)
@@ -179,7 +179,7 @@ def run_gui():
                 short_marks=vals["short_marks"],
                 long_count=vals["long_count"],
                 long_marks=vals["long_marks"],
-                school=school_e.get().strip() or "Punjab Test Studio",
+                school=school_e.get().strip() or "ITONIX Test Studio",
                 title=title_e.get().strip()
                 or "Chapter Wise Assessment",
                 board=board_var.get(), medium=medium_var.get(),

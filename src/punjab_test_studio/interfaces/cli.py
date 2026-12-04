@@ -53,7 +53,7 @@ def _pick(prompt, options):
 
 def run_cli():
     print("=" * 62)
-    print("  PUNJAB TEST STUDIO — Python (CLI)")
+    print("  ITONIX Test Studio — Python (CLI)")
     print("  Levels: Class 9, 10, 11, 12, ICS 1, ICS 2, O Level,")
     print("          IGCSE, A Level — Unlimited bank")
     print("=" * 62)
@@ -73,7 +73,7 @@ def run_cli():
             print("Allah Hafiz!")
             return
         if choice == "1":
-            li = _pick("\nLevel choose karain:", 
+            li = _pick("\nLevel choose karain:",
                        [level_label(c) for c in LEVEL_ORDER])
             level = LEVEL_ORDER[li]
             si = _pick("Subject choose karain:", subjects_of(level))

@@ -8,13 +8,16 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table,
                                TableStyle, KeepTogether, Image, PageBreak, CondPageBreak)
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGO = ROOT / 'web/static/img/itonix-logo.png'
+LOGO = ROOT / 'web/static/img/test-studio-logo.png'
+_logo_width, _logo_height = ImageReader(str(LOGO)).getSize()
+LOGO_RATIO = _logo_height / _logo_width
 for name, file in [('Noto', 'NotoSans-Regular.ttf'), ('NotoBold', 'NotoSans-Bold.ttf')]:
     pdfmetrics.registerFont(TTFont(name, str(ROOT / 'data/fonts' / file)))
 pdfmetrics.registerFontFamily('Noto', normal='Noto', bold='NotoBold', italic='Noto', boldItalic='NotoBold')
@@ -24,7 +27,7 @@ def paper_pdf(paper):
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=A4, rightMargin=17*mm,
         leftMargin=17*mm, topMargin=14*mm, bottomMargin=20*mm,
-        title=f"{paper['clsLabel']} {paper['subject']} - Itonix Solutions",
+        title=f"{paper['clsLabel']} {paper['subject']} - ITONIX Test Studio",
         author='Itonix Solutions')
     normal = ParagraphStyle('body', fontName='Noto', fontSize=10, leading=15, spaceAfter=6)
     small = ParagraphStyle('small', parent=normal, fontSize=8, leading=12)
@@ -38,23 +41,26 @@ def paper_pdf(paper):
     def on_page(canvas, document):
         canvas.saveState()
         canvas.setFillAlpha(0.055)
-        canvas.drawImage(str(LOGO), 38*mm, 130*mm, width=134*mm,
-                         height=54*mm, preserveAspectRatio=True, mask='auto')
+        watermark_width = 150*mm
+        watermark_height = watermark_width * LOGO_RATIO
+        canvas.drawImage(str(LOGO), (A4[0]-watermark_width)/2,
+                         (A4[1]-watermark_height)/2, width=watermark_width,
+                         height=watermark_height, preserveAspectRatio=True, mask='auto')
         canvas.restoreState()
         canvas.saveState()
-        canvas.setStrokeColor(colors.HexColor('#304944'))
+        canvas.setStrokeColor(colors.HexColor('#102f2d'))
         canvas.line(17*mm, 15*mm, A4[0]-17*mm, 15*mm)
         canvas.setFont('Noto', 7)
         if document.page > 1:
             canvas.drawString(17*mm, A4[1]-9*mm, f"{paper['clsLabel']} | {paper['subject']} | {paper['board']}")
-        canvas.setFillColor(colors.HexColor('#304944'))
-        canvas.drawString(17*mm, 11*mm, 'Itonix Solutions | itonixsolutions.com | Practice assessment')
+        canvas.setFillColor(colors.HexColor('#102f2d'))
+        canvas.drawString(17*mm, 11*mm, 'ITONIX Test Studio | by Itonix Solutions | Practice assessment')
         canvas.drawRightString(A4[0]-17*mm, 11*mm, f'Page {document.page}')
         canvas.restoreState()
-    header = Table([[Image(str(LOGO), width=45*mm, height=18.18*mm),
+    header = Table([[Image(str(LOGO), width=65*mm, height=65*mm*LOGO_RATIO),
                      para('ASSESSMENT SERIES\n' + paper['board'], small)]], colWidths=[112*mm,64*mm])
     header.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'MIDDLE'),
-        ('LINEBELOW',(0,0),(-1,-1),1,colors.HexColor('#304944'))]))
+        ('LINEBELOW',(0,0),(-1,-1),1,colors.HexColor('#102f2d'))]))
     story = [header, Spacer(1, 6*mm), para(paper['school'].upper(), centered),
         para(paper['subject'].upper(), heading),
         para(paper['title'] + ' | ' + paper['clsLabel'], centered),

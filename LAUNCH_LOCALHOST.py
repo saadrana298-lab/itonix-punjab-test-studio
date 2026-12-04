@@ -36,5 +36,5 @@ except ModuleNotFoundError as exc:
 
 if __name__ == '__main__':
     threading.Thread(target=open_when_ready, daemon=True).start()
-    print('Starting Punjab Test Studio at', URL)
+    print('Starting ITONIX Test Studio at', URL)
     create_app().run(host=HOST, port=PORT, debug=False, use_reloader=False)

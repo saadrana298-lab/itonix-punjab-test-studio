@@ -1,4 +1,4 @@
-# Punjab Test Studio — Setup Guide (Doosre laptop pe kaise chalayein)
+# ITONIX Test Studio — Setup Guide (Doosre laptop pe kaise chalayein)
 
 ---
 

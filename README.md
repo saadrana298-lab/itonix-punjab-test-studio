@@ -1,4 +1,4 @@
-# Itonix Punjab Test Studio
+# ITONIX Test Studio
 
 Flask paper generator with Itonix Solutions branding, sign-up/sign-in, private
 saved-paper libraries, and downloadable A4 PDFs with a faint logo watermark.

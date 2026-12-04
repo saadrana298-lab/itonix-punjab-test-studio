@@ -21,7 +21,7 @@ def main(argv=None):
         run_cli()
         return
     if _in_notebook():
-        print("Punjab Test Studio (Python) notebook mein load ho "
+        print("ITONIX Test Studio (Python) notebook mein load ho "
               "gaya hai.")
         print("Paper banane ke liye:")
         print('    paper = generate_paper("9", "Mathematics")')

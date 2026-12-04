@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}New paper — Punjab Test Studio{% endblock %}
+{% block title %}New paper — ITONIX Test Studio{% endblock %}
 {% block content %}
-<section class="hero"><div><span class="eyebrow">ITONIX SOLUTIONS · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX SOLUTIONS</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section><div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">Your workspace</span></div>
+<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section><div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">Your workspace</span></div>
 <form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="grid">
     <label>Level
@@ -28,7 +28,7 @@
     <label>Medium
       <select name="medium" id="medium">
         <option>English Medium</option>
-        
+
       </select>
     </label>
   </div>
@@ -86,7 +86,7 @@
 
   <div class="grid">
     <label>School name
-      <input type="text" name="school" value="Itonix Solutions" maxlength="120">
+      <input type="text" name="school" value="ITONIX Test Studio" maxlength="120">
     </label>
     <label>Paper title
       <input type="text" name="title" value="Chapter Wise Assessment" maxlength="120">
