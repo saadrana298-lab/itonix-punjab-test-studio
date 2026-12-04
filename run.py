@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Punjab Test Studio web app locally.
+"""Run the ITONIX Test Studio web app locally.
 
     python run.py
 

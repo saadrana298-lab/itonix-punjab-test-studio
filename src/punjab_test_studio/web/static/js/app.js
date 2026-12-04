@@ -1,4 +1,4 @@
-// Punjab Test Studio — page behaviour.
+// ITONIX Test Studio — page behaviour.
 //  * mobile menu toggle (every page)
 //  * confirm before destructive forms, auto-submit filters, print button
 //  * generator form: Level -> subjects / boards / chapters cascade driven

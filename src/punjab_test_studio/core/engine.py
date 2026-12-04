@@ -115,7 +115,7 @@ def generate_paper(level="9", subject="Mathematics", chapters=None,
                    mcq_count=10, mcq_marks=1,
                    short_count=10, short_marks=2,
                    long_count=3, long_marks=5,
-                   school="Punjab Test Studio",
+                   school="ITONIX Test Studio",
                    title="Chapter Wise Assessment",
                    board=None, medium="English Medium",
                    time_allowed=90, passing=40,
@@ -203,7 +203,7 @@ def generate_paper(level="9", subject="Mathematics", chapters=None,
     longs = shuffled(pool["long"])[:long_count]
 
     paper = {
-        "school": school or "Punjab Test Studio",
+        "school": school or "ITONIX Test Studio",
         "title": title or "Chapter Wise Assessment",
         "board": board,
         "medium": medium,

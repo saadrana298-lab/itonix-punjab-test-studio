@@ -2,7 +2,7 @@
 {% block content %}
 <div class="admin-workspace">
   <div class="admin-toolbar">
-    <div><span class="eyebrow dark">ITONIX SOLUTIONS</span><strong>Administration</strong></div>
+    <div><span class="eyebrow dark">ITONIX TEST STUDIO</span><strong>Administration</strong></div>
     <form method="post" action="{{ url_for('admin.lock') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="small">Lock admin</button>

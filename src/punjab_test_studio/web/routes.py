@@ -130,7 +130,7 @@ def generate():
             mcq_marks=_int(form, "mcq_marks", 1),
             short_marks=_int(form, "short_marks", 2),
             long_marks=_int(form, "long_marks", 5),
-            school=form.get("school") or "Punjab Test Studio",
+            school=form.get("school") or "ITONIX Test Studio",
             title=form.get("title") or "Chapter Wise Assessment",
             board=form.get("board") or None,
             medium=form.get("medium") or "English Medium",

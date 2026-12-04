@@ -59,7 +59,7 @@ def paper_text(p):
             lines.append("%d. %s" % (n, q))
             n += 1
         lines.append("")
-    lines.append("Prepared with Itonix Solutions | itonixsolutions.com | Practice assessment")
+    lines.append("Prepared with ITONIX Test Studio | by Itonix Solutions | edu.itonixsolutions.com | Practice assessment")
     lines.append("Teacher's Signature: ____________________    "
                  "Obtained Marks: ______ / " + str(p["marks"]))
     return "\n".join(lines)

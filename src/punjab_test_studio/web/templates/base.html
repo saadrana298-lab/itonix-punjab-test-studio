@@ -3,18 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#304944"><meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}Punjab Test Studio{% endblock %}</title>
-  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <meta name="theme-color" content="#102F2D"><meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ITONIX Test Studio{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg', v='test-studio') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css', v='test-studio') }}"></head>
 {% set ep = request.endpoint or '' %}
 <body>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{{ url_for('web.index') }}">
-        <img class="brand-logo" src="{{ url_for('static', filename='img/itonix-logo.png') }}" alt="Itonix Solutions">
-        <span>Punjab Test Studio<small>BY ITONIX SOLUTIONS</small></span>
+        <img class="brand-logo" src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions">
       </a>
       <button class="menu-toggle no-print" id="menu-toggle" type="button"
               aria-label="Toggle menu" aria-controls="main-nav"
@@ -23,7 +22,7 @@
     </div>
   </header>
   <main class="container">{% block content %}{% endblock %}</main>
-<footer class="site-footer"><strong>Itonix Solutions</strong><span>Thoughtfully built for better learning.</span><a href="https://www.itonixsolutions.com">itonixsolutions.com</a></footer>
+<footer class="site-footer"><strong>ITONIX Test Studio</strong><span>By Itonix Solutions · Built for better learning.</span><a href="https://www.itonixsolutions.com">itonixsolutions.com</a></footer>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
