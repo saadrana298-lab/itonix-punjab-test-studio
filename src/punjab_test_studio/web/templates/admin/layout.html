@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="admin-workspace">
+  <div class="admin-toolbar">
+    <div><span class="eyebrow dark">ITONIX SOLUTIONS</span><strong>Administration</strong></div>
+    <form method="post" action="{{ url_for('admin.lock') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="small">Lock admin</button>
+    </form>
+  </div>
+  <nav class="admin-tabs" aria-label="Administration">
+    {% for endpoint, label in [('admin.dashboard', 'Overview'), ('admin.questions', 'Question library'), ('admin.books', 'Reference books')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% block admin_content %}{% endblock %}
+</div>
+{% endblock %}

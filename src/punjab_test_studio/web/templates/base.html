@@ -19,7 +19,7 @@
       <button class="menu-toggle no-print" id="menu-toggle" type="button"
               aria-label="Toggle menu" aria-controls="main-nav"
               aria-expanded="false">☰</button>
-<nav id="main-nav">{% if g.user %}<a href="{{ url_for('web.index') }}" class="{{ 'active' if ep == 'web.index' }}">Paper builder</a><a href="{{ url_for('web.saved') }}" class="{{ 'active' if ep == 'web.saved' }}">My library</a>{% if config.ADMIN_PASSWORD %}<a href="{{ url_for('admin.dashboard') }}">Admin Panel</a>{% endif %}<form method="post" action="{{ url_for('auth.signout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small" type="submit">Sign out</button></form>{% else %}<a href="{{ url_for('auth.signin') }}">Sign in</a><a class="active" href="{{ url_for('auth.signup') }}">Create account</a>{% endif %}</nav>
+<nav id="main-nav">{% if g.user %}<a href="{{ url_for('web.index') }}" class="{{ 'active' if ep == 'web.index' }}">Paper builder</a><a href="{{ url_for('web.saved') }}" class="{{ 'active' if ep == 'web.saved' }}">My library</a>{% if config.ADMIN_PASSWORD %}<a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep.startswith('admin.') }}">Admin Panel</a>{% endif %}<form method="post" action="{{ url_for('auth.signout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small" type="submit">Sign out</button></form>{% else %}<a href="{{ url_for('auth.signin') }}">Sign in</a><a class="active" href="{{ url_for('auth.signup') }}">Create account</a>{% endif %}</nav>
     </div>
   </header>
   <main class="container">{% block content %}{% endblock %}</main>
