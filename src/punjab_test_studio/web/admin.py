@@ -41,7 +41,7 @@ Without a configured admin password, admin access is disabled.
 from pathlib import Path
 import secrets
 
-from flask import (Blueprint, abort, current_app, jsonify, redirect,
+from flask import (Blueprint, abort, current_app, g, jsonify, redirect,
                    render_template, request, send_file, session,
                    url_for)
 
@@ -50,6 +50,7 @@ from ..core import (add_book, add_question, add_questions_bulk,
                     import_books_from_folder, list_books,
                     read_custom_questions, subjects_of)
 from ..core.constants import LEVEL_LABELS, LEVEL_ORDER
+from .auth import csrf_token, start_session
 
 admin_bp = Blueprint("admin", __name__)
 admin_api_bp = Blueprint("admin_api", __name__)
@@ -90,17 +91,31 @@ def _guard_api():
 @admin_bp.get("/login")
 def login():
     if not _password():
-        abort(403, "Admin access is disabled. Configure PTS_ADMIN_PASSWORD on the server.")
+        return render_template("admin/login.html", error=None, disabled=True), 403
+    if _authed():
+        return redirect(url_for("admin.dashboard"))
     return render_template("admin/login.html", error=None)
 
 
 @admin_bp.post("/login")
 def login_post():
+    if not _password():
+        return render_template("admin/login.html", error=None, disabled=True), 403
     if _password() and secrets.compare_digest(request.form.get("password", "").encode(), _password().encode()):
+        start_session(g.user['id'])
+        csrf_token()
         session["pts_admin"] = True
         return redirect(url_for("admin.dashboard"))
     return render_template("admin/login.html",
                            error="Wrong password."), 401
+
+
+@admin_bp.post("/lock")
+def lock():
+    # Revoke the elevated cookie, including copies, while keeping the teacher signed in.
+    start_session(g.user['id'])
+    csrf_token()
+    return redirect(url_for("admin.login"))
 
 
 @admin_bp.get("/")

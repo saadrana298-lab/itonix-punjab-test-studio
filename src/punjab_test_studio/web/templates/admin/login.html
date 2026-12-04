@@ -1,15 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Admin login — Punjab Test Studio{% endblock %}
+{% block title %}Admin access — Itonix Test Studio{% endblock %}
 {% block content %}
-<div class="card login-card">
-  <span class="eyebrow dark">ADMIN PANEL</span>
-  <h1>Log in</h1>
-  {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  <form method="post" action="{{ url_for('admin.login_post') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Admin password
-      <input type="password" name="password" required autofocus>
-    </label>
-    <button type="submit" class="primary">Log in</button>
-  </form>
-</div>
+<section class="admin-access">
+  <div class="admin-access-story">
+    <span class="eyebrow">ITONIX ADMINISTRATION</span>
+    <h1>A better library.<br>A better paper.</h1>
+    <p>Your space to curate questions and organize the reference material behind every assessment.</p>
+    <ul><li>Manage questions by class and subject</li><li>Add and download private reference PDFs</li><li>Keep your teaching resources up to date</li></ul>
+  </div>
+  <div class="admin-access-form">
+    <span class="eyebrow dark">ADMIN ACCESS</span>
+    {% if disabled %}
+    <h2>Admin is not enabled yet</h2>
+    <p>Your teacher account is ready. The site owner needs to configure the admin password before this area can be opened.</p>
+    <a class="button primary" href="{{ url_for('web.index') }}">Back to paper builder</a>
+    {% else %}
+    <h2>Unlock your workspace</h2>
+    <p>Signed in as <strong>{{ g.user.name }}</strong>. Enter the separate admin password to continue.</p>
+    {% if error %}<p class="auth-error" role="alert" id="admin-error">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('admin.login_post') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="admin-password">Admin password
+        <input id="admin-password" type="password" name="password" required autocomplete="current-password" {% if error %}aria-invalid="true" aria-describedby="admin-error"{% endif %}>
+      </label>
+      <button type="submit" class="primary">Unlock admin <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="admin-footnote">This password is provided by the site owner. It is different from your account password.</p>
+    <a href="{{ url_for('web.index') }}">← Back to paper builder</a>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

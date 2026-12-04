@@ -1,59 +1,34 @@
-{% extends "base.html" %}
-{% block title %}Admin Panel — Punjab Test Studio{% endblock %}
-{% block content %}
-<div class="page-head">
+{% extends "admin/layout.html" %}
+{% block title %}Admin Panel — Itonix Test Studio{% endblock %}
+{% block admin_content %}
+{% set question_count = summary.custom_questions.mcq + summary.custom_questions.short + summary.custom_questions.long %}
+<section class="admin-welcome">
   <div>
-    <span class="eyebrow dark">ADMIN PANEL</span>
-    <h1>Dashboard</h1>
-    <p>Manage reference books and your question library.</p>
+    <span class="eyebrow">YOUR TEACHING WORKSPACE</span>
+    <h1>Good papers start<br>with great questions.</h1>
+    <p>Welcome, {{ g.user.name }}. Curate your question bank and keep teaching resources in one place.</p>
+    <a class="button admin-gold" href="{{ url_for('admin.questions') }}#add-question">Add a question <span aria-hidden="true">↗</span></a>
   </div>
-  <div class="actions">
-    <a class="button" href="{{ url_for('admin.books') }}">📚 Reference books</a>
-    <a class="button" href="{{ url_for('admin.questions') }}">✎ Manual questions</a>
-  </div>
-</div>
-
-<p class="notice">Admin access is active for this session. Sign out when you finish.</p>
-
-<div class="stats">
-  <div class="card stat-card">
-    <span class="stat-label">Books in catalog</span>
-    <p class="stat">{{ summary.catalog_books }}</p>
-    <p>Reference titles listed in the included catalog.</p>
-  </div>
-  <div class="card stat-card">
-    <span class="stat-label">Book files present</span>
-    <p class="stat">{{ summary.files_present }} / {{ summary.total_books }}</p>
-    <p>Reference PDFs available to download.</p>
-  </div>
-  <div class="card stat-card">
-    <span class="stat-label">Manually added books</span>
-    <p class="stat">{{ summary.manual_books }}</p>
-    <p>Books registered by hand or uploaded here.</p>
-  </div>
-  <div class="card stat-card">
-    <span class="stat-label">Manually added questions</span>
-    <p class="stat">{{ summary.custom_questions.mcq + summary.custom_questions.short + summary.custom_questions.long }}</p>
-    <p>{{ summary.custom_questions.mcq }} MCQ · {{ summary.custom_questions.short }} short ·
-    {{ summary.custom_questions.long }} long — merged into paper generation automatically.</p>
-  </div>
-</div>
-
-{% if config.ALLOW_LOCAL_IMPORT and not config.CLOUD_STORAGE %}
-<section class="card">
-  <h2>Import all books from a local folder</h2>
-  <p>Point this at a folder that already holds the downloaded books
-  (for example a <code>books</code> download folder with
-  <code>pctb/</code> and <code>cambridge/</code> inside). Every PDF
-  is copied into the books folder above, keeping its subfolders —
-  after that the Studio never needs Google for the books again.</p>
-  <form method="post" action="{{ url_for('admin.books_import') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Local folder path
-      <input type="text" name="folder" required
-             placeholder="C:\Users\you\Downloads\books">
-    </label>
-    <button type="submit" class="primary">Import books</button>
-  </form>
+  <div class="admin-welcome-note"><span class="admin-note-icon" aria-hidden="true">✎</span><strong>Curate. Review. Create.</strong><p>Your additions become available to teachers when they generate their next paper.</p></div>
 </section>
+<div class="admin-metrics" aria-label="Content totals">
+  <article class="card"><span class="stat-label">Custom questions</span><strong class="admin-number">{{ question_count }}</strong><span class="muted">{{ summary.custom_questions.mcq }} MCQ · {{ summary.custom_questions.short }} short · {{ summary.custom_questions.long }} long</span></article>
+  <article class="card"><span class="stat-label">Reference PDFs</span><strong class="admin-number">{{ summary.files_present }}</strong><span class="muted">Available to download</span></article>
+  <article class="card"><span class="stat-label">Books in catalog</span><strong class="admin-number">{{ summary.catalog_books }}</strong><span class="muted">Included reference titles</span></article>
+  <article class="card"><span class="stat-label">Added books</span><strong class="admin-number">{{ summary.manual_books }}</strong><span class="muted">Registered by your team</span></article>
+</div>
+<div class="section-heading"><div><span class="eyebrow dark">CONTENT MANAGEMENT</span><h2>What would you like to work on?</h2></div></div>
+<div class="admin-actions-grid">
+  <section class="card admin-action-card"><span class="admin-action-icon" aria-hidden="true">01</span><h2>Question library</h2><p>Add MCQs, short and long questions by class and subject. Paste several questions at once or remove entries that need replacing.</p><a class="button primary" href="{{ url_for('admin.questions') }}">Manage questions <span aria-hidden="true">→</span></a></section>
+  <section class="card admin-action-card"><span class="admin-action-icon" aria-hidden="true">02</span><h2>Reference books</h2><p>Organize book details, upload reference PDFs and find the resources your team needs. PDFs remain in your private library.</p><a class="button" href="{{ url_for('admin.books') }}">Manage books <span aria-hidden="true">→</span></a></section>
+</div>
+<section class="card admin-checklist">
+  <div><span class="eyebrow dark">BEFORE YOU PUBLISH A PAPER</span><h2>A quick quality check</h2><p>Keep every paper accurate, relevant and ready for your students.</p></div>
+  <ol><li><strong>Review the question.</strong> Check the wording, answer and selected class and subject.</li><li><strong>Generate a sample.</strong> Preview the paper and check its marks, choices and chapter coverage.</li><li><strong>Check the PDF.</strong> Confirm the layout, branding and watermark before sharing.</li></ol>
+  <a class="button small" href="{{ url_for('web.index') }}">Open paper builder</a>
+</section>
+<p class="admin-footnote">Reference PDFs do not automatically create questions. Add questions in the library after reviewing your source material. Lock admin when you finish; your teacher account stays signed in.</p>
+{% if config.ALLOW_LOCAL_IMPORT and not config.CLOUD_STORAGE %}
+<details class="card"><summary>Import reference PDFs from a local folder</summary><form method="post" action="{{ url_for('admin.books_import') }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Local folder path<input type="text" name="folder" required></label><button type="submit" class="primary">Import books</button></form></details>
 {% endif %}
 {% endblock %}

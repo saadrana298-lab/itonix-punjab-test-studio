@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "admin/layout.html" %}
 {% block title %}Manual questions — Admin Panel{% endblock %}
 {% macro delete_form(kind, index) %}
 <form method="post" action="{{ url_for('admin.questions_delete') }}"
@@ -10,11 +10,11 @@
   <button type="submit" class="danger small">Delete</button>
 </form>
 {% endmacro %}
-{% block content %}
+{% block admin_content %}
 <div class="page-head">
   <div>
     <span class="eyebrow dark">ADMIN PANEL</span>
-    <h1>Manually added questions</h1>
+    <h1>Question library</h1>
     <p>Saved in your question library and
     merged into the bank for that level + subject — generated papers use
     them automatically.</p>

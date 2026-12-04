@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+{% extends "admin/layout.html" %}
 {% block title %}Books — Admin Panel{% endblock %}
-{% block content %}
+{% block admin_content %}
 <div class="page-head">
   <div>
     <span class="eyebrow dark">ADMIN PANEL</span>
@@ -36,7 +36,7 @@ uploads do not automatically extract questions. Add questions through the questi
 
 <div class="card table-wrap">
 <table class="saved">
-  <thead><tr><th>Book</th><th>Level</th><th>File in books/</th>
+  <thead><tr><th>Book</th><th>Level</th><th>Reference file</th>
     <th>Size</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for book in books %}
@@ -71,8 +71,8 @@ uploads do not automatically extract questions. Add questions through the questi
 
 <section class="card">
   <h2>Add a book manually</h2>
-  <p>Register a book by hand. Attach its PDF and the file is stored
-  in <code>books/manual/</code>; without a PDF only the book details
+  <p>Register a book by hand. Attach its PDF to keep a private reference copy;
+  without a PDF only the book details
   are registered. Afterwards, add its questions on the
   <a href="{{ url_for('admin.questions') }}">Manual questions</a>
   page — those questions are used in generated papers.</p>

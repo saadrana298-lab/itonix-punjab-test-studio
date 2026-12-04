@@ -95,12 +95,62 @@ def test_xss_headers_and_key_not_in_student_html(raw):
 
 
 def test_admin_fail_closed_and_no_header_bypass(raw, app):
-    register(raw)
+    csrf = register(raw)
     app.config['ADMIN_PASSWORD'] = ''
-    assert raw.get('/admin/login').status_code == 403
+    disabled = raw.get('/admin/login')
+    assert disabled.status_code == 403
+    assert 'Admin is not enabled yet' in disabled.text
+    assert raw.post('/admin/login', data={'csrf_token': csrf, 'password': ''}).status_code == 403
     assert raw.get('/api/v1/admin/summary').status_code == 403
     app.config['ADMIN_PASSWORD'] = 'secret'
     assert raw.get('/api/v1/admin/summary', headers={'X-Admin-Password': 'secret'}).status_code == 401
+
+
+def test_admin_unlock_rotates_session_and_rejects_wrong_password(raw, app):
+    csrf = register(raw)
+    old_cookie = raw.get_cookie('session').value
+    assert raw.get('/admin/').location.endswith('/admin/login')
+    assert raw.post('/admin/login', data={'csrf_token': csrf, 'password': 'wrong'}).status_code == 401
+    assert raw.get('/api/v1/admin/summary').status_code == 401
+    result = raw.post('/admin/login', data={'csrf_token': csrf, 'password': app.config['ADMIN_PASSWORD']})
+    assert result.location.endswith('/admin/')
+    assert raw.get('/api/v1/admin/summary').status_code == 200
+    assert raw.get('/admin/login').location.endswith('/admin/')
+    replay = FlaskClient(app)
+    replay.set_cookie('session', old_cookie)
+    assert replay.get('/api/v1/admin/summary').status_code == 401
+
+
+def test_admin_lock_revokes_elevated_cookie_but_keeps_teacher_signed_in(raw, app):
+    csrf = register(raw)
+    raw.post('/admin/login', data={'csrf_token': csrf, 'password': app.config['ADMIN_PASSWORD']})
+    csrf = token(raw, '/admin/')
+    elevated_cookie = raw.get_cookie('session').value
+    assert raw.post('/admin/lock').status_code == 400
+    assert raw.get('/admin/lock').status_code == 405
+    assert raw.get('/api/v1/admin/summary').status_code == 200
+    response = raw.post('/admin/lock', data={'csrf_token': csrf})
+    assert response.location.endswith('/admin/login')
+    assert raw.get('/').status_code == 200
+    assert raw.get('/api/v1/admin/summary').status_code == 401
+    assert raw.get('/admin/books').location.endswith('/admin/login')
+    replay = FlaskClient(app)
+    replay.set_cookie('session', elevated_cookie)
+    assert replay.get('/api/v1/admin/summary').status_code == 401
+    assert replay.get('/admin/').location.endswith('/signin')
+
+
+def test_admin_lock_does_not_lock_other_device(raw, app):
+    csrf = register(raw)
+    raw.post('/admin/login', data={'csrf_token': csrf, 'password': app.config['ADMIN_PASSWORD']})
+    second = FlaskClient(app)
+    second.post('/signin', data={'csrf_token': token(second), 'email': 'one@example.test',
+        'password': 'Secure-test-password-123'})
+    second.post('/admin/login', data={'csrf_token': token(second, '/admin/login'),
+        'password': app.config['ADMIN_PASSWORD']})
+    raw.post('/admin/lock', data={'csrf_token': token(raw, '/admin/')})
+    assert raw.get('/api/v1/admin/summary').status_code == 401
+    assert second.get('/api/v1/admin/summary').status_code == 200
 
 
 def test_auth_throttle(raw):
