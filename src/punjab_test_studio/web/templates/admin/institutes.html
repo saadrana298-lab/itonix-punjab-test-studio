@@ -1,0 +1,66 @@
+{% extends "admin/layout.html" %}
+{% block title %}Institutes — Admin Panel{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">MULTI-TENANT WORKSPACES</span>
+    <h1>Institutes</h1>
+    <p>Create isolated institute workspaces, assign owners, and control seat limits.</p>
+  </div>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="card">
+  <h2>Create an institute</h2>
+  <form method="post" action="{{ url_for('admin.institutes_create_page') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Institute name<input type="text" name="name" required minlength="2" maxlength="120" placeholder="Lahore Science Academy"></label>
+    <label>Owner account email<input type="email" name="owner_email" required maxlength="254" placeholder="principal@school.edu.pk"></label>
+    <label>Teacher seat limit<input type="number" name="seat_limit" value="5" min="1" max="500" required></label>
+    <label>Reason<input type="text" name="reason" maxlength="200" placeholder="Onboarding institute"></label>
+    <button type="submit" class="primary">Create institute</button>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <table class="saved">
+    <thead>
+      <tr>
+        <th>Institute</th>
+        <th>Owner</th>
+        <th>Seats</th>
+        <th>Status</th>
+        <th>Created (PKT)</th>
+        <th>Manage</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inst in institutes %}
+      <tr>
+        <td><strong>{{ inst.name }}</strong><br><code class="path">{{ inst.slug }}</code></td>
+        <td>{{ inst.owner_name }}<br><small class="muted">{{ inst.owner_email }}</small></td>
+        <td class="nowrap">{{ inst.seats_used }} / {{ inst.seat_limit }}</td>
+        <td><span class="badge {{ 'ok' if inst.status == 'active' else 'warn' }}">{{ inst.status }}</span></td>
+        <td class="nowrap">{{ inst.created_display }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.institutes_update_page', inst_id=inst.id) }}" class="actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="number" name="seat_limit" value="{{ inst.seat_limit }}" min="1" max="500" class="inline-num" aria-label="Seat limit">
+            <select name="status" class="inline-select" aria-label="Status">
+              <option value="active" {% if inst.status == 'active' %}selected{% endif %}>Active</option>
+              <option value="suspended" {% if inst.status == 'suspended' %}selected{% endif %}>Suspended</option>
+            </select>
+            <input type="text" name="reason" class="inline-input" placeholder="Reason" required minlength="3" maxlength="200">
+            <button type="submit" class="small">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No institutes created yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

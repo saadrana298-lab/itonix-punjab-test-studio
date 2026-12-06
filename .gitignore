@@ -31,3 +31,4 @@ books/**/*.pdf
 
 .vercel
 .env*
+!.env.example

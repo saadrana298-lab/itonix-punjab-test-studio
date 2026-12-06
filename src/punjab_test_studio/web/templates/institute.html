@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ institute.institute_name }} — Institute Workspace{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">INSTITUTE WORKSPACE</span>
+    <h1>{{ institute.institute_name }}</h1>
+    <p>Your role: <strong>{{ role_labels.get(institute.role, institute.role) }}</strong> · Seats used: <strong>{{ used_seats }} / {{ institute.seat_limit }}</strong> · Shared papers: <strong>{{ paper_count }}</strong></p>
+  </div>
+  <a class="button primary" href="{{ url_for('web.index') }}">Build institute paper</a>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+{% if institute.role == 'owner' %}
+<section class="card">
+  <h2>Invite a teacher or coordinator</h2>
+  <p class="muted">Invitations send a single-use setup link and reserve one institute seat until accepted or removed.</p>
+  <form method="post" action="{{ url_for('institute.invite_member_route', institute_id=institute.institute_id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name
+      <input type="text" name="name" maxlength="80" placeholder="Teacher name" required>
+    </label>
+    <label>Email address
+      <input type="email" name="email" maxlength="254" placeholder="teacher@school.edu.pk" required>
+    </label>
+    <label>Institute role
+      <select name="role">
+        <option value="teacher">Teacher</option>
+        <option value="coordinator">Coordinator</option>
+      </select>
+    </label>
+    <button type="submit" class="primary">Send invitation</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card table-wrap">
+  <table class="saved">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Joined</th>
+        {% if institute.role == 'owner' %}<th>Actions</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in members %}
+      <tr>
+        <td><strong>{{ m.name }}</strong></td>
+        <td>{{ m.email }}</td>
+        <td><span class="badge">{{ m.role_label }}</span></td>
+        <td><span class="badge {{ 'ok' if m.status == 'active' else 'warn' }}">{{ m.status }}</span></td>
+        <td class="nowrap">{{ m.joined_display }}</td>
+        {% if institute.role == 'owner' %}
+        <td class="row-actions">
+          {% if m.role != 'owner' %}
+            <form method="post" action="{{ url_for('institute.update_member_role_route', institute_id=institute.institute_id, target_user_id=m.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" class="inline-select">
+                <option value="teacher" {% if m.role == 'teacher' %}selected{% endif %}>Teacher</option>
+                <option value="coordinator" {% if m.role == 'coordinator' %}selected{% endif %}>Coordinator</option>
+              </select>
+              <button type="submit" class="small">Update</button>
+            </form>
+            <form method="post" data-confirm="Remove {{ m.email }} from this institute?" action="{{ url_for('institute.remove_member_route', institute_id=institute.institute_id, target_user_id=m.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="danger small">Remove</button>
+            </form>
+          {% else %}
+            <span class="muted">Owner</span>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,37 +1,28 @@
-"""HTML routes — the browser interface of the Studio.
+"""HTML routes — the browser interface of the Studio."""
 
-Pages
------
-GET  /                        generator form
-POST /generate                build a paper, redirect to its page
-GET  /paper/<token>           printable paper (+ answer key view)
-GET  /paper/<token>/paper.txt download the paper as text
-GET  /paper/<token>/key.txt   download the answer key as text
-POST /paper/<token>/save      add the paper to the saved library
-GET  /saved                   saved-tests library
-POST /saved/<index>/delete    remove a saved paper
-
-Paper tokens are *stateless*: the token is the generator settings plus
-a random seed, signed with ``SECRET_KEY``. Any server instance can
-rebuild the exact same paper from it, so links keep working after a
-restart and behind several server processes (e.g. gunicorn workers). A small in-memory cache avoids rebuilding on
-every page view. The durable library is the JSON saved-tests file
-managed by :mod:`punjab_test_studio.core.storage`.
-"""
-
+import json
 import random
+import secrets
 import threading
 
-from flask import (Blueprint, abort, current_app, redirect,
-                   render_template, request, url_for, g)
+from flask import (Blueprint, abort, current_app, g, redirect,
+                   render_template, request, url_for)
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from ..core import (boards_for, chapters_of, delete_saved, file_slug,
-                    generate_paper, key_text, level_label, paper_text,
-                    read_saved, save_test, subjects_of)
+from ..core import (boards_for, chapters_of, file_slug, generate_paper,
+                    key_text, level_label, paper_text, subjects_of)
 from ..core.constants import LEVEL_LABELS, LEVEL_ORDER, PRESETS
 
-from .auth import read_saved, save_test, delete_saved, db
+from .auth import _check_rate_limit, db, delete_saved, read_saved, save_test
+from .billing import (
+    DuplicateGenerationError,
+    QuotaExceededError,
+    commit_generation_credit,
+    get_entitlement_status,
+    release_generation_credit,
+    reserve_generation_credit,
+)
+from .institutes import get_active_membership, resolve_requested_institute_id
 
 web_bp = Blueprint("web", __name__)
 _PAPERS = {}
@@ -46,7 +37,7 @@ def _saved_path():
 
 def _serializer():
     return URLSafeTimedSerializer(current_app.config["SECRET_KEY"],
-                             salt="pts-paper-%s" % g.user["id"])
+                                  salt="pts-paper-%s" % g.user["id"])
 
 
 def _build(params, seed):
@@ -71,10 +62,18 @@ def _get(token):
     try:
         data = _serializer().loads(token, max_age=7 * 24 * 3600)
         if "saved" in data:
-            import json
-            row = db().execute("SELECT body FROM papers WHERE id=? AND owner=?", (data["saved"], g.user["id"])).fetchone()
+            row = db().execute(
+                "SELECT owner, institute_id, body FROM papers WHERE id=?",
+                (data["saved"],),
+            ).fetchone()
             if row is None:
                 abort(404)
+            if row["institute_id"] is None:
+                if row["owner"] != g.user["id"]:
+                    abort(404)
+            else:
+                if get_active_membership(g.user["id"], row["institute_id"]) is None:
+                    abort(404)
             return json.loads(row["body"])
         paper = _PAPERS.get(token)
         if paper is not None:
@@ -86,14 +85,22 @@ def _get(token):
     return paper
 
 
+def _active_inst_id():
+    inst = (getattr(g, "workspace", None) or {}).get("institute")
+    return inst["institute_id"] if inst else None
+
+
 @web_bp.get("/")
 def index():
     level = LEVEL_ORDER[0]
+    entitlement = get_entitlement_status(g.user, institute_id=_active_inst_id())
     return render_template(
         "index.html", levels=LEVEL_ORDER, labels=LEVEL_LABELS,
         subjects=subjects_of(level), boards=boards_for(level),
         chapters=chapters_of(level, subjects_of(level)[0]),
-        presets=PRESETS)
+        presets=PRESETS, entitlement=entitlement,
+        idempotency_key=secrets.token_urlsafe(24),
+        notice=request.args.get("notice"))
 
 
 _FIELD_LABELS = {
@@ -118,6 +125,27 @@ def _int(form, name, default):
 @web_bp.post("/generate")
 def generate():
     form = request.form
+    inst_id = resolve_requested_institute_id(form.get("institute_id"))
+    if not _check_rate_limit("gen-rate", str(g.user["id"]), limit=60, window_seconds=3600):
+        abort(429, "Generation rate limit reached. Please wait before creating more papers.")
+
+    idem_key = (form.get("idempotency_key") or "").strip() or secrets.token_urlsafe(24)
+    try:
+        reservation = reserve_generation_credit(
+            g.user,
+            idempotency_key=idem_key,
+            requested_credits=1,
+            institute_id=inst_id,
+        )
+    except QuotaExceededError as exc:
+        return render_template("errors/400.html", message=str(exc)), 402
+    except DuplicateGenerationError as exc:
+        return render_template("errors/400.html", message=str(exc)), 409
+
+    if reservation["replayed"]:
+        return redirect(url_for("web.paper", token=reservation["result_token"]))
+
+    req_id = reservation["request_id"]
     chapters = form.getlist("chapters") or None
     try:
         params = dict(
@@ -139,9 +167,15 @@ def generate():
         seed = random.SystemRandom().randrange(1, 2 ** 31)
         paper = _build(params, seed)
     except ValueError as exc:
+        release_generation_credit(req_id, error_message=str(exc))
         abort(400, str(exc))
+    except Exception as exc:
+        release_generation_credit(req_id, error_message=str(exc))
+        raise
+
     token = _serializer().dumps({"p": params, "s": seed})
     _cache(token, paper)
+    commit_generation_credit(req_id, result_token=token)
     return redirect(url_for("web.paper", token=token))
 
 
@@ -197,8 +231,17 @@ def saved_delete(index):
 
 @web_bp.get('/saved/<int:index>/open')
 def saved_open(index):
-    row = db().execute('SELECT id FROM papers WHERE owner=? ORDER BY id LIMIT 1 OFFSET ?',
-                       (g.user['id'], index)).fetchone()
+    inst = (getattr(g, 'workspace', None) or {}).get('institute')
+    if inst is None:
+        row = db().execute(
+            'SELECT id FROM papers WHERE owner=? AND institute_id IS NULL ORDER BY id LIMIT 1 OFFSET ?',
+            (g.user['id'], index),
+        ).fetchone()
+    else:
+        row = db().execute(
+            'SELECT id FROM papers WHERE institute_id=? ORDER BY id LIMIT 1 OFFSET ?',
+            (inst['institute_id'], index),
+        ).fetchone()
     if row is None:
         abort(404)
     return redirect(url_for('web.paper', token=_serializer().dumps({'saved': row['id']})))

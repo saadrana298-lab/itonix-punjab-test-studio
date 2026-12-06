@@ -1,0 +1,138 @@
+# ITONIX Test Studio v3 — Durable Implementation Checklist
+
+> **Branch:** `feature/v3-platform-upgrade` (branched from `main` at `8d39a66`)  
+> **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
+> **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
+
+---
+
+## Current Status Summary
+- **Active / Completed Phase:** Phase 3 — Plans, Quotas and Manual Billing (**COMPLETED**)
+- **Next Phase:** Phase 4 — Paper Snapshots and Editing (**NOT STARTED**)
+- **Schema Version:** `3` (additive migration v2 -> v3 implemented and verified)
+- **Production Changes Made:** None (all work isolated on branch `feature/v3-platform-upgrade`)
+
+---
+
+## Phase 1 — Baseline and Design (`COMPLETED`)
+- [x] Inspect repository structure, Flask app factory, blueprints, core engine, templates, CSS brand identity, and static assets.
+- [x] Verify existing hosting & deployment pipeline (`vercel.json`, `app.py`, `wsgi.py`, `.github/workflows/ci.yml`, `Dockerfile`, `docker-compose.yml`, `docs/MAINTENANCE.md`).
+- [x] Verify existing database layer (`web/database.py`, `scripts/migrate.py`) and private Blob integration (`web/cloud_books.py`, `scripts/check_cloud.py`).
+- [x] Verify existing question banks (`syllabus.json`: 9 levels / 68 subjects; `level_bank.json`: 43 keys / 1,012 MCQ / 1,009 short / 323 long; `books_catalog.json`: 124 entries) and confirm chapter/edition/medium/review gaps and silent generic fallback behavior.
+- [x] Create isolated development branch `feature/v3-platform-upgrade` (matching CI `'feature/**'` trigger).
+- [x] Run baseline test suite (`pytest -v`), `scripts/check_bank.py`, `bandit -r src -ll`, and `pip_audit -r requirements.txt --strict`.
+- [x] Author architecture design, relational schema roadmap, authorization/tenant model, atomic quota & timing rules, and migration strategy in `docs/V3_ARCHITECTURE_DESIGN.md`.
+- [x] Create this durable implementation checklist in `docs/V3_IMPLEMENTATION_CHECKLIST.md`.
+- [x] Identify all required business inputs, credentials, and policy decisions without inventing secrets or pricing.
+
+### Phase 1 Decisions Logged
+1. Extend the existing Flask + dual SQLite/PostgreSQL (`psycopg`) architecture rather than rewriting.
+2. Keep `schema_version` migrations strictly additive and backward-compatible with v1 `users` and `papers` tables.
+3. Backfill pre-v2 `users` with `created_at` and `free_cycle_anchor_at` set to the Phase 2 migration UTC timestamp so existing teachers keep all saved papers and start with a clean 15-paper 30-day cycle.
+4. Keep `.venv` local (Python 3.14.10 locally; CI validates Python 3.12 & 3.13).
+5. Note `.gitignore` hygiene fix needed in Phase 2 (`.env*` at line 33 currently overrides `!.env.example` at line 10).
+6. Note Urdu Nastaliq PDF rendering requires true OpenType HarfBuzz/FriBidi shaping (not naive ReportLab `TTFont`), to be finalized and visually verified in Phase 7.
+
+### Phase 1 Baseline Test Results
+- `pytest -v` (Python 3.14.10, SQLite): **75 passed, 8 skipped** (`tests/test_postgres.py` skipped because `PTS_TEST_DATABASE_URL` is not configured locally).
+- `scripts/check_bank.py`: **PASS** — all 68 level/subject combinations fill `25 + 25 + 8` with valid answers.
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings (7 Low findings visible for review across 2,968 LOC).
+- `pip_audit -r requirements.txt --strict`: **PASS** — No known vulnerabilities found.
+
+### Phase 1 Known Limitations
+- Local PostgreSQL integration tests (`tests/test_postgres.py`, 8 tests) were skipped because no local/preview `PTS_TEST_DATABASE_URL` is configured yet (Docker Desktop is available to run a local Postgres 17 container in Phase 2+).
+- Google Drive folder `19dv241mY6lhMMCa6ARYEPdFe7C-SvgCv` live contents were not re-queried in Phase 1 because no Drive API credentials have been provided yet.
+- Chrome DevTools MCP server is not connected in this workspace session; browser checks in later phases will need Chrome remote debugging enabled or Playwright/headless check if configured.
+
+---
+
+## Phase 2 — Identity and Permissions (`COMPLETED`)
+- [x] Clean up `.gitignore` `.env*` / `!.env.example` ordering and update `.env.example` with Phase 2 config keys (no real secrets).
+- [x] Add `schema_version = 2` migration: extend `users`, `sessions`, and `papers`; add `auth_tokens`, `institutes`, `institute_members`, `audit_events` (`web/database.py`, `scripts/migrate.py`).
+- [x] Implement UTC time helpers (`web/time_utils.py`) with `Asia/Karachi` display formatting and SQLite/PostgreSQL parity.
+- [x] Replace shared `PTS_ADMIN_PASSWORD` elevation with named platform roles (`super_admin`, `platform_admin`, `billing_reviewer`, `content_reviewer`, `user`), safe initial-admin bootstrap (`PTS_BOOTSTRAP_ADMIN_EMAIL` + `scripts/bootstrap_admin.py`), and last-active-admin safeguard (`web/permissions.py`).
+- [x] Implement email verification, self-service password reset, and invite/setup links using cryptographically random single-use SHA-256 hashed tokens (`web/tokens.py`), enumeration protection, rate limits, and full session revocation on password reset (`web/auth.py`).
+- [x] Implement pluggable mailer (`web/mailer.py`) with test `FakeMailer` (`mail_outbox`) and explicit dev-only outbox (`/dev/outbox`) hard-blocked in production and Vercel.
+- [x] Build institute foundations (`web/institutes.py`): create institute, atomic seat limit enforcement, `owner`/`coordinator`/`teacher` membership, workspace switcher, and strict server-side tenant isolation on papers, members, and API parameters.
+- [x] Build admin user/institute/audit UI & API (`/admin/users`, `/admin/institutes`, `/admin/audit`, `/api/v1/admin/*`, secret-scrubbed `web/audit.py`).
+- [x] Write unit + security + PostgreSQL integration tests (`tests/test_phase2_identity.py`, updated `tests/test_security.py` & `tests/test_postgres.py`).
+
+### Phase 2 Verification Results
+- `pytest -v` (Python 3.14.10, SQLite): **80 passed, 10 skipped** (`53.79s`). The 10 skipped tests are the real-PostgreSQL tests in `tests/test_postgres.py` (including 2 new Phase 2 concurrency tests) because Docker Desktop daemon was not running and `PTS_TEST_DATABASE_URL` is not configured locally.
+- `scripts/check_bank.py`: **PASS** (all 68 level/subject combinations fill 25 + 25 + 8).
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 4,823 LOC.
+
+### Phase 2 Known Limitations
+- Local PostgreSQL tests (`tests/test_postgres.py`, 10 tests) remain skipped until Docker Desktop is started or an isolated `PTS_TEST_DATABASE_URL` is provided; CI runs all 10 against PostgreSQL 17 automatically.
+- Outbound email uses explicit `dev_outbox` locally until real SMTP credentials (`PTS_SMTP_*`, `PTS_MAIL_FROM`) are provided for preview/production.
+- Existing v1 accounts receive a non-blocking email-verification banner on login so they are not locked out on upgrade.
+
+---
+
+## Phase 3 — Plans, Quotas and Manual Billing (`COMPLETED`)
+- [x] Add `schema_version = 3` migration: `plans`, `billing_settings`, `subscriptions`, `payment_submissions`, `payment_events`, `generation_requests` (`web/database.py`), seeding paid plans with `billing_enabled=0` and `price_minor=NULL` until configured by admin.
+- [x] Implement Free plan rolling 30-day cycle calculation (`web/billing.py`: registration-anchored, fixed 30 days, no calendar months, no rollover, upgrade/downgrade/revocation preserves cycle allowance).
+- [x] Implement atomic quota reservation (`reserved` -> `committed` / `released`) with idempotency keys, stale-reservation reaping, and fair-use rate limits on both HTML `/generate` and `/api/v1/papers` (`web/routes.py`, `web/api.py`).
+- [x] Implement server-side expiry checks, early-renewal stacking (+30d onto current expiry), post-expiry renewal (+30d from approval), suspension vs revocation separation, and audited complimentary grants (never fabricating payment records).
+- [x] Implement manual billing flow (`web/billing.py`, `web/receipts.py`, `web/billing_routes.py`): admin-configurable prices & payment instructions (checkout gated until configured), price/currency snapshot, private receipt upload (magic-byte + Pillow/PDF validation, max 3.5 MB, private local/Blob storage), pending/approved/rejected/clarification review queue, duplicate approval (`409`) & reference-reuse prevention, user payment history & non-tax payment acknowledgement.
+- [x] Build user billing/plan status dashboard (`/billing`, `/billing/payments/<id>/acknowledgement`, `/billing/receipts/<id>`, generator quota/cost strip) and admin billing/subscription dashboard (`/admin/billing`, `/api/v1/admin/billing/*`).
+- [x] Write tests (`tests/test_phase3_billing.py`, extended `tests/test_postgres.py`): 15 ok / 16th rejected, exact 30-day cycle-reset boundary, concurrent requests near quota, idempotent retries, failed generation releasing credits, zero-cost reopen/save/download, expiry/renewal/revocation, duplicate approval rejection, private receipt isolation, institute unlimited generation & tenant isolation.
+
+### Phase 3 Verification Results
+- `pytest -v` (Python 3.14.10, SQLite): **87 passed, 12 skipped, 0 failed** (`84.92s`). The 12 skipped tests are the real-PostgreSQL tests in `tests/test_postgres.py` (including 2 new Phase 3 concurrency tests for quota boundary and duplicate payment approval) because Docker Desktop daemon is stopped and `PTS_TEST_DATABASE_URL` is unset locally.
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 6,405 LOC.
+- `scripts/check_bank.py`: **PASS** — all 68 level/subject combinations fill 25 + 25 + 8.
+
+### Phase 3 Known Limitations
+- Paid plan checkout starts disabled with `NULL` prices and empty payment instructions by design until real prices and real bank/wallet details are entered by an admin in `/admin/billing`.
+- Local PostgreSQL concurrency tests (`tests/test_postgres.py`, 12 tests) require Docker Desktop or an isolated `PTS_TEST_DATABASE_URL`; CI runs them automatically against PostgreSQL 17.
+- Per-paper editing, persistent snapshots, and multi-version A/B/C credit charging are scheduled for Phases 4 and 6 (the atomic `requested_credits` field is already ready in `generation_requests`).
+
+---
+
+## Phase 4 — Paper Snapshots and Editing (`NOT STARTED`)
+- [ ] Add `schema_version = 4` migration: `paper_documents`, `paper_revisions` + seamless read compatibility for legacy `papers` rows.
+- [ ] Persist exact immutable paper snapshots on generation (replace fragile seed-only rebuilding).
+- [ ] Separate editable drafts from finalized papers with optimistic concurrency (`revision_no` -> `409 Conflict` on stale write).
+- [ ] Implement teacher editor UI & API: edit question wording, reorder questions, adjust marks, edit MCQ options & synchronized answer key, replace individual question (0 credits + abuse-resistant rate limit), live preview before finalize.
+- [ ] Track source question identity/provenance and mark teacher-edited questions as `modified`.
+- [ ] Ensure reopening, saving, editing, printing, and re-downloading consume 0 credits and never mutate old papers when global banks change.
+- [ ] Write tests: immutability after bank edits, optimistic lock conflicts, zero-credit edit/re-download, replacement rate limiting, student PDF/HTML never exposing answer keys.
+
+---
+
+## Phase 5 — Question Quality and Drive Library (`NOT STARTED`)
+- [ ] Add `schema_version = 5` migration: `library_books`, `drive_sync_runs`, `questions` (structured metadata + review workflow + institute scoping).
+- [ ] Import/bridge existing bank entries explicitly marked unverified/legacy (never auto-marked reviewed).
+- [ ] Build question authoring & reviewer workflow (`draft` -> `reviewed` / `rejected`, reviewer ID & timestamp, role-restricted).
+- [ ] Enforce strict chapter, medium, and textbook edition filtering; report shortages clearly in `reviewed_only` mode without silent generic filler; isolate legacy practice mode behind explicit labeling.
+- [ ] Build admin Google Drive "Sync library" integration (Service Account `drive.readonly`, folder-restricted recursive paginated chunked sync, stable Drive IDs, new/changed/missing detection, catalogue metadata import, admin publish review, private authorized download proxy, untrusted-data escaping).
+- [ ] Write tests: chapter/medium/edition filtering, reviewed-only shortages, reviewer role enforcement, Drive pagination, changed/missing files, interrupted sync resume & retry, private document authorization.
+
+---
+
+## Phase 6 — Patterns and Paper Versions (`NOT STARTED`)
+- [ ] Add `schema_version = 6` migration: `paper_patterns`, `paper_sets` + link `paper_documents` to sets/versions.
+- [ ] Build Paper Pattern Builder (objective/subjective sections, compulsory & "Attempt any N out of M", marks validation, unequal-marks guard, chapter allocations & weightings, time/metadata, personal & institute saved templates).
+- [ ] Build multi-version A/B/C generation (clear version identifiers, question & MCQ option shuffling, optional alternate reviewed questions, aligned per-version teacher answer keys, equivalent patterns & totals, immutable snapshots per version).
+- [ ] Enforce credit cost preview before generation and atomic multi-credit reservation (`V` credits for `V` versions; failed versions release credits).
+- [ ] Write tests: attempt-count validation, optional-question mark calculation, chapter allocation shortages, A/B/C answer-key alignment, multi-version quota reservation & rollback.
+
+---
+
+## Phase 7 — Branding, Urdu and Marking Table (`NOT STARTED`)
+- [ ] Add `schema_version = 7` migration: `branding_profiles` + branding snapshot support on `paper_documents`.
+- [ ] Implement custom branding for active Premium Teacher and Institute workspaces (name, sanitized raster logo via Pillow/private storage, address/contact, header/footer, optional watermark & opacity; Free papers retain ITONIX branding; expired Premium preserves settings/old papers but blocks new branded generation).
+- [ ] Bundle official Noto Nastaliq Urdu font + SIL OFL license; implement full RTL shaping, Nastaliq line spacing, mixed Urdu/English + math/numbers rendering, embedded PDF fonts, and browser preview parity.
+- [ ] Implement optional **"Show marking table in paper header"** toggle rendering the exact horizontal table (`MCQs | Short Questions | Long Questions | Total` x `Total Marks` / `Obtained Marks`) with **all numeric cells strictly empty** and generous handwriting space in both preview and PDF (omitted when disabled).
+- [ ] Visually inspect generated English, Urdu, bilingual, branded, and marking-table PDFs (rendered to PNGs) and check desktop/mobile UI.
+- [ ] Write tests: logo upload validation (reject SVG/non-image/oversized, strip metadata, no SSRF), tenant branding isolation, expiry gating, marking table toggle & empty numeric cells, Urdu/mixed PDF generation.
+
+---
+
+## Phase 8 — Release Verification (`NOT STARTED`)
+- [ ] Run full regression, security, and PostgreSQL 17 integration test suites (`pytest`, `check_bank.py`, `pip_audit`, `bandit`).
+- [ ] Rehearse migrations against an isolated preview Neon PostgreSQL database and verify preview Vercel deployment end-to-end (including desktop/mobile UI and PDF visual inspection).
+- [ ] Verify production/preview separation (DB, Blob, email, secrets) and `.env.example` completeness.
+- [ ] Finalize backup, migration, verification, and rollback runbooks in `docs/MAINTENANCE.md`.
+- [ ] Present production release readiness package for explicit user approval (do NOT deploy to production until approved).

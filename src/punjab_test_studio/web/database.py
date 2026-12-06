@@ -1,4 +1,4 @@
-"""Request-scoped SQLite/Postgres connections and explicit schema migration."""
+"""Request-scoped SQLite/Postgres connections and explicit schema migrations."""
 import hashlib
 import sqlite3
 from contextlib import contextmanager
@@ -7,7 +7,10 @@ import psycopg
 from psycopg.rows import dict_row
 from flask import current_app, g
 
+from .time_utils import db_timestamp, utc_now
+
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
+CURRENT_SCHEMA_VERSION = 3
 
 
 class Database:
@@ -21,6 +24,11 @@ class Database:
             self.connection = sqlite3.connect(config['DATABASE'], timeout=20,
                                               isolation_level=None)
             self.connection.row_factory = sqlite3.Row
+            self.connection.execute('PRAGMA foreign_keys = ON')
+
+    def ts(self, dt=None):
+        """Convert a UTC datetime (default now) to driver parameter form."""
+        return db_timestamp(utc_now() if dt is None else dt, self.postgres)
 
     def execute(self, sql, parameters=()):
         # Only application-owned SQL constants use this qmark interface.
@@ -60,24 +68,272 @@ def db():
     return g.db
 
 
-def migrate(connection):
-    """Idempotent initial schema; serialize concurrent migration runners."""
+def _sqlite_columns(connection, table_name):
+    rows = connection.execute(f'PRAGMA table_info({table_name})').fetchall()
+    return {row['name'] for row in rows}
+
+
+def _add_column_if_missing(connection, table_name, column_name, pg_type, sqlite_type):
+    if connection.postgres:
+        connection.execute(
+            f'ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {column_name} {pg_type}')
+    else:
+        if column_name not in _sqlite_columns(connection, table_name):
+            connection.execute(
+                f'ALTER TABLE {table_name} ADD COLUMN {column_name} {sqlite_type}')
+
+
+def _migrate_v1(connection):
     identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    statements = [
+        f'CREATE TABLE IF NOT EXISTS users (id {identity}, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL)',
+        f'CREATE TABLE IF NOT EXISTS papers (id {identity}, owner BIGINT NOT NULL, body TEXT NOT NULL)',
+        'CREATE INDEX IF NOT EXISTS papers_owner ON papers(owner, id)',
+        'CREATE TABLE IF NOT EXISTS attempts (identity TEXT NOT NULL, at DOUBLE PRECISION NOT NULL)',
+        'CREATE INDEX IF NOT EXISTS attempts_lookup ON attempts(identity, at)',
+        'CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, user_id BIGINT NOT NULL, expires DOUBLE PRECISION NOT NULL)',
+        'CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)',
+        'CREATE TABLE IF NOT EXISTS custom_books (id TEXT PRIMARY KEY, body TEXT NOT NULL)',
+        f'CREATE TABLE IF NOT EXISTS custom_questions (id {identity}, bank_key TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL)',
+        'CREATE INDEX IF NOT EXISTS questions_bank ON custom_questions(bank_key, kind, id)',
+        'CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)',
+        'INSERT INTO schema_version(version) VALUES (1) ON CONFLICT (version) DO NOTHING',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+
+def _migrate_v2(connection):
+    """Phase 2 additive schema: named roles, recovery/invite tokens, institutes, audit."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+
+    _add_column_if_missing(connection, 'users', 'created_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'users', 'free_cycle_anchor_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'users', 'email_verified_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'users', 'status', "TEXT NOT NULL DEFAULT 'active'", "TEXT NOT NULL DEFAULT 'active'")
+    _add_column_if_missing(connection, 'users', 'platform_role', "TEXT NOT NULL DEFAULT 'user'", "TEXT NOT NULL DEFAULT 'user'")
+    _add_column_if_missing(connection, 'users', 'password_changed_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'users', 'timezone', "TEXT NOT NULL DEFAULT 'Asia/Karachi'", "TEXT NOT NULL DEFAULT 'Asia/Karachi'")
+
+    now_param = connection.ts()
+    connection.execute('UPDATE users SET created_at = ? WHERE created_at IS NULL', (now_param,))
+    connection.execute(
+        'UPDATE users SET free_cycle_anchor_at = COALESCE(created_at, ?) WHERE free_cycle_anchor_at IS NULL',
+        (now_param,))
+    connection.execute('CREATE INDEX IF NOT EXISTS users_role_status ON users(platform_role, status)')
+
+    statements = [
+        f'''CREATE TABLE IF NOT EXISTS institutes (
+            id {identity},
+            name TEXT NOT NULL,
+            slug TEXT NOT NULL UNIQUE,
+            owner_user_id {id_ref} NOT NULL REFERENCES users(id),
+            status TEXT NOT NULL DEFAULT 'active',
+            seat_limit INTEGER NOT NULL DEFAULT 5,
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS institutes_owner ON institutes(owner_user_id)',
+        f'''CREATE TABLE IF NOT EXISTS institute_members (
+            id {identity},
+            institute_id {id_ref} NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+            user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            invited_by_user_id {id_ref} REFERENCES users(id),
+            joined_at {ts_type},
+            updated_at {ts_type} NOT NULL,
+            UNIQUE(institute_id, user_id)
+        )''',
+        'CREATE INDEX IF NOT EXISTS institute_members_user ON institute_members(user_id, status)',
+        'CREATE INDEX IF NOT EXISTS institute_members_inst ON institute_members(institute_id, status)',
+        f'''CREATE TABLE IF NOT EXISTS auth_tokens (
+            id {identity},
+            token_hash TEXT NOT NULL UNIQUE,
+            user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            purpose TEXT NOT NULL,
+            payload_json TEXT NOT NULL DEFAULT '{{}}',
+            expires_at {ts_type} NOT NULL,
+            used_at {ts_type},
+            created_at {ts_type} NOT NULL,
+            created_by_user_id {id_ref} REFERENCES users(id)
+        )''',
+        'CREATE INDEX IF NOT EXISTS auth_tokens_user_purpose ON auth_tokens(user_id, purpose)',
+        'CREATE INDEX IF NOT EXISTS auth_tokens_expires ON auth_tokens(expires_at)',
+        f'''CREATE TABLE IF NOT EXISTS audit_events (
+            id {identity},
+            created_at {ts_type} NOT NULL,
+            actor_user_id {id_ref} REFERENCES users(id),
+            target_type TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            institute_id {id_ref} REFERENCES institutes(id),
+            action TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            metadata_json TEXT NOT NULL DEFAULT '{{}}',
+            ip_address TEXT NOT NULL DEFAULT ''
+        )''',
+        'CREATE INDEX IF NOT EXISTS audit_events_created ON audit_events(created_at)',
+        'CREATE INDEX IF NOT EXISTS audit_events_target ON audit_events(target_type, target_id)',
+        'CREATE INDEX IF NOT EXISTS audit_events_inst ON audit_events(institute_id, created_at)',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+    _add_column_if_missing(connection, 'sessions', 'created_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'sessions', 'revoked_at', 'TIMESTAMPTZ', 'TEXT')
+    _add_column_if_missing(connection, 'sessions', 'active_institute_id', 'BIGINT', 'INTEGER')
+    _add_column_if_missing(connection, 'papers', 'institute_id', 'BIGINT', 'INTEGER')
+    connection.execute('CREATE INDEX IF NOT EXISTS papers_institute ON papers(institute_id, id)')
+    connection.execute('INSERT INTO schema_version(version) VALUES (2) ON CONFLICT (version) DO NOTHING')
+
+
+def _migrate_v3(connection):
+    """Phase 3 additive schema: plans, subscriptions, manual billing, atomic quotas."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+    now_param = connection.ts()
+
+    statements = [
+        f'''CREATE TABLE IF NOT EXISTS plans (
+            code TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            billing_enabled INTEGER NOT NULL DEFAULT 0,
+            price_minor INTEGER,
+            currency TEXT NOT NULL DEFAULT 'PKR',
+            duration_days INTEGER NOT NULL DEFAULT 30,
+            default_seat_limit INTEGER,
+            features_json TEXT NOT NULL DEFAULT '{{}}',
+            updated_at {ts_type} NOT NULL,
+            updated_by_user_id {id_ref} REFERENCES users(id)
+        )''',
+        f'''CREATE TABLE IF NOT EXISTS billing_settings (
+            id INTEGER PRIMARY KEY,
+            payment_instructions TEXT NOT NULL DEFAULT '',
+            support_contact TEXT NOT NULL DEFAULT '',
+            checkout_enabled INTEGER NOT NULL DEFAULT 0,
+            updated_at {ts_type} NOT NULL,
+            updated_by_user_id {id_ref} REFERENCES users(id)
+        )''',
+        f'''CREATE TABLE IF NOT EXISTS subscriptions (
+            id {identity},
+            scope_type TEXT NOT NULL,
+            user_id {id_ref} REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} REFERENCES institutes(id) ON DELETE CASCADE,
+            plan_code TEXT NOT NULL REFERENCES plans(code),
+            status TEXT NOT NULL DEFAULT 'active',
+            starts_at {ts_type} NOT NULL,
+            expires_at {ts_type} NOT NULL,
+            seat_limit INTEGER,
+            source TEXT NOT NULL,
+            payment_submission_id {id_ref},
+            granted_by_user_id {id_ref} REFERENCES users(id),
+            grant_reason TEXT NOT NULL DEFAULT '',
+            revoked_at {ts_type},
+            revoked_by_user_id {id_ref} REFERENCES users(id),
+            revoke_reason TEXT NOT NULL DEFAULT '',
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS subscriptions_user_lookup ON subscriptions(user_id, status, expires_at)',
+        'CREATE INDEX IF NOT EXISTS subscriptions_inst_lookup ON subscriptions(institute_id, status, expires_at)',
+        f'''CREATE TABLE IF NOT EXISTS payment_submissions (
+            id {identity},
+            user_id {id_ref} NOT NULL REFERENCES users(id),
+            institute_id {id_ref} REFERENCES institutes(id),
+            plan_code TEXT NOT NULL REFERENCES plans(code),
+            requested_seat_limit INTEGER,
+            snapshot_plan_name TEXT NOT NULL,
+            snapshot_price_minor INTEGER NOT NULL,
+            snapshot_currency TEXT NOT NULL,
+            transaction_reference TEXT NOT NULL,
+            normalized_reference TEXT NOT NULL,
+            paid_amount_minor INTEGER NOT NULL,
+            payment_date TEXT NOT NULL,
+            payer_note TEXT NOT NULL DEFAULT '',
+            receipt_storage_key TEXT NOT NULL,
+            receipt_filename TEXT NOT NULL,
+            receipt_mime TEXT NOT NULL,
+            receipt_size_bytes INTEGER NOT NULL,
+            receipt_sha256 TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending_review',
+            reviewer_user_id {id_ref} REFERENCES users(id),
+            reviewed_at {ts_type},
+            decision_reason TEXT NOT NULL DEFAULT '',
+            approved_subscription_id {id_ref} UNIQUE REFERENCES subscriptions(id),
+            acknowledgement_no TEXT UNIQUE,
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS payment_submissions_user ON payment_submissions(user_id, created_at)',
+        'CREATE INDEX IF NOT EXISTS payment_submissions_status ON payment_submissions(status, created_at)',
+        'CREATE INDEX IF NOT EXISTS payment_submissions_ref ON payment_submissions(normalized_reference)',
+        f'''CREATE TABLE IF NOT EXISTS payment_events (
+            id {identity},
+            payment_submission_id {id_ref} NOT NULL REFERENCES payment_submissions(id) ON DELETE CASCADE,
+            actor_user_id {id_ref} REFERENCES users(id),
+            event_type TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS payment_events_sub ON payment_events(payment_submission_id, id)',
+        f'''CREATE TABLE IF NOT EXISTS generation_requests (
+            id {identity},
+            user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} REFERENCES institutes(id),
+            idempotency_key TEXT NOT NULL,
+            cycle_start_at {ts_type},
+            cycle_end_at {ts_type},
+            requested_credits INTEGER NOT NULL DEFAULT 1,
+            consumed_credits INTEGER NOT NULL DEFAULT 0,
+            billing_mode TEXT NOT NULL,
+            status TEXT NOT NULL,
+            result_token TEXT NOT NULL DEFAULT '',
+            result_json TEXT NOT NULL DEFAULT '',
+            error_message TEXT NOT NULL DEFAULT '',
+            created_at {ts_type} NOT NULL,
+            finalized_at {ts_type},
+            UNIQUE(user_id, idempotency_key)
+        )''',
+        'CREATE INDEX IF NOT EXISTS gen_req_quota ON generation_requests(user_id, billing_mode, cycle_start_at, status)',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+    # Seed plan definitions with paid checkout DISABLED and NULL prices until
+    # an administrator configures real prices and payment instructions.
+    plan_seeds = [
+        ('free', 'Free', 1, 0, 0, 'PKR', 30, None,
+         '{"monthly_paper_limit": 15, "custom_branding": false, "shared_workspace": false}', now_param),
+        ('premium_teacher', 'Premium Teacher', 1, 0, None, 'PKR', 30, None,
+         '{"monthly_paper_limit": null, "custom_branding": true, "shared_workspace": false}', now_param),
+        ('institute', 'Institute Plan', 1, 0, None, 'PKR', 30, 10,
+         '{"monthly_paper_limit": null, "custom_branding": true, "shared_workspace": true}', now_param),
+    ]
+    for seed in plan_seeds:
+        connection.execute(
+            'INSERT INTO plans(code, name, is_active, billing_enabled, price_minor, currency, '
+            'duration_days, default_seat_limit, features_json, updated_at) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (code) DO NOTHING',
+            seed,
+        )
+    connection.execute(
+        "INSERT INTO billing_settings(id, payment_instructions, support_contact, checkout_enabled, updated_at) "
+        "VALUES (1, '', '', 0, ?) ON CONFLICT (id) DO NOTHING",
+        (now_param,),
+    )
+    connection.execute('INSERT INTO schema_version(version) VALUES (3) ON CONFLICT (version) DO NOTHING')
+
+
+def migrate(connection):
+    """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
         connection.lock('itonix-schema-v1')
-        statements = [
-            f'CREATE TABLE IF NOT EXISTS users (id {identity}, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL)',
-            f'CREATE TABLE IF NOT EXISTS papers (id {identity}, owner BIGINT NOT NULL, body TEXT NOT NULL)',
-            'CREATE INDEX IF NOT EXISTS papers_owner ON papers(owner, id)',
-            'CREATE TABLE IF NOT EXISTS attempts (identity TEXT NOT NULL, at DOUBLE PRECISION NOT NULL)',
-            'CREATE INDEX IF NOT EXISTS attempts_lookup ON attempts(identity, at)',
-            'CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, user_id BIGINT NOT NULL, expires DOUBLE PRECISION NOT NULL)',
-            'CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)',
-            'CREATE TABLE IF NOT EXISTS custom_books (id TEXT PRIMARY KEY, body TEXT NOT NULL)',
-            f'CREATE TABLE IF NOT EXISTS custom_questions (id {identity}, bank_key TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL)',
-            'CREATE INDEX IF NOT EXISTS questions_bank ON custom_questions(bank_key, kind, id)',
-            'CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)',
-            'INSERT INTO schema_version(version) VALUES (1) ON CONFLICT (version) DO NOTHING',
-        ]
-        for statement in statements:
-            connection.execute(statement)
+        _migrate_v1(connection)
+        connection.lock('itonix-schema-v2')
+        _migrate_v2(connection)
+        connection.lock('itonix-schema-v3')
+        _migrate_v3(connection)

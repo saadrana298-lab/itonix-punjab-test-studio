@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Plan &amp; Billing — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">MEMBERSHIP &amp; QUOTA</span>
+    <h1>Plan &amp; Billing</h1>
+    <p>View your current allowance, membership expiry, manual payment instructions, and payment history.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('web.index') }}">Paper builder</a>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+{% if entitlement.expired_notice %}<div class="notice">{{ entitlement.expired_notice }}</div>{% endif %}
+
+<section class="card plan-summary-card">
+  <div class="plan-summary-grid">
+    <div>
+      <span class="stat-label">Active Workspace Plan</span>
+      <h2>{{ entitlement.plan_name }}</h2>
+      {% if entitlement.unlimited %}
+        <p><strong>Unlimited paper generation</strong> is active (subject to standard fair-use rate limits).</p>
+        <p class="muted">Expires: <strong>{{ entitlement.expires_display }}</strong> · <strong>{{ entitlement.remaining_days }}</strong> day{{ '' if entitlement.remaining_days == 1 else 's' }} remaining.</p>
+      {% else %}
+        <p><strong>{{ entitlement.free_remaining }} of {{ entitlement.free_limit }}</strong> free paper generations remaining in your current 30-day cycle.</p>
+        <p class="muted">Used: {{ entitlement.free_used }} · Resets automatically on <strong>{{ entitlement.cycle_end_display }}</strong> (unused credits do not accumulate).</p>
+      {% endif %}
+    </div>
+    <div>
+      <span class="stat-label">Quota Rules</span>
+      <ul class="compact-list">
+        <li>Each newly generated paper (or version) uses 1 free credit on Free plan.</li>
+        <li>Reopening, saving, editing, printing, and re-downloading never use credits.</li>
+        <li>Failed generations never consume a credit.</li>
+        <li>Paid memberships last 30 days from activation; early renewal adds 30 days to current expiry.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="grid">
+  {% for plan in plans %}
+  <article class="card">
+    <span class="stat-label">{{ plan.code|replace('_', ' ')|upper }}</span>
+    <h2>{{ plan.name }}</h2>
+    <p class="plan-price">{{ plan.price_display }}{% if plan.code != 'free' and plan.price_minor %} <small class="muted">/ {{ plan.duration_days }} days</small>{% endif %}</p>
+    {% if plan.code == 'free' %}
+      <p class="muted">15 papers per fixed 30-day cycle anchored to account registration. ITONIX branding.</p>
+    {% elif plan.code == 'premium_teacher' %}
+      <p class="muted">Unlimited papers for 30 days + custom teacher/institute branding and watermark.</p>
+    {% else %}
+      <p class="muted">Unlimited papers for 30 days across an isolated institute workspace with shared branding and configurable teacher seats.</p>
+    {% endif %}
+    {% if plan.code != 'free' and not plan.checkout_ready %}
+      <span class="badge warn">Checkout currently unavailable</span>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Manual Payment &amp; Membership Activation</h2>
+  {% if any_checkout_ready %}
+    <div class="notice">
+      <strong>Payment Instructions</strong>
+      <pre class="paper">{{ settings.payment_instructions }}</pre>
+      {% if settings.support_contact %}<p class="muted">Billing support: {{ settings.support_contact }}</p>{% endif %}
+    </div>
+    <p class="muted">Step 1: Complete the bank/wallet transfer using the instructions above. Step 2: Submit your transaction reference and receipt below. An administrator verifies against bank/wallet records before activating your 30-day membership.</p>
+    <form method="post" action="{{ url_for('billing.submit_payment_route') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid">
+        <label>Plan
+          <select name="plan_code" required>
+            {% for plan in plans if plan.checkout_ready %}
+              <option value="{{ plan.code }}">{{ plan.name }} — {{ plan.price_display }} / {{ plan.duration_days }} days</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if owned_institutes %}
+        <label>Institute (required only for Institute Plan)
+          <select name="institute_id">
+            <option value="">Personal account</option>
+            {% for inst in owned_institutes %}
+              <option value="{{ inst.institute_id }}">{{ inst.institute_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <label>Transaction reference / TID
+          <input type="text" name="transaction_reference" required minlength="4" maxlength="120" placeholder="e.g. TXN-98451234">
+        </label>
+        <label>Amount paid
+          <input type="text" name="paid_amount" required placeholder="e.g. 1500">
+        </label>
+        <label>Payment date
+          <input type="date" name="payment_date" required>
+        </label>
+        <label>Payment receipt (PNG, JPEG, WebP, or PDF · max 3.5 MB)
+          <input type="file" name="receipt" accept=".png,.jpg,.jpeg,.webp,.pdf" required>
+        </label>
+      </div>
+      <label>Additional notes (optional)
+        <input type="text" name="payer_note" maxlength="500" placeholder="Sender account name or bank branch">
+      </label>
+      <button type="submit" class="primary">Submit payment for verification</button>
+    </form>
+  {% else %}
+    <p class="muted">Paid plan checkout is not open yet. Real prices and manual payment instructions must be configured by the platform administrator before submissions are accepted.</p>
+  {% endif %}
+</section>
+
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Your Payment History</h2></div>
+  <table class="saved">
+    <thead>
+      <tr>
+        <th>Submitted (PKT)</th>
+        <th>Plan</th>
+        <th>Reference</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td class="nowrap">{{ p.created_display }}</td>
+        <td><strong>{{ p.snapshot_plan_name }}</strong>{% if p.institute_name %}<br><small class="muted">{{ p.institute_name }}</small>{% endif %}<br><small class="muted">Plan price: {{ p.snapshot_price_display }}</small></td>
+        <td><code>{{ p.transaction_reference }}</code></td>
+        <td class="nowrap">{{ p.paid_amount_display }}<br><small class="muted">{{ p.payment_date }}</small></td>
+        <td>
+          <span class="badge {{ 'ok' if p.status == 'approved' else ('warn' if p.status in ('pending_review', 'needs_clarification') else '') }}">{{ p.status|replace('_', ' ') }}</span>
+          {% if p.decision_reason %}<br><small class="muted">{{ p.decision_reason }}</small>{% endif %}
+        </td>
+        <td class="row-actions">
+          <a class="button small" href="{{ url_for('billing.download_receipt', submission_id=p.id) }}">Receipt</a>
+          {% if p.status == 'approved' %}
+            <a class="button small primary" href="{{ url_for('billing.payment_acknowledgement', submission_id=p.id) }}">Acknowledgement</a>
+          {% elif p.status == 'needs_clarification' %}
+            <details>
+              <summary class="button small">Reply</summary>
+              <form method="post" action="{{ url_for('billing.clarify_payment_route', submission_id=p.id) }}" enctype="multipart/form-data" class="stack">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="note" placeholder="Clarification details" required minlength="3" maxlength="500">
+                <input type="text" name="transaction_reference" placeholder="Updated reference (optional)">
+                <input type="file" name="receipt" accept=".png,.jpg,.jpeg,.webp,.pdf">
+                <button type="submit" class="small primary">Resubmit</button>
+              </form>
+            </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No payment submissions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

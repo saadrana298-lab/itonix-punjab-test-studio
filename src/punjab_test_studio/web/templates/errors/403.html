@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Access denied — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <div class="error-code">403</div>
+  <h1>Access denied</h1>
+  <p>{{ message or "You do not have permission to view this page." }}</p>
+  <a class="button primary" href="{{ url_for('web.index') }}">Return to workspace</a>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Account security — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="card auth-flow-card">
+  {% if flow == 'forgot' %}
+    <span class="eyebrow dark">ACCOUNT RECOVERY</span>
+    <h1>Reset your password</h1>
+    {% if sent %}
+      <div class="notice success" role="status">
+        If an active account exists for that email address, a single-use password reset link has been sent (valid for 30 minutes).
+      </div>
+      <a class="button" href="{{ url_for('auth.signin') }}">Return to sign in</a>
+    {% else %}
+      <p class="muted">Enter the email address associated with your account and we will send a time-limited reset link.</p>
+      {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Email address
+          <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="you@school.edu.pk">
+        </label>
+        <button class="primary" type="submit">Send reset link</button>
+      </form>
+      <p class="auth-switch"><a href="{{ url_for('auth.signin') }}">Back to sign in</a></p>
+    {% endif %}
+
+  {% elif flow == 'reset_form' %}
+    <span class="eyebrow dark">ACCOUNT RECOVERY</span>
+    <h1>Choose a new password</h1>
+    <p class="muted">Setting a new password will sign out all other active devices.</p>
+    {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('auth.reset_password', token_value=token_value) }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>New password (12–128 characters)
+        <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128">
+      </label>
+      <label>Confirm new password
+        <input type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128">
+      </label>
+      <button class="primary" type="submit">Update password</button>
+    </form>
+
+  {% elif flow == 'reset_invalid' %}
+    <span class="eyebrow dark">ACCOUNT RECOVERY</span>
+    <h1>Reset link expired or used</h1>
+    <p class="muted">This password reset link is no longer valid. Request a fresh link to continue.</p>
+    <a class="button primary" href="{{ url_for('auth.forgot_password') }}">Request a new link</a>
+
+  {% elif flow == 'verify_confirm' %}
+    <span class="eyebrow dark">EMAIL VERIFICATION</span>
+    <h1>Confirm your email address</h1>
+    <p class="muted">Click below to complete email verification for your ITONIX Test Studio account.</p>
+    <form method="post" action="{{ url_for('auth.verify_email', token_value=token_value) }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="primary" type="submit">Verify email address</button>
+    </form>
+
+  {% elif flow == 'verify_done' %}
+    <span class="eyebrow dark">EMAIL VERIFICATION</span>
+    <h1>Email verified</h1>
+    <p class="muted">Your email address has been verified.</p>
+    <a class="button primary" href="{{ url_for('web.index') if g.user else url_for('auth.signin') }}">Continue</a>
+
+  {% elif flow == 'verify_invalid' %}
+    <span class="eyebrow dark">EMAIL VERIFICATION</span>
+    <h1>Verification link expired or used</h1>
+    <p class="muted">Sign in to request a new verification link.</p>
+    <a class="button" href="{{ url_for('auth.signin') }}">Sign in</a>
+
+  {% elif flow == 'invite_form' %}
+    <span class="eyebrow dark">INVITATION</span>
+    <h1>Accept your invitation</h1>
+    <p class="muted">Account email: <strong>{{ invited_user.email }}</strong></p>
+    {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('auth.accept_invite', token_value=token_value) }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if needs_password %}
+        <label>Full name
+          <input name="name" required minlength="2" maxlength="80" value="{{ request.form.get('name', invited_user.name) }}">
+        </label>
+        <label>Choose a password (12–128 characters)
+          <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        </label>
+        <label>Confirm password
+          <input type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128">
+        </label>
+      {% else %}
+        <p>You already have an active account. Confirm below to activate this invitation.</p>
+      {% endif %}
+      <button class="primary" type="submit">Accept invitation</button>
+    </form>
+
+  {% elif flow == 'invite_invalid' %}
+    <span class="eyebrow dark">INVITATION</span>
+    <h1>Invitation link expired or invalid</h1>
+    <p class="muted">Ask your administrator or institute owner to issue a fresh invitation.</p>
+    <a class="button" href="{{ url_for('auth.signin') }}">Sign in</a>
+
+  {% elif flow == 'dev_outbox' %}
+    <span class="eyebrow dark">DEVELOPMENT ONLY</span>
+    <h1>Local Development Mail Outbox</h1>
+    <p class="muted">Explicit development-only preview (disabled in production and Vercel). Use these links to test verification, password recovery, and invitations locally.</p>
+    {% if messages %}
+      <div class="stack">
+        {% for msg in messages %}
+          <article class="card">
+            <div class="actions">
+              <span class="badge ok">{{ msg.category }}</span>
+              <strong>{{ msg.subject }}</strong>
+              <span class="muted">To: {{ msg.to }} · {{ msg.sent_at }}</span>
+            </div>
+            <pre class="paper">{{ msg.text }}</pre>
+            {% if msg.dev_link %}
+              <a class="button primary small" href="{{ msg.dev_link }}">Open action link</a>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No development emails captured yet.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

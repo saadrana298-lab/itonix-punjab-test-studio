@@ -1,8 +1,23 @@
 {% extends "base.html" %}
 {% block title %}New paper — ITONIX Test Studio{% endblock %}
 {% block content %}
-<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section><div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">Your workspace</span></div>
-<form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section>
+{% if entitlement %}
+<div class="quota-strip no-print">
+  <div>
+    <strong>{{ entitlement.plan_name }}</strong>
+    {% if entitlement.unlimited %}
+      <span>Unlimited generation active · Expires {{ entitlement.expires_display }} ({{ entitlement.remaining_days }} day{{ '' if entitlement.remaining_days == 1 else 's' }} remaining)</span>
+    {% else %}
+      <span><strong>{{ entitlement.free_remaining }} / {{ entitlement.free_limit }}</strong> free papers remaining · Resets {{ entitlement.cycle_end_display }}</span>
+    {% endif %}
+    {% if entitlement.expired_notice %}<div class="muted">{{ entitlement.expired_notice }}</div>{% endif %}
+  </div>
+  <a class="button small" href="{{ url_for('billing.dashboard') }}">Manage plan</a>
+</div>
+{% endif %}
+<div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">{{ g.workspace.institute.institute_name if g.workspace.mode == 'institute' else 'Personal workspace' }}</span></div>
+<form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
   <div class="grid">
     <label>Level
       <select name="level" id="level">
@@ -99,6 +114,6 @@
     </label>
   </div>
 
-  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small>Your selection will be used to generate a new question paper.</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
+  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small>{% if entitlement and not entitlement.unlimited %}Cost: <strong>1 free credit</strong> ({{ entitlement.free_remaining }} of {{ entitlement.free_limit }} remaining). Reopening, saving, printing or downloading never uses a credit.{% else %}Included in your active {{ entitlement.plan_name if entitlement else 'plan' }} (unlimited generation).{% endif %}</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
 </form>
 {% endblock %}

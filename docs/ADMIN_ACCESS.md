@@ -1,35 +1,37 @@
-# Admin workspace
+# Admin workspace (v3 — Named Roles)
 
-Open `/admin/` after signing in with your ordinary teacher account. Enter the
-separate admin password provided by the site owner. There is no default password
-and signing up does not grant admin access. Anyone with a signed-in account and
-the shared admin password can unlock this workspace; share it only with trusted
-administrators.
+Administration is controlled by named accounts and server-side roles stored in
+the database (`users.platform_role`). Shared-password admin elevation
+(`PTS_ADMIN_PASSWORD`) has been retired.
 
-The overview shows live totals for custom questions, available reference PDFs,
-catalog titles and added books. These totals describe the shared content library,
-not individual teachers' private saved papers.
+## Platform roles
 
-Use **Question library** to select a class and subject, add MCQs, short or long
-questions, paste multiple questions or delete an entry. Added questions join the
-generation bank automatically; review the question and correct answer first.
+| Role | Capabilities |
+| --- | --- |
+| `super_admin` | Full administration, assigning/revoking `platform_admin` and `super_admin`, users, institutes, content, and audit log. |
+| `platform_admin` | User search, invites, suspend/reactivate, assigning `user` / `content_reviewer` / `billing_reviewer`, institutes, content, and audit log. |
+| `content_reviewer` | Manage question library and reference books. |
+| `billing_reviewer` | Reserved for Phase 3 manual payment review. |
+| `user` | Standard teacher account (no admin panel access). |
 
-Use **Reference books** to register book details, upload a PDF, search or filter
-the catalog, download available files or delete manually added references.
-Cloud uploads must be smaller than 4 MB including request overhead. PDF upload
-does not extract questions automatically.
+## Safe initial bootstrap
 
-**Lock admin** closes admin access for the current device while keeping the
-teacher account signed in. It rotates the session and revokes the old elevated
-cookie on the server. Other devices remain signed in independently. **Sign out**
-closes both teacher and admin access for the current device.
+1. **Via environment (first signup only):** set `PTS_BOOTSTRAP_ADMIN_EMAIL` to
+   the owner's email address before signing up. That account is promoted to
+   `super_admin` **only** when zero active `super_admin` accounts exist.
+2. **Via CLI (existing account):**
+   ```powershell
+   python scripts/bootstrap_admin.py --email admin@school.edu.pk
+   ```
 
-## Owner setup
+The platform enforces a server-side safeguard preventing the final active
+`super_admin` or platform administrator from being demoted or suspended.
 
-The server reads `PTS_ADMIN_PASSWORD`. If absent, the admin login displays a
-disabled page and rejects access. On Vercel, set it as a production Secret and
-redeploy. Use a different value for any preview environment. Do not add this
-password to source control, screenshots, release archives or shared demo data.
+## Invitations and audit trail
 
-For local use, configure it in your ignored `.env` file and restart the app.
-See `docs/MAINTENANCE.md` for the tested GitHub-to-Vercel release process.
+- Admin and institute invitations issue cryptographically random single-use
+  setup links (`auth_tokens`, stored as SHA-256 hashes, valid for 72 hours).
+  Plaintext passwords are never generated or emailed.
+- Every role change, suspension, reactivation, institute change, and bootstrap
+  action is recorded in `audit_events` with actor, target, reason, and UTC
+  timestamp (displayed in `Asia/Karachi`).
