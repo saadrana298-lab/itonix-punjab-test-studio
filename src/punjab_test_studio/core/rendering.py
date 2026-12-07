@@ -26,8 +26,12 @@ def paper_text(p):
     """Paper ka print-ready text. Sirf questions — answer ki jagah NAHI hai."""
     lines = []
     lines.append(p["school"].upper())
-    lines.append(p["title"].upper())
-    lines.append(p["board"] + " | " + p["medium"])
+    ver_suffix = (" [VERSION " + p["version_label"] + "]") if p.get("version_label") else ""
+    lines.append(p["title"].upper() + ver_suffix)
+    board_line = p["board"] + " | " + p["medium"]
+    if p.get("exam_year"):
+        board_line += " | " + str(p["exam_year"])
+    lines.append(board_line)
     lines.append("Level: " + p["clsLabel"] + "    Subject: " +
                  p["subject"] + "    Total Marks: " + str(p["marks"]) +
                  "    Time: " + str(p["time"]) + " minutes" +
@@ -60,11 +64,18 @@ def paper_text(p):
             for i, o in enumerate(q["options"]):
                 lines.append("    (%s) %s" % ("abcd"[i], o))
         lines.append("")
+    rules = p.get("section_rules") or {}
     if p["shorts"]:
         short_items = p.get("short_items") or p["shorts"]
+        s_rule = rules.get("short")
         short_tot = _section_total(short_items, p["shortMarks"], p.get("shortTotalMarks"))
         uniform = _marks_uniform(short_items, p["shortMarks"])
-        header_marks = ("%d x %d = %d" % (len(p["shorts"]), p["shortMarks"], short_tot)) if uniform else ("%d marks" % short_tot)
+        if s_rule and not s_rule.get("compulsory", True):
+            header_marks = "Attempt any %d of %d (%d x %d = %d)" % (
+                s_rule["attempt_count"], len(p["shorts"]),
+                s_rule["attempt_count"], s_rule["marks_each"], short_tot)
+        else:
+            header_marks = ("%d x %d = %d" % (len(p["shorts"]), p["shortMarks"], short_tot)) if uniform else ("%d marks" % short_tot)
         lines.append("SECTION B — SHORT QUESTIONS (%s)" % header_marks)
         for idx, q in enumerate(p["shorts"]):
             item_marks = short_items[idx].get("marks", p["shortMarks"]) if isinstance(short_items[idx], dict) else p["shortMarks"]
@@ -74,9 +85,15 @@ def paper_text(p):
         lines.append("")
     if p["longs"]:
         long_items = p.get("long_items") or p["longs"]
+        l_rule = rules.get("long")
         long_tot = _section_total(long_items, p["longMarks"], p.get("longTotalMarks"))
         uniform = _marks_uniform(long_items, p["longMarks"])
-        header_marks = ("%d x %d = %d" % (len(p["longs"]), p["longMarks"], long_tot)) if uniform else ("%d marks" % long_tot)
+        if l_rule and not l_rule.get("compulsory", True):
+            header_marks = "Attempt any %d of %d (%d x %d = %d)" % (
+                l_rule["attempt_count"], len(p["longs"]),
+                l_rule["attempt_count"], l_rule["marks_each"], long_tot)
+        else:
+            header_marks = ("%d x %d = %d" % (len(p["longs"]), p["longMarks"], long_tot)) if uniform else ("%d marks" % long_tot)
         lines.append("SECTION C — LONG QUESTIONS (%s)" % header_marks)
         for idx, q in enumerate(p["longs"]):
             item_marks = long_items[idx].get("marks", p["longMarks"]) if isinstance(long_items[idx], dict) else p["longMarks"]
@@ -93,7 +110,8 @@ def paper_text(p):
 def key_text(p):
     """Answer key ka text (sirf MCQs ki key; short/long teacher evaluation se)."""
     lines = []
-    lines.append("ANSWER KEY — " + p["title"] + " (" + p["clsLabel"] +
+    ver_tag = (" [VERSION " + p["version_label"] + "]") if p.get("version_label") else ""
+    lines.append("ANSWER KEY" + ver_tag + " — " + p["title"] + " (" + p["clsLabel"] +
                  " — " + p["subject"] + ")")
     lines.append("")
     if p["mcqs"]:

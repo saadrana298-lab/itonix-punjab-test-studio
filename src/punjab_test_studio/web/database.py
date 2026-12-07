@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 5
+CURRENT_SCHEMA_VERSION = 6
 
 
 class Database:
@@ -463,6 +463,53 @@ def _migrate_v5(connection):
         connection.execute(statement)
 
 
+def _migrate_v6(connection):
+    """Phase 6 additive schema: saved paper patterns and multi-version A/B/C paper sets."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+
+    statements = [
+        f'''CREATE TABLE IF NOT EXISTS paper_patterns (
+            id {identity},
+            scope TEXT NOT NULL DEFAULT 'personal',
+            owner_user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} REFERENCES institutes(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            level TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            medium TEXT NOT NULL DEFAULT 'English Medium',
+            board TEXT NOT NULL DEFAULT '',
+            exam_year TEXT NOT NULL DEFAULT '',
+            time_allowed INTEGER NOT NULL DEFAULT 90,
+            passing_percent INTEGER NOT NULL DEFAULT 40,
+            definition_json TEXT NOT NULL,
+            is_verified_board_pattern INTEGER NOT NULL DEFAULT 0,
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS paper_patterns_owner ON paper_patterns(owner_user_id, institute_id)',
+        f'''CREATE TABLE IF NOT EXISTS paper_sets (
+            id {identity},
+            public_id TEXT NOT NULL UNIQUE,
+            owner_user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} REFERENCES institutes(id) ON DELETE CASCADE,
+            pattern_id {id_ref} REFERENCES paper_patterns(id) ON DELETE SET NULL,
+            version_count INTEGER NOT NULL DEFAULT 1,
+            generation_mode TEXT NOT NULL DEFAULT 'legacy_practice',
+            created_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS paper_sets_owner ON paper_sets(owner_user_id, institute_id)',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+    _add_column_if_missing(connection, 'paper_documents', 'paper_set_id', 'BIGINT', 'INTEGER')
+    _add_column_if_missing(connection, 'paper_documents', 'version_label', "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''")
+    connection.execute('CREATE INDEX IF NOT EXISTS paper_docs_set ON paper_documents(paper_set_id, version_label)')
+    connection.execute('INSERT INTO schema_version(version) VALUES (6) ON CONFLICT (version) DO NOTHING')
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -476,3 +523,5 @@ def migrate(connection):
         _migrate_v4(connection)
         connection.lock('itonix-schema-v5')
         _migrate_v5(connection)
+        connection.lock('itonix-schema-v6')
+        _migrate_v6(connection)

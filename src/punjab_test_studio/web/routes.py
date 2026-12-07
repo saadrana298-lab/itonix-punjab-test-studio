@@ -24,7 +24,9 @@ from .billing import (
 )
 from .institutes import get_active_membership, resolve_requested_institute_id
 from .drive_sync import DriveSyncError, download_authorized_library_book
+from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
 from .questions_bank import ReviewedShortageError, generate_reviewed_paper
+from .versions import generate_paper_set, get_paper_set_versions
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
@@ -121,12 +123,15 @@ def _active_inst_id():
 @web_bp.get("/")
 def index():
     level = LEVEL_ORDER[0]
-    entitlement = get_entitlement_status(g.user, institute_id=_active_inst_id())
+    inst_id = _active_inst_id()
+    entitlement = get_entitlement_status(g.user, institute_id=inst_id)
+    saved_patterns = list_patterns(user=g.user, institute_id=inst_id)
     return render_template(
         "index.html", levels=LEVEL_ORDER, labels=LEVEL_LABELS,
         subjects=subjects_of(level), boards=boards_for(level),
         chapters=chapters_of(level, subjects_of(level)[0]),
         presets=PRESETS, entitlement=entitlement,
+        saved_patterns=saved_patterns,
         idempotency_key=secrets.token_urlsafe(24),
         notice=request.args.get("notice"))
 
@@ -157,12 +162,19 @@ def generate():
     if not _check_rate_limit("gen-rate", str(g.user["id"]), limit=60, window_seconds=3600):
         abort(429, "Generation rate limit reached. Please wait before creating more papers.")
 
+    try:
+        version_count = _int(form, "version_count", 1)
+    except ValueError as exc:
+        abort(400, str(exc))
+    if not 1 <= version_count <= 3:
+        abort(400, "Version count must be 1, 2, or 3.")
+
     idem_key = (form.get("idempotency_key") or "").strip() or secrets.token_urlsafe(24)
     try:
         reservation = reserve_generation_credit(
             g.user,
             idempotency_key=idem_key,
-            requested_credits=1,
+            requested_credits=version_count,
             institute_id=inst_id,
         )
     except QuotaExceededError as exc:
@@ -177,54 +189,70 @@ def generate():
     chapters = form.getlist("chapters") or None
     generation_mode = (form.get("generation_mode") or "legacy_practice").strip()
     edition = (form.get("edition") or "").strip()
+    exam_year = (form.get("exam_year") or "").strip()
+    use_alt = form.get("use_alternate_questions") == "1"
+    pattern_raw = (form.get("pattern_id") or "").strip()
     try:
-        if generation_mode == "reviewed_only":
-            paper = generate_reviewed_paper(
-                level=form.get("level", "9"),
-                subject=form.get("subject", "Mathematics"),
-                chapters=chapters,
-                mcq_count=_int(form, "mcq_count", 10),
-                short_count=_int(form, "short_count", 10),
-                long_count=_int(form, "long_count", 3),
-                mcq_marks=_int(form, "mcq_marks", 1),
-                short_marks=_int(form, "short_marks", 2),
-                long_marks=_int(form, "long_marks", 5),
-                school=form.get("school") or "ITONIX Test Studio",
-                title=form.get("title") or "Chapter Wise Assessment",
-                board=form.get("board") or None,
-                medium=form.get("medium") or "English Medium",
-                edition=edition,
-                time_allowed=_int(form, "time_allowed", 90),
-                passing=_int(form, "passing", 40),
-                institute_id=inst_id,
-            )
+        if pattern_raw.isdigit():
+            pat = get_pattern(int(pattern_raw), user=g.user)
+            level = pat["level"]
+            subject = pat["subject"]
+            pattern_def = pat["definition"]
+            board = pat["board"] or (form.get("board") or None)
+            medium = pat["medium"] or (form.get("medium") or "English Medium")
+            time_allowed = pat["time_allowed"]
+            passing = pat["passing_percent"]
+            exam_year = exam_year or pat.get("exam_year", "")
+            pattern_id = pat["id"]
         else:
-            params = dict(
-                level=form.get("level", "9"),
-                subject=form.get("subject", "Mathematics"),
-                chapters=chapters,
-                mcq_count=_int(form, "mcq_count", 10),
-                short_count=_int(form, "short_count", 10),
-                long_count=_int(form, "long_count", 3),
-                mcq_marks=_int(form, "mcq_marks", 1),
-                short_marks=_int(form, "short_marks", 2),
-                long_marks=_int(form, "long_marks", 5),
-                school=form.get("school") or "ITONIX Test Studio",
-                title=form.get("title") or "Chapter Wise Assessment",
-                board=form.get("board") or None,
-                medium=form.get("medium") or "English Medium",
-                time_allowed=_int(form, "time_allowed", 90),
-                passing=_int(form, "passing", 40))
-            seed = random.SystemRandom().randrange(1, 2 ** 31)
-            paper = _build(params, seed)
-            paper["generation_mode"] = "legacy_practice"
-        doc = create_paper_document(
-            paper,
-            owner_user_id=g.user["id"],
+            level = form.get("level", "9")
+            subject = form.get("subject", "Mathematics")
+            mcq_c = _int(form, "mcq_count", 10)
+            short_c = _int(form, "short_count", 10)
+            long_c = _int(form, "long_count", 3)
+            attempt_s = _int(form, "attempt_short", short_c) if (form.get("attempt_short") or "").strip() else short_c
+            attempt_l = _int(form, "attempt_long", long_c) if (form.get("attempt_long") or "").strip() else long_c
+            sections = []
+            if mcq_c > 0:
+                sections.append({"kind": "mcq", "print_count": mcq_c, "attempt_count": mcq_c,
+                                 "marks_each": _int(form, "mcq_marks", 1)})
+            if short_c > 0:
+                sections.append({"kind": "short", "print_count": short_c, "attempt_count": attempt_s,
+                                 "marks_each": _int(form, "short_marks", 2)})
+            if long_c > 0:
+                sections.append({"kind": "long", "print_count": long_c, "attempt_count": attempt_l,
+                                 "marks_each": _int(form, "long_marks", 5)})
+            pattern_def = {"sections": sections}
+            board = form.get("board") or None
+            medium = form.get("medium") or "English Medium"
+            time_allowed = _int(form, "time_allowed", 90)
+            passing = _int(form, "passing", 40)
+            pattern_id = None
+
+        paper_set = generate_paper_set(
+            user=g.user,
+            level=level,
+            subject=subject,
+            chapters=chapters,
+            pattern_def=pattern_def,
+            version_count=version_count,
+            generation_mode=generation_mode,
+            use_alternate_questions=use_alt,
+            school=form.get("school") or "ITONIX Test Studio",
+            title=form.get("title") or "Chapter Wise Assessment",
+            board=board,
+            medium=medium,
+            edition=edition,
+            exam_year=exam_year,
+            time_allowed=time_allowed,
+            passing=passing,
             institute_id=inst_id,
-            status="draft",
-            change_summary="Initial generation",
+            pattern_id=pattern_id,
         )
+        doc = paper_set["documents"][0]
+    except KeyError:
+        release_generation_credit(req_id, error_message="Pattern not found")
+        abort(404)
     except ReviewedShortageError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         return render_template("errors/400.html", message=str(exc)), 422
@@ -242,12 +270,79 @@ def generate():
 @web_bp.get("/paper/<token>")
 def paper(token):
     item, doc = _resolve_paper(token)
+    sibling_versions = (
+        get_paper_set_versions(doc["paper_set_id"], user=g.user)
+        if (doc and doc.get("paper_set_id")) else []
+    )
     return render_template(
         "paper.html", paper=item, token=token, doc=doc,
+        sibling_versions=sibling_versions,
         text=paper_text(item), key=key_text(item),
         show_key=request.args.get("key") == "1",
         notice=request.args.get("notice"),
         error=request.args.get("error"))
+
+
+@web_bp.get("/patterns")
+def patterns_page():
+    inst_id = _active_inst_id()
+    items = list_patterns(user=g.user, institute_id=inst_id)
+    return render_template(
+        "patterns.html",
+        patterns=items,
+        levels=LEVEL_ORDER,
+        labels=LEVEL_LABELS,
+        subjects=subjects_of(LEVEL_ORDER[0]),
+        notice=request.args.get("notice"),
+        error=request.args.get("error"),
+    )
+
+
+@web_bp.post("/patterns")
+def patterns_create_page():
+    form = request.form
+    inst_id = _active_inst_id()
+    try:
+        mcq_c = _int(form, "mcq_count", 12)
+        short_c = _int(form, "short_count", 8)
+        attempt_s = _int(form, "attempt_short", 5)
+        long_c = _int(form, "long_count", 3)
+        attempt_l = _int(form, "attempt_long", 2)
+        sections = []
+        if mcq_c > 0:
+            sections.append({"kind": "mcq", "print_count": mcq_c, "attempt_count": mcq_c,
+                             "marks_each": _int(form, "mcq_marks", 1)})
+        if short_c > 0:
+            sections.append({"kind": "short", "print_count": short_c, "attempt_count": attempt_s,
+                             "marks_each": _int(form, "short_marks", 2)})
+        if long_c > 0:
+            sections.append({"kind": "long", "print_count": long_c, "attempt_count": attempt_l,
+                             "marks_each": _int(form, "long_marks", 9)})
+        create_pattern({
+            "name": form.get("name", ""),
+            "level": form.get("level", "9"),
+            "subject": form.get("subject", "Physics"),
+            "medium": form.get("medium", "English Medium"),
+            "board": form.get("board", ""),
+            "exam_year": form.get("exam_year", ""),
+            "time_allowed": _int(form, "time_allowed", 120),
+            "passing_percent": _int(form, "passing_percent", 40),
+            "sections": sections,
+        }, user=g.user, institute_id=inst_id)
+    except (ValueError, PermissionError) as exc:
+        return redirect(url_for("web.patterns_page", error=str(exc)))
+    return redirect(url_for("web.patterns_page", notice="Pattern template saved."))
+
+
+@web_bp.post("/patterns/<int:pattern_id>/delete")
+def patterns_delete_page(pattern_id):
+    try:
+        delete_pattern(pattern_id, user=g.user)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    return redirect(url_for("web.patterns_page", notice="Pattern removed."))
 
 
 @web_bp.get("/paper/<public_id>/edit")

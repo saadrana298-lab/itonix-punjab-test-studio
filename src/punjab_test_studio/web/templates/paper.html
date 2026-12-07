@@ -46,15 +46,25 @@
   </form>
 </div>
 
+{% if sibling_versions and sibling_versions|length > 1 %}
+<div class="actions toolbar no-print" aria-label="Paper versions">
+  <strong>Versions in this set:</strong>
+  {% for v in sibling_versions %}
+    <a class="button small {{ 'primary' if doc and v.public_id == doc.public_id else '' }}" href="{{ url_for('web.paper', token=v.public_id) }}">Version {{ v.version_label or loop.index }} ({{ v.status|capitalize }})</a>
+  {% endfor %}
+</div>
+{% endif %}
+
 <aside class="review-note no-print">Board-style practice assessment. Review questions, coverage and marks against the current subject-specific board scheme before use. This is not an official board-issued paper.</aside>
 
 {% set mcq_total = paper.mcqTotalMarks if paper.mcqTotalMarks is defined else (paper.mcqs|length * paper.mcqMarks) %}
 {% set short_total = paper.shortTotalMarks if paper.shortTotalMarks is defined else (paper.shorts|length * paper.shortMarks) %}
 {% set long_total = paper.longTotalMarks if paper.longTotalMarks is defined else (paper.longs|length * paper.longMarks) %}
+{% set rules = paper.section_rules if paper.section_rules is defined else {} %}
 
 <article class="exam-paper">
-  <header class="exam-brand"><img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions"><div>ASSESSMENT SERIES<br><strong>{{ paper.board }}</strong></div></header>
-  <div class="exam-title"><p>{{ paper.school|upper }}</p><h1>{{ paper.subject|upper }}</h1><h2>{{ paper.title }} · {{ paper.clsLabel }}</h2><span>Practice assessment · {{ paper.medium }}</span></div>
+  <header class="exam-brand"><img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions"><div>ASSESSMENT SERIES{% if paper.version_label %} · <strong>VERSION {{ paper.version_label }}</strong>{% endif %}<br><strong>{{ paper.board }}</strong></div></header>
+  <div class="exam-title"><p>{{ paper.school|upper }}</p><h1>{{ paper.subject|upper }}{% if paper.version_label %} · VERSION {{ paper.version_label }}{% endif %}</h1><h2>{{ paper.title }} · {{ paper.clsLabel }}{% if paper.exam_year %} ({{ paper.exam_year }}){% endif %}</h2><span>Practice assessment · {{ paper.medium }}</span></div>
   <div class="exam-meta"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div>
   <div class="exam-student"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div>
   <p class="exam-instructions"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
@@ -76,9 +86,10 @@
 
   {% if paper.shorts %}
   {% set s_items = paper.short_items if paper.short_items is defined else [] %}
+  {% set s_rule = rules.get('short') if rules else none %}
   <section>
-    <h3 class="exam-section">SECTION B · SHORT ANSWERS <span>{{ short_total }} marks</span></h3>
-    <p><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> Give brief answers to all the following.</p>
+    <h3 class="exam-section">SECTION B · SHORT ANSWERS <span>{% if s_rule and not s_rule.compulsory %}Attempt {{ s_rule.attempt_count }} of {{ paper.shorts|length }} · {% endif %}{{ short_total }} marks</span></h3>
+    <p><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> {% if s_rule and not s_rule.compulsory %}Attempt any <strong>{{ s_rule.attempt_count }}</strong> out of {{ paper.shorts|length }} questions.{% else %}Give brief answers to all the following.{% endif %}</p>
     <ol class="exam-questions">
       {% for q in paper.shorts %}
       {% set it = s_items[loop.index0] if loop.index0 < s_items|length else none %}
@@ -90,9 +101,10 @@
 
   {% if paper.longs %}
   {% set l_items = paper.long_items if paper.long_items is defined else [] %}
+  {% set l_rule = rules.get('long') if rules else none %}
   <section>
-    <h3 class="exam-section">SECTION C · EXTENDED ANSWERS <span>{{ long_total }} marks</span></h3>
-    <p>Answer all questions in detail. Include diagrams or working where appropriate.</p>
+    <h3 class="exam-section">SECTION C · EXTENDED ANSWERS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
+    <p>{% if l_rule and not l_rule.compulsory %}Attempt any <strong>{{ l_rule.attempt_count }}</strong> out of {{ paper.longs|length }} questions in detail.{% else %}Answer all questions in detail. Include diagrams or working where appropriate.{% endif %}</p>
     <ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">
       {% for q in paper.longs %}
       {% set it = l_items[loop.index0] if loop.index0 < l_items|length else none %}

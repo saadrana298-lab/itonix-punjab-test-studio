@@ -168,6 +168,17 @@
   counts.forEach(function (el) { el.addEventListener("input", markPreset); });
   markPreset();
 
+  // Show live credit cost when choosing 1/2/3 paper versions (A/B/C).
+  var versionEl = document.getElementById("version_count");
+  var creditCountEl = document.getElementById("credit-cost-count");
+  if (versionEl && creditCountEl) {
+    var syncVersionCost = function () {
+      creditCountEl.textContent = versionEl.value || "1";
+    };
+    versionEl.addEventListener("change", syncVersionCost);
+    syncVersionCost();
+  }
+
   // Prevent double submits and show progress.
   if (formEl) {
     formEl.addEventListener("submit", function () {

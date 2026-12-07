@@ -77,9 +77,11 @@ def paper_pdf(paper):
                      para('ASSESSMENT SERIES\n' + paper['board'], small)]], colWidths=[112*mm, 64*mm])
     header.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('LINEBELOW', (0, 0), (-1, -1), 1, colors.HexColor('#102f2d'))]))
+    ver_line = f" | VERSION {paper['version_label']}" if paper.get('version_label') else ""
+    year_line = f" | {paper['exam_year']}" if paper.get('exam_year') else ""
     story = [header, Spacer(1, 6*mm), para(paper['school'].upper(), centered),
-        para(paper['subject'].upper(), heading),
-        para(paper['title'] + ' | ' + paper['clsLabel'], centered),
+        para(paper['subject'].upper() + ver_line, heading),
+        para(paper['title'] + ' | ' + paper['clsLabel'] + year_line, centered),
         para('Practice assessment | ' + paper['medium'], centered), Spacer(1, 3*mm)]
     meta = Table([[para(f"Time: {paper['time']} minutes"), para(f"Total marks: {paper['marks']}")]], colWidths=[110*mm, 66*mm])
     meta.setStyle(TableStyle([('LINEABOVE', (0, 0), (-1, -1), .6, colors.black), ('LINEBELOW', (0, 0), (-1, -1), .6, colors.black)]))
@@ -89,18 +91,24 @@ def paper_pdf(paper):
     )
     story += [meta, Spacer(1, 5*mm), para('Name: _______________________    Roll no.: ______________    Date: __________', small),
         para('Instructions: ' + instructions, small)]
-    for label, items, structured, marks, explicit_total, instruction in [
-        ('SECTION A - OBJECTIVE', paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'), 'Choose the correct answer.'),
-        ('SECTION B - SHORT ANSWERS', paper['shorts'], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks'), 'Give brief answers to all questions.'),
-        ('SECTION C - EXTENDED ANSWERS', paper['longs'], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks'), 'Answer all questions in detail. Show working or diagrams where appropriate.')]:
+    rules = paper.get('section_rules') or {}
+    for kind_key, label, items, structured, marks, explicit_total, instruction in [
+        ('mcq', 'SECTION A - OBJECTIVE', paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'), 'Choose the correct answer.'),
+        ('short', 'SECTION B - SHORT ANSWERS', paper['shorts'], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks'), 'Give brief answers to all questions.'),
+        ('long', 'SECTION C - EXTENDED ANSWERS', paper['longs'], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks'), 'Answer all questions in detail. Show working or diagrams where appropriate.')]:
         if not items:
             continue
         if label.startswith("SECTION B") and paper["mcqs"]:
             story.append(PageBreak())
         else:
             story.append(CondPageBreak(60*mm))
+        sec_rule = rules.get(kind_key)
         total_sec, uniform = _section_stats(items, structured, marks, explicit_total)
-        marks_label = f"({len(items)} x {marks} = {total_sec} marks)" if uniform else f"({total_sec} marks)"
+        if sec_rule and not sec_rule.get('compulsory', True):
+            marks_label = f"(Attempt any {sec_rule['attempt_count']} of {len(items)}: {sec_rule['attempt_count']} x {sec_rule['marks_each']} = {total_sec} marks)"
+            instruction = f"Attempt any {sec_rule['attempt_count']} out of {len(items)} questions."
+        else:
+            marks_label = f"({len(items)} x {marks} = {total_sec} marks)" if uniform else f"({total_sec} marks)"
         story += [para(f'{label}    {marks_label}', section), para(instruction, small)]
         for index, item in enumerate(items, 1):
             if isinstance(item, dict):

@@ -21,7 +21,9 @@ from .billing import (
 from .database import CURRENT_SCHEMA_VERSION
 from .drive_sync import list_library_books
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
 from .questions_bank import ReviewedShortageError, generate_reviewed_paper
+from .versions import generate_paper_set, get_paper_set_by_public_id
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
@@ -184,6 +186,13 @@ def create_paper():
     if not _check_rate_limit("gen-rate", str(g.user["id"]), limit=60, window_seconds=3600):
         return _error("Generation rate limit reached. Please wait before creating more papers.", 429)
 
+    try:
+        version_count = _int_field(body, "version_count", 1)
+    except ValueError as exc:
+        return _error(str(exc))
+    if not 1 <= version_count <= 3:
+        return _error("version_count must be 1, 2, or 3.")
+
     idem_key = (
         (request.headers.get("Idempotency-Key") or body.get("idempotency_key") or "").strip()
         or secrets.token_urlsafe(24)
@@ -192,7 +201,7 @@ def create_paper():
         reservation = reserve_generation_credit(
             g.user,
             idempotency_key=idem_key,
-            requested_credits=1,
+            requested_credits=version_count,
             institute_id=inst_id,
         )
     except QuotaExceededError as exc:
@@ -209,36 +218,90 @@ def create_paper():
     req_id = reservation["request_id"]
     generation_mode = str(body.get("generation_mode") or "legacy_practice").strip()
     edition = str(body.get("edition") or "").strip()
+    exam_year = str(body.get("exam_year") or "").strip()
+    use_alt = bool(body.get("use_alternate_questions", False))
     try:
-        kwargs = {
-            "level": str(body.get("level", "9")),
-            "subject": str(body.get("subject", "Mathematics")),
-            "chapters": body.get("chapters") or None,
-            "mcq_count": _int_field(body, "mcq_count", 10),
-            "short_count": _int_field(body, "short_count", 10),
-            "long_count": _int_field(body, "long_count", 3),
-            "mcq_marks": _int_field(body, "mcq_marks", 1),
-            "short_marks": _int_field(body, "short_marks", 2),
-            "long_marks": _int_field(body, "long_marks", 5),
-        }
-        for text_field in ("school", "title", "board", "medium"):
-            if body.get(text_field):
-                kwargs[text_field] = str(body[text_field])
-        for num_field in ("time_allowed", "passing"):
-            if body.get(num_field) is not None:
-                kwargs[num_field] = _int_field(body, num_field, 0)
-        if generation_mode == "reviewed_only":
-            paper = generate_reviewed_paper(edition=edition, institute_id=inst_id, **kwargs)
+        pattern_id = body.get("pattern_id")
+        if pattern_id is not None:
+            pat = get_pattern(int(pattern_id), user=g.user)
+            level = pat["level"]
+            subject = pat["subject"]
+            pattern_def = pat["definition"]
+            board = body.get("board") or pat["board"] or None
+            medium = body.get("medium") or pat["medium"] or "English Medium"
+            time_allowed = _int_field(body, "time_allowed", pat["time_allowed"])
+            passing = _int_field(body, "passing", pat["passing_percent"])
+            exam_year = exam_year or pat.get("exam_year", "")
+            pattern_id = pat["id"]
+        elif isinstance(body.get("sections"), list):
+            level = str(body.get("level", "9"))
+            subject = str(body.get("subject", "Mathematics"))
+            pattern_def = {"sections": body["sections"]}
+            board = str(body["board"]) if body.get("board") else None
+            medium = str(body["medium"]) if body.get("medium") else "English Medium"
+            time_allowed = _int_field(body, "time_allowed", 90)
+            passing = _int_field(body, "passing", 40)
+            pattern_id = None
         else:
-            paper = generate_paper(**kwargs)
-            paper["generation_mode"] = "legacy_practice"
-        doc = create_paper_document(
-            paper,
-            owner_user_id=g.user["id"],
+            level = str(body.get("level", "9"))
+            subject = str(body.get("subject", "Mathematics"))
+            mcq_c = _int_field(body, "mcq_count", 10)
+            short_c = _int_field(body, "short_count", 10)
+            long_c = _int_field(body, "long_count", 3)
+            attempt_s = _int_field(body, "attempt_short", short_c) if body.get("attempt_short") is not None else short_c
+            attempt_l = _int_field(body, "attempt_long", long_c) if body.get("attempt_long") is not None else long_c
+            sections = []
+            if mcq_c > 0:
+                sections.append({"kind": "mcq", "print_count": mcq_c, "attempt_count": mcq_c,
+                                 "marks_each": _int_field(body, "mcq_marks", 1)})
+            if short_c > 0:
+                sections.append({"kind": "short", "print_count": short_c, "attempt_count": attempt_s,
+                                 "marks_each": _int_field(body, "short_marks", 2)})
+            if long_c > 0:
+                sections.append({"kind": "long", "print_count": long_c, "attempt_count": attempt_l,
+                                 "marks_each": _int_field(body, "long_marks", 5)})
+            pattern_def = {"sections": sections}
+            board = str(body["board"]) if body.get("board") else None
+            medium = str(body["medium"]) if body.get("medium") else "English Medium"
+            time_allowed = _int_field(body, "time_allowed", 90)
+            passing = _int_field(body, "passing", 40)
+            pattern_id = None
+
+        school = str(body["school"]) if body.get("school") else "ITONIX Test Studio"
+        title = str(body["title"]) if body.get("title") else "Chapter Wise Assessment"
+        if len(school) > 160 or len(title) > 160:
+            raise ValueError("school and title must be at most 160 characters.")
+        if not 1 <= time_allowed <= 600:
+            raise ValueError("time_allowed must be between 1 and 600.")
+        if not 1 <= passing <= 100:
+            raise ValueError("passing must be between 1 and 100.")
+        chapters_arg = body.get("chapters")
+        if chapters_arg is not None and (not isinstance(chapters_arg, list) or any(not isinstance(c, str) for c in chapters_arg)):
+            raise ValueError("chapters must be a list of chapter names.")
+
+        paper_set = generate_paper_set(
+            user=g.user,
+            level=level,
+            subject=subject,
+            chapters=chapters_arg or None,
+            pattern_def=pattern_def,
+            version_count=version_count,
+            generation_mode=generation_mode,
+            use_alternate_questions=use_alt,
+            school=school,
+            title=title,
+            board=board,
+            medium=medium,
+            edition=edition,
+            exam_year=exam_year,
+            time_allowed=time_allowed,
+            passing=passing,
             institute_id=inst_id,
-            status="draft",
-            change_summary="Initial API generation",
+            pattern_id=pattern_id,
         )
+    except KeyError:
+        release_generation_credit(req_id, error_message="Pattern not found")
+        return _error("Pattern not found.", 404)
     except ReviewedShortageError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         return jsonify({"error": str(exc), "shortages": exc.shortages}), 422
@@ -249,8 +312,24 @@ def create_paper():
         release_generation_credit(req_id, error_message=str(exc))
         raise
 
+    doc = paper_set["documents"][0]
     snap = doc["paper"]
+    versions_out = [
+        {
+            "document_id": d["id"],
+            "public_id": d["public_id"],
+            "version_label": d["version_label"],
+            "status": d["status"],
+            "revision": d["revision"],
+            "paper": d["paper"],
+            "paper_text": paper_text(d["paper"]),
+            "answer_key": key_text(d["paper"]),
+        }
+        for d in paper_set["documents"]
+    ]
     response_payload = {
+        "set_public_id": paper_set["set_public_id"],
+        "version_count": paper_set["version_count"],
         "document_id": doc["id"],
         "public_id": doc["public_id"],
         "status": doc["status"],
@@ -258,9 +337,58 @@ def create_paper():
         "paper": snap,
         "paper_text": paper_text(snap),
         "answer_key": key_text(snap),
+        "versions": versions_out,
     }
     commit_generation_credit(req_id, result_token=doc["public_id"], result_json=json.dumps(response_payload))
     return jsonify(response_payload)
+
+
+# ----------------------------------------- Paper Patterns & Sets API
+
+@api_bp.get("/patterns")
+def api_patterns_list():
+    inst_param = request.args.get("institute_id")
+    inst_id = resolve_requested_institute_id(inst_param) if inst_param not in (None, "") else (
+        ((getattr(g, "workspace", None) or {}).get("institute") or {}).get("institute_id")
+    )
+    try:
+        items = list_patterns(user=g.user, institute_id=inst_id)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    return jsonify({"patterns": items})
+
+
+@api_bp.post("/patterns")
+def api_patterns_create():
+    body = request.get_json(silent=True) or {}
+    inst_id = resolve_requested_institute_id(body.get("institute_id"))
+    try:
+        pat = create_pattern(body, user=g.user, institute_id=inst_id)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except ValueError as exc:
+        return _error(str(exc), 400)
+    return jsonify({"pattern": pat}), 201
+
+
+@api_bp.delete("/patterns/<int:pattern_id>")
+def api_patterns_delete(pattern_id):
+    try:
+        removed = delete_pattern(pattern_id, user=g.user)
+    except KeyError:
+        return _error("Pattern not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    return jsonify({"removed": removed})
+
+
+@api_bp.get("/sets/<set_public_id>")
+def api_paper_set_get(set_public_id):
+    try:
+        data = get_paper_set_by_public_id(set_public_id, user=g.user)
+    except KeyError:
+        return _error("Paper set not found.", 404)
+    return jsonify({"paper_set": data})
 
 
 # ----------------------------------------- Persistent Documents & Editing API

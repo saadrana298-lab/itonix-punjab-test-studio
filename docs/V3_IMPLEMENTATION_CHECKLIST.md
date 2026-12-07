@@ -1,15 +1,15 @@
 # ITONIX Test Studio v3 — Durable Implementation Checklist
 
-> **Branch:** `feature/v3-phase5-questions-drive` (version tag `v3.0.0-phase5`)  
+> **Branch:** `feature/v3-phase6-patterns-versions` (version tag `v3.0.0-phase6`)  
 > **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
 > **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
 
 ---
 
 ## Current Status Summary
-- **Active / Completed Phase:** Phase 5 — Question Quality and Drive Library (**COMPLETED**, tag `v3.0.0-phase5`)
-- **Next Phase:** Phase 6 — Patterns and Paper Versions (**IN PROGRESS**)
-- **Schema Version:** `5` (additive migration v4 -> v5 implemented and verified)
+- **Active / Completed Phase:** Phase 6 — Patterns and Paper Versions (**COMPLETED**, tag `v3.0.0-phase6`)
+- **Next Phase:** Phase 7 — Branding, Urdu and Marking Table (**IN PROGRESS**)
+- **Schema Version:** `6` (additive migration v5 -> v6 implemented and verified)
 - **Production Changes Made:** None
 
 ---
@@ -125,12 +125,17 @@
 
 ---
 
-## Phase 6 — Patterns and Paper Versions (`NOT STARTED`)
-- [ ] Add `schema_version = 6` migration: `paper_patterns`, `paper_sets` + link `paper_documents` to sets/versions.
-- [ ] Build Paper Pattern Builder (objective/subjective sections, compulsory & "Attempt any N out of M", marks validation, unequal-marks guard, chapter allocations & weightings, time/metadata, personal & institute saved templates).
-- [ ] Build multi-version A/B/C generation (clear version identifiers, question & MCQ option shuffling, optional alternate reviewed questions, aligned per-version teacher answer keys, equivalent patterns & totals, immutable snapshots per version).
-- [ ] Enforce credit cost preview before generation and atomic multi-credit reservation (`V` credits for `V` versions; failed versions release credits).
-- [ ] Write tests: attempt-count validation, optional-question mark calculation, chapter allocation shortages, A/B/C answer-key alignment, multi-version quota reservation & rollback.
+## Phase 6 — Patterns and Paper Versions (`COMPLETED` · tag `v3.0.0-phase6`)
+- [x] Add `schema_version = 6` migration: `paper_patterns`, `paper_sets`, and additive `paper_set_id` / `version_label` columns on `paper_documents` (`web/database.py`).
+- [x] Build Paper Pattern Builder (`web/patterns.py`, `/patterns`, `/api/v1/patterns`): objective/subjective sections, compulsory & "Attempt any N out of M" rules, required-attempt marks calculation, unequal-marks optional-question guard, syllabus-validated chapter allocations & weightings, time/metadata/exam-year, personal & institute saved templates.
+- [x] Build multi-version A/B/C generation (`web/versions.py`): clear `VERSION A/B/C` identifiers, question-order & MCQ-option shuffling with strictly aligned per-version teacher answer keys, optional non-overlapping alternate reviewed questions, equivalent patterns & totals, independent immutable snapshots per version, and sibling-version switcher UI in `paper.html`.
+- [x] Enforce live credit-cost preview (`index.html` + `app.js`) and atomic multi-credit reservation (`V` credits for `V` versions; failed versions release all reserved credits).
+- [x] Write tests (`tests/test_phase6_patterns_versions.py`): attempt-count validation, unequal-marks guard, optional-question required-attempt marks, chapter allocation shortages, A/B/C answer-key alignment, alternate-question disjointness, and atomic multi-version quota reservation & rollback.
+
+### Phase 6 Verification Results
+- `pytest -q` (Python 3.14.10, SQLite): **97 passed, 13 skipped, 0 failed**.
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 9,452 LOC.
+- `scripts/check_bank.py`: **PASS**.
 
 ---
 

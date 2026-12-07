@@ -137,10 +137,20 @@ def normalize_snapshot(paper: dict) -> dict:
     snap["long_items"] = long_items
     snap["longs"] = [it["text"] for it in long_items]
 
-    # Synchronize section totals & grand total.
-    snap["mcqTotalMarks"] = sum(q["marks"] for q in norm_mcqs)
-    snap["shortTotalMarks"] = sum(it["marks"] for it in short_items)
-    snap["longTotalMarks"] = sum(it["marks"] for it in long_items)
+    # Synchronize section totals & grand total (respecting attempt-any rules when present).
+    rules = snap.get("section_rules") or {}
+    if rules.get("mcq") and not rules["mcq"].get("compulsory", True):
+        snap["mcqTotalMarks"] = int(rules["mcq"]["attempt_count"]) * int(rules["mcq"]["marks_each"])
+    else:
+        snap["mcqTotalMarks"] = sum(q["marks"] for q in norm_mcqs)
+    if rules.get("short") and not rules["short"].get("compulsory", True):
+        snap["shortTotalMarks"] = int(rules["short"]["attempt_count"]) * int(rules["short"]["marks_each"])
+    else:
+        snap["shortTotalMarks"] = sum(it["marks"] for it in short_items)
+    if rules.get("long") and not rules["long"].get("compulsory", True):
+        snap["longTotalMarks"] = int(rules["long"]["attempt_count"]) * int(rules["long"]["marks_each"])
+    else:
+        snap["longTotalMarks"] = sum(it["marks"] for it in long_items)
     snap["marks"] = snap["mcqTotalMarks"] + snap["shortTotalMarks"] + snap["longTotalMarks"]
     return snap
 
@@ -178,6 +188,8 @@ def _hydrate_doc(doc_row, rev_row) -> dict:
         "board": doc_row["board"],
         "medium": doc_row["medium"],
         "total_marks": doc_row["total_marks"],
+        "paper_set_id": doc_row["paper_set_id"] if "paper_set_id" in doc_row.keys() else None,
+        "version_label": doc_row["version_label"] if "version_label" in doc_row.keys() else "",
         "created_display": format_display_time(doc_row["created_at"]),
         "updated_display": format_display_time(doc_row["updated_at"]),
         "finalized_display": format_display_time(doc_row["finalized_at"]),
