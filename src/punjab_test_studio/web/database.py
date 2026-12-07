@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 4
+CURRENT_SCHEMA_VERSION = 5
 
 
 class Database:
@@ -373,6 +373,96 @@ def _migrate_v4(connection):
         connection.execute(statement)
 
 
+def _migrate_v5(connection):
+    """Phase 5 additive schema: structured reviewed question bank and Google Drive library sync."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+
+    statements = [
+        f'''CREATE TABLE IF NOT EXISTS library_books (
+            id {identity},
+            source_type TEXT NOT NULL DEFAULT 'google_drive',
+            drive_file_id TEXT UNIQUE,
+            drive_folder_id TEXT NOT NULL DEFAULT '',
+            drive_path TEXT NOT NULL DEFAULT '',
+            drive_md5 TEXT NOT NULL DEFAULT '',
+            drive_modified_at {ts_type},
+            storage_key TEXT NOT NULL DEFAULT '',
+            title TEXT NOT NULL,
+            level TEXT NOT NULL DEFAULT '',
+            subject TEXT NOT NULL DEFAULT '',
+            medium TEXT NOT NULL DEFAULT 'English Medium',
+            board TEXT NOT NULL DEFAULT '',
+            edition TEXT NOT NULL DEFAULT '',
+            year TEXT NOT NULL DEFAULT '',
+            author TEXT NOT NULL DEFAULT '',
+            publisher TEXT NOT NULL DEFAULT '',
+            chapters_json TEXT NOT NULL DEFAULT '[]',
+            catalogue_meta_json TEXT NOT NULL DEFAULT '{{}}',
+            size_bytes BIGINT NOT NULL DEFAULT 0,
+            mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+            sync_status TEXT NOT NULL DEFAULT 'active',
+            publication_status TEXT NOT NULL DEFAULT 'draft',
+            last_seen_at {ts_type},
+            reviewed_by_user_id {id_ref} REFERENCES users(id),
+            reviewed_at {ts_type},
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS lib_books_status ON library_books(source_type, sync_status, publication_status)',
+        'CREATE INDEX IF NOT EXISTS lib_books_level_sub ON library_books(level, subject)',
+        f'''CREATE TABLE IF NOT EXISTS drive_sync_runs (
+            id {identity},
+            started_by_user_id {id_ref} REFERENCES users(id),
+            root_folder_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'running',
+            cursor_json TEXT NOT NULL DEFAULT '{{}}',
+            files_discovered INTEGER NOT NULL DEFAULT 0,
+            files_added INTEGER NOT NULL DEFAULT 0,
+            files_updated INTEGER NOT NULL DEFAULT 0,
+            files_marked_missing INTEGER NOT NULL DEFAULT 0,
+            error_summary TEXT NOT NULL DEFAULT '',
+            started_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL,
+            completed_at {ts_type}
+        )''',
+        'CREATE INDEX IF NOT EXISTS drive_sync_status ON drive_sync_runs(root_folder_id, id)',
+        f'''CREATE TABLE IF NOT EXISTS questions (
+            id {identity},
+            scope TEXT NOT NULL DEFAULT 'platform',
+            institute_id {id_ref} REFERENCES institutes(id) ON DELETE CASCADE,
+            level TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            chapter TEXT NOT NULL DEFAULT '',
+            medium TEXT NOT NULL DEFAULT 'English Medium',
+            board TEXT NOT NULL DEFAULT '',
+            textbook_edition TEXT NOT NULL DEFAULT '',
+            source_book_id {id_ref} REFERENCES library_books(id) ON DELETE SET NULL,
+            source_page_ref TEXT NOT NULL DEFAULT '',
+            kind TEXT NOT NULL,
+            prompt_text TEXT NOT NULL,
+            options_json TEXT NOT NULL DEFAULT '[]',
+            correct_answer TEXT NOT NULL DEFAULT '',
+            default_marks INTEGER NOT NULL DEFAULT 1,
+            difficulty TEXT NOT NULL DEFAULT '',
+            review_status TEXT NOT NULL DEFAULT 'draft',
+            is_legacy_import INTEGER NOT NULL DEFAULT 0,
+            created_by_user_id {id_ref} REFERENCES users(id),
+            reviewed_by_user_id {id_ref} REFERENCES users(id),
+            reviewed_at {ts_type},
+            review_note TEXT NOT NULL DEFAULT '',
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL
+        )''',
+        'CREATE INDEX IF NOT EXISTS questions_filter ON questions(scope, institute_id, level, subject, chapter, medium, kind, review_status)',
+        'CREATE INDEX IF NOT EXISTS questions_review ON questions(review_status, level, subject)',
+        'INSERT INTO schema_version(version) VALUES (5) ON CONFLICT (version) DO NOTHING',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -384,3 +474,5 @@ def migrate(connection):
         _migrate_v3(connection)
         connection.lock('itonix-schema-v4')
         _migrate_v4(connection)
+        connection.lock('itonix-schema-v5')
+        _migrate_v5(connection)

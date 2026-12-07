@@ -63,6 +63,8 @@ class Config:
     SMTP_USERNAME = os.environ.get("PTS_SMTP_USERNAME", "").strip()
     SMTP_PASSWORD = os.environ.get("PTS_SMTP_PASSWORD", "")
     SMTP_USE_TLS = os.environ.get("PTS_SMTP_USE_TLS", "1") == "1"
+    GOOGLE_DRIVE_FOLDER_ID = os.environ.get("PTS_GOOGLE_DRIVE_FOLDER_ID", "").strip()
+    GOOGLE_DRIVE_CREDENTIALS_JSON = os.environ.get("PTS_GOOGLE_DRIVE_CREDENTIALS_JSON", "").strip()
     DATABASE_URL = os.environ.get("DATABASE_URL", "")
     CLOUD_STORAGE = os.environ.get("PTS_CLOUD_STORAGE", "0") == "1"
     VERCEL = os.environ.get("VERCEL", "0") == "1"
@@ -99,6 +101,8 @@ class TestingConfig(Config):
     SMTP_HOST = ""
     SMTP_USERNAME = ""
     SMTP_PASSWORD = ""
+    GOOGLE_DRIVE_FOLDER_ID = ""
+    GOOGLE_DRIVE_CREDENTIALS_JSON = ""
     BOOKS_DIR = ""
     DATABASE_URL = ""
     CLOUD_STORAGE = False

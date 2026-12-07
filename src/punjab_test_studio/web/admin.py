@@ -29,7 +29,21 @@ from .billing import (
     update_plan_config,
 )
 from .database import INTEGRITY_ERRORS, db
+from .drive_sync import (
+    DriveSyncError,
+    configured_drive_folder_id,
+    list_library_books,
+    list_sync_runs,
+    review_library_book,
+    run_sync_step,
+    start_sync_run,
+)
 from .institutes import create_institute
+from .questions_bank import (
+    create_structured_question,
+    list_structured_questions,
+    review_structured_question,
+)
 from .mailer import build_app_url, send_email
 from .permissions import (
     ADMIN_PANEL_ROLES,
@@ -730,6 +744,117 @@ def questions_delete():
     return redirect(url_for("admin.questions", level=level, subject=subject))
 
 
+# ------------------------------- Structured Reviewed Questions & Drive Sync (HTML)
+
+@admin_bp.get("/reviewed-questions")
+def reviewed_questions_page():
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    level = request.args.get("level", "")
+    subject = request.args.get("subject", "")
+    status = request.args.get("status", "")
+    questions = list_structured_questions(level=level, subject=subject, review_status=status)
+    books = list_library_books(include_unpublished=True)
+    return render_template(
+        "admin/reviewed_questions.html",
+        questions=questions,
+        books=books,
+        levels=LEVEL_ORDER,
+        labels=LEVEL_LABELS,
+        level_filter=level,
+        subject_filter=subject,
+        status_filter=status,
+        message=request.args.get("message"),
+        error=request.args.get("error"),
+    )
+
+
+@admin_bp.post("/reviewed-questions/add")
+def reviewed_questions_add():
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    kind = request.form.get("kind", "")
+    payload = {
+        "level": request.form.get("level", ""),
+        "subject": request.form.get("subject", ""),
+        "chapter": request.form.get("chapter", ""),
+        "medium": request.form.get("medium", "English Medium"),
+        "board": request.form.get("board", ""),
+        "textbook_edition": request.form.get("textbook_edition", ""),
+        "source_book_id": request.form.get("source_book_id", ""),
+        "source_page_ref": request.form.get("source_page_ref", ""),
+        "kind": kind,
+        "prompt_text": request.form.get("prompt_text", ""),
+        "default_marks": request.form.get("default_marks", "1"),
+        "difficulty": request.form.get("difficulty", ""),
+        "options": [request.form.get(f"option{i}", "") for i in range(1, 5)] if kind == "mcq" else [],
+        "correct_answer": request.form.get("correct_answer", ""),
+    }
+    try:
+        create_structured_question(payload, actor=g.user, scope="platform")
+    except (ValueError, PermissionError) as exc:
+        return redirect(url_for("admin.reviewed_questions_page", error=str(exc)))
+    return redirect(url_for("admin.reviewed_questions_page", message="Question added in draft status for review."))
+
+
+@admin_bp.post("/reviewed-questions/<int:qid>/review")
+def reviewed_questions_review(qid):
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    try:
+        review_structured_question(
+            qid, reviewer=g.user,
+            decision=request.form.get("decision", ""),
+            note=request.form.get("note", ""),
+        )
+    except KeyError:
+        abort(404)
+    except (ValueError, PermissionError) as exc:
+        return redirect(url_for("admin.reviewed_questions_page", error=str(exc)))
+    return redirect(url_for("admin.reviewed_questions_page", message="Question review status updated."))
+
+
+@admin_bp.get("/drive")
+def drive_page():
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    return render_template(
+        "admin/drive_library.html",
+        folder_id=configured_drive_folder_id(),
+        has_credentials=bool(current_app.config.get("GOOGLE_DRIVE_CREDENTIALS_JSON")),
+        runs=list_sync_runs(limit=15),
+        books=list_library_books(include_unpublished=True),
+        message=request.args.get("message"),
+        error=request.args.get("error"),
+    )
+
+
+@admin_bp.post("/drive/sync")
+def drive_sync_trigger():
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    try:
+        run = start_sync_run(actor=g.user)
+        result = run_sync_step(run["id"], actor=g.user, max_pages=3)
+    except (ValueError, DriveSyncError) as exc:
+        return redirect(url_for("admin.drive_page", error=str(exc)))
+    msg = (
+        f"Sync run #{result['id']} status: {result['status']} "
+        f"(discovered {result['files_discovered']}, added {result['files_added']}, "
+        f"updated {result['files_updated']}, missing {result['files_marked_missing']})."
+    )
+    if result.get("error_summary"):
+        return redirect(url_for("admin.drive_page", error=f"{msg} Error: {result['error_summary']}"))
+    return redirect(url_for("admin.drive_page", message=msg))
+
+
+@admin_bp.post("/drive/books/<int:book_id>/review")
+def drive_book_review_page(book_id):
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    try:
+        review_library_book(book_id, actor=g.user, updates=dict(request.form))
+    except KeyError:
+        abort(404)
+    except (ValueError, PermissionError) as exc:
+        return redirect(url_for("admin.drive_page", error=str(exc)))
+    return redirect(url_for("admin.drive_page", message="Book metadata updated."))
+
+
 # --------------------------------------------------------------- API
 
 @admin_api_bp.get("/summary")
@@ -1109,3 +1234,83 @@ def api_questions_delete():
     except (IndexError, TypeError, ValueError):
         return jsonify({"error": "No such manual question."}), 404
     return jsonify({"removed": removed})
+
+
+# ------------------------------- Structured Reviewed Questions & Drive Sync (API)
+
+@admin_api_bp.get("/reviewed-questions")
+def api_reviewed_questions_list():
+    err = _require_role_api(CONTENT_ADMIN_ROLES)
+    if err:
+        return err
+    return jsonify({
+        "questions": list_structured_questions(
+            level=request.args.get("level", ""),
+            subject=request.args.get("subject", ""),
+            chapter=request.args.get("chapter", ""),
+            medium=request.args.get("medium", ""),
+            edition=request.args.get("edition", ""),
+            review_status=request.args.get("status", ""),
+        )
+    })
+
+
+@admin_api_bp.post("/reviewed-questions")
+def api_reviewed_questions_add():
+    err = _require_role_api(CONTENT_ADMIN_ROLES)
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    try:
+        created = create_structured_question(body, actor=g.user, scope="platform")
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"question": created}), 201
+
+
+@admin_api_bp.post("/reviewed-questions/<int:qid>/review")
+def api_reviewed_questions_review(qid):
+    err = _require_role_api(CONTENT_ADMIN_ROLES)
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    try:
+        updated = review_structured_question(
+            qid, reviewer=g.user,
+            decision=str(body.get("decision") or ""),
+            note=str(body.get("note") or ""),
+        )
+    except KeyError:
+        return jsonify({"error": "Question not found."}), 404
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"question": updated})
+
+
+@admin_api_bp.get("/drive/books")
+def api_drive_books():
+    err = _require_role_api(CONTENT_ADMIN_ROLES)
+    if err:
+        return err
+    return jsonify({"books": list_library_books(include_unpublished=True), "runs": list_sync_runs()})
+
+
+@admin_api_bp.post("/drive/books/<int:book_id>/review")
+def api_drive_book_review(book_id):
+    err = _require_role_api(CONTENT_ADMIN_ROLES)
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    try:
+        updated = review_library_book(book_id, actor=g.user, updates=body)
+    except KeyError:
+        return jsonify({"error": "Book not found."}), 404
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"book": updated})

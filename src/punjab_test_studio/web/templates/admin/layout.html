@@ -18,7 +18,9 @@
       <a href="{{ url_for('admin.billing_page') }}" {% if request.endpoint == 'admin.billing_page' %}aria-current="page"{% endif %}>Billing &amp; plans</a>
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin', 'content_reviewer') %}
-      <a href="{{ url_for('admin.questions') }}" {% if request.endpoint == 'admin.questions' %}aria-current="page"{% endif %}>Question library</a>
+      <a href="{{ url_for('admin.reviewed_questions_page') }}" {% if request.endpoint == 'admin.reviewed_questions_page' %}aria-current="page"{% endif %}>Reviewed bank</a>
+      <a href="{{ url_for('admin.drive_page') }}" {% if request.endpoint == 'admin.drive_page' %}aria-current="page"{% endif %}>Drive library</a>
+      <a href="{{ url_for('admin.questions') }}" {% if request.endpoint == 'admin.questions' %}aria-current="page"{% endif %}>Legacy questions</a>
       <a href="{{ url_for('admin.books') }}" {% if request.endpoint == 'admin.books' %}aria-current="page"{% endif %}>Reference books</a>
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin') %}

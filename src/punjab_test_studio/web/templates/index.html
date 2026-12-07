@@ -112,6 +112,15 @@
     <label>Passing marks (%)
       <input type="number" name="passing" value="40" min="1" max="100">
     </label>
+    <label>Question source
+      <select name="generation_mode" id="generation_mode">
+        <option value="legacy_practice">Legacy practice bank (may include generated fallback)</option>
+        <option value="reviewed_only">Reviewed textbook questions only (strict, reports shortages)</option>
+      </select>
+    </label>
+    <label>Textbook edition filter (optional, for reviewed bank)
+      <input type="text" name="edition" placeholder="e.g. New SNC 2023" maxlength="120">
+    </label>
   </div>
 
   <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small>{% if entitlement and not entitlement.unlimited %}Cost: <strong>1 free credit</strong> ({{ entitlement.free_remaining }} of {{ entitlement.free_limit }} remaining). Reopening, saving, printing or downloading never uses a credit.{% else %}Included in your active {{ entitlement.plan_name if entitlement else 'plan' }} (unlimited generation).{% endif %}</small></div><button type="submit" class="primary">Generate Test Paper</button></div>

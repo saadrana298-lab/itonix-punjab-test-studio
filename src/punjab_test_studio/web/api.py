@@ -19,7 +19,9 @@ from .billing import (
     reserve_generation_credit,
 )
 from .database import CURRENT_SCHEMA_VERSION
+from .drive_sync import list_library_books
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .questions_bank import ReviewedShortageError, generate_reviewed_paper
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
@@ -115,6 +117,11 @@ def presets():
         for name, counts in PRESETS.items()}})
 
 
+@api_bp.get("/library/books")
+def api_published_library_books():
+    return jsonify({"books": list_library_books(include_unpublished=False)})
+
+
 @api_bp.get("/me")
 def me():
     inst = (getattr(g, "workspace", None) or {}).get("institute")
@@ -200,6 +207,8 @@ def create_paper():
         return resp
 
     req_id = reservation["request_id"]
+    generation_mode = str(body.get("generation_mode") or "legacy_practice").strip()
+    edition = str(body.get("edition") or "").strip()
     try:
         kwargs = {
             "level": str(body.get("level", "9")),
@@ -218,7 +227,11 @@ def create_paper():
         for num_field in ("time_allowed", "passing"):
             if body.get(num_field) is not None:
                 kwargs[num_field] = _int_field(body, num_field, 0)
-        paper = generate_paper(**kwargs)
+        if generation_mode == "reviewed_only":
+            paper = generate_reviewed_paper(edition=edition, institute_id=inst_id, **kwargs)
+        else:
+            paper = generate_paper(**kwargs)
+            paper["generation_mode"] = "legacy_practice"
         doc = create_paper_document(
             paper,
             owner_user_id=g.user["id"],
@@ -226,6 +239,9 @@ def create_paper():
             status="draft",
             change_summary="Initial API generation",
         )
+    except ReviewedShortageError as exc:
+        release_generation_credit(req_id, error_message=str(exc))
+        return jsonify({"error": str(exc), "shortages": exc.shortages}), 422
     except ValueError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         return _error(str(exc))

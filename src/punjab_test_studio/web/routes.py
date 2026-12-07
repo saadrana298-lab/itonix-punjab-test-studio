@@ -23,6 +23,8 @@ from .billing import (
     reserve_generation_credit,
 )
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .drive_sync import DriveSyncError, download_authorized_library_book
+from .questions_bank import ReviewedShortageError, generate_reviewed_paper
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
@@ -173,25 +175,49 @@ def generate():
 
     req_id = reservation["request_id"]
     chapters = form.getlist("chapters") or None
+    generation_mode = (form.get("generation_mode") or "legacy_practice").strip()
+    edition = (form.get("edition") or "").strip()
     try:
-        params = dict(
-            level=form.get("level", "9"),
-            subject=form.get("subject", "Mathematics"),
-            chapters=chapters,
-            mcq_count=_int(form, "mcq_count", 10),
-            short_count=_int(form, "short_count", 10),
-            long_count=_int(form, "long_count", 3),
-            mcq_marks=_int(form, "mcq_marks", 1),
-            short_marks=_int(form, "short_marks", 2),
-            long_marks=_int(form, "long_marks", 5),
-            school=form.get("school") or "ITONIX Test Studio",
-            title=form.get("title") or "Chapter Wise Assessment",
-            board=form.get("board") or None,
-            medium=form.get("medium") or "English Medium",
-            time_allowed=_int(form, "time_allowed", 90),
-            passing=_int(form, "passing", 40))
-        seed = random.SystemRandom().randrange(1, 2 ** 31)
-        paper = _build(params, seed)
+        if generation_mode == "reviewed_only":
+            paper = generate_reviewed_paper(
+                level=form.get("level", "9"),
+                subject=form.get("subject", "Mathematics"),
+                chapters=chapters,
+                mcq_count=_int(form, "mcq_count", 10),
+                short_count=_int(form, "short_count", 10),
+                long_count=_int(form, "long_count", 3),
+                mcq_marks=_int(form, "mcq_marks", 1),
+                short_marks=_int(form, "short_marks", 2),
+                long_marks=_int(form, "long_marks", 5),
+                school=form.get("school") or "ITONIX Test Studio",
+                title=form.get("title") or "Chapter Wise Assessment",
+                board=form.get("board") or None,
+                medium=form.get("medium") or "English Medium",
+                edition=edition,
+                time_allowed=_int(form, "time_allowed", 90),
+                passing=_int(form, "passing", 40),
+                institute_id=inst_id,
+            )
+        else:
+            params = dict(
+                level=form.get("level", "9"),
+                subject=form.get("subject", "Mathematics"),
+                chapters=chapters,
+                mcq_count=_int(form, "mcq_count", 10),
+                short_count=_int(form, "short_count", 10),
+                long_count=_int(form, "long_count", 3),
+                mcq_marks=_int(form, "mcq_marks", 1),
+                short_marks=_int(form, "short_marks", 2),
+                long_marks=_int(form, "long_marks", 5),
+                school=form.get("school") or "ITONIX Test Studio",
+                title=form.get("title") or "Chapter Wise Assessment",
+                board=form.get("board") or None,
+                medium=form.get("medium") or "English Medium",
+                time_allowed=_int(form, "time_allowed", 90),
+                passing=_int(form, "passing", 40))
+            seed = random.SystemRandom().randrange(1, 2 ** 31)
+            paper = _build(params, seed)
+            paper["generation_mode"] = "legacy_practice"
         doc = create_paper_document(
             paper,
             owner_user_id=g.user["id"],
@@ -199,6 +225,9 @@ def generate():
             status="draft",
             change_summary="Initial generation",
         )
+    except ReviewedShortageError as exc:
+        release_generation_credit(req_id, error_message=str(exc))
+        return render_template("errors/400.html", message=str(exc)), 422
     except ValueError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         abort(400, str(exc))
@@ -435,3 +464,18 @@ def pdf_download(token):
     item = _get(token)
     return Response(paper_pdf(item), mimetype='application/pdf', headers={
         'Content-Disposition': 'attachment; filename="%s.pdf"' % file_slug(item)})
+
+
+@web_bp.get('/library/books/<int:book_id>/download')
+def library_book_download(book_id):
+    from io import BytesIO
+    from flask import send_file
+    try:
+        data, filename = download_authorized_library_book(book_id, user=g.user)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    except (FileNotFoundError, DriveSyncError) as exc:
+        abort(400, str(exc))
+    return send_file(BytesIO(data), mimetype='application/pdf', as_attachment=True, download_name=filename)

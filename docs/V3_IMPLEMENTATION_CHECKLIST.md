@@ -1,16 +1,16 @@
 # ITONIX Test Studio v3 — Durable Implementation Checklist
 
-> **Branch:** `feature/v3-phase4-paper-editing` (branched from `feature/v3-platform-upgrade` at `b742780`)  
+> **Branch:** `feature/v3-phase5-questions-drive` (version tag `v3.0.0-phase5`)  
 > **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
 > **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
 
 ---
 
 ## Current Status Summary
-- **Active / Completed Phase:** Phase 4 — Paper Snapshots and Editing (**COMPLETED**)
-- **Next Phase:** Phase 5 — Question Quality and Drive Library (**NOT STARTED**)
-- **Schema Version:** `4` (additive migration v3 -> v4 implemented and verified)
-- **Production Changes Made:** None (all work isolated locally on branch `feature/v3-phase4-paper-editing`)
+- **Active / Completed Phase:** Phase 5 — Question Quality and Drive Library (**COMPLETED**, tag `v3.0.0-phase5`)
+- **Next Phase:** Phase 6 — Patterns and Paper Versions (**IN PROGRESS**)
+- **Schema Version:** `5` (additive migration v4 -> v5 implemented and verified)
+- **Production Changes Made:** None
 
 ---
 
@@ -110,13 +110,18 @@
 
 ---
 
-## Phase 5 — Question Quality and Drive Library (`NOT STARTED`)
-- [ ] Add `schema_version = 5` migration: `library_books`, `drive_sync_runs`, `questions` (structured metadata + review workflow + institute scoping).
-- [ ] Import/bridge existing bank entries explicitly marked unverified/legacy (never auto-marked reviewed).
-- [ ] Build question authoring & reviewer workflow (`draft` -> `reviewed` / `rejected`, reviewer ID & timestamp, role-restricted).
-- [ ] Enforce strict chapter, medium, and textbook edition filtering; report shortages clearly in `reviewed_only` mode without silent generic filler; isolate legacy practice mode behind explicit labeling.
-- [ ] Build admin Google Drive "Sync library" integration (Service Account `drive.readonly`, folder-restricted recursive paginated chunked sync, stable Drive IDs, new/changed/missing detection, catalogue metadata import, admin publish review, private authorized download proxy, untrusted-data escaping).
-- [ ] Write tests: chapter/medium/edition filtering, reviewed-only shortages, reviewer role enforcement, Drive pagination, changed/missing files, interrupted sync resume & retry, private document authorization.
+## Phase 5 — Question Quality and Drive Library (`COMPLETED` · tag `v3.0.0-phase5`)
+- [x] Add `schema_version = 5` migration: `library_books`, `drive_sync_runs`, `questions` (structured metadata + review workflow + institute scoping) in `web/database.py`.
+- [x] Keep legacy bank entries explicitly separated (`legacy_practice` mode); structured questions start as `draft` and never auto-verify from source references alone (`web/questions_bank.py`).
+- [x] Build question authoring & reviewer workflow (`draft` -> `reviewed` / `rejected`, reviewer ID, timestamp, note, audit log, role-restricted in `/admin/reviewed-questions` and `/api/v1/admin/reviewed-questions`).
+- [x] Enforce strict chapter, medium, and textbook edition filtering; report exact shortages (`422` + credit released) in `reviewed_only` mode without silent generic filler.
+- [x] Build admin Google Drive "Sync library" integration (`web/drive_sync.py`, `/admin/drive`, `/library/books/<id>/download`): Service Account `drive.readonly`, folder-restricted recursive paginated chunked sync, stable `drive_file_id` matching, new/changed/missing flagging (never deleting rows), inert catalogue metadata import, admin publish review, authorized private serving, untrusted-data sanitization.
+- [x] Write tests (`tests/test_phase5_questions_drive.py`): reviewer role enforcement, strict chapter/edition filtering, `reviewed_only` shortage & credit release, Drive pagination, transient retry, interrupted-sync resume, changed/missing files, private document authorization.
+
+### Phase 5 Verification Results
+- `pytest -q` (Python 3.14.10, SQLite): **94 passed, 13 skipped, 0 failed**.
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 8,610 LOC.
+- `scripts/check_bank.py`: **PASS**.
 
 ---
 
