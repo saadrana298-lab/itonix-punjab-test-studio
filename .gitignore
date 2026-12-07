@@ -17,6 +17,9 @@ instance/
 *.sqlite3
 .session-key
 .pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 punjab_saved_tests.json
 
 # Runtime data folder at the project root only.

@@ -9,7 +9,7 @@ import pytest
 from flask.testing import FlaskClient
 from werkzeug.security import generate_password_hash
 
-from punjab_test_studio.config import ProductionConfig, TestingConfig
+from punjab_test_studio.config import ProductionConfig
 from punjab_test_studio.web import create_app
 from punjab_test_studio.web.database import Database, db, migrate
 from punjab_test_studio.web.time_utils import parse_utc, utc_now
@@ -274,6 +274,7 @@ def test_institute_seats_roles_and_strict_tenant_isolation(client, app):
     inst_b = client.post("/api/v1/admin/institutes", json={
         "name": "Beta College", "owner_email": "owner-b@school.pk", "seat_limit": 3
     }).get_json()["institute"]
+    assert inst_b["id"] != inst_a["id"]
 
     # Institute owner cannot assign platform roles.
     assert owner_a.post(f"/api/v1/institutes/{inst_a['id']}/invite", json={

@@ -8,10 +8,8 @@ from flask.testing import FlaskClient
 from PIL import Image
 
 from punjab_test_studio.web.billing import (
-    DuplicateApprovalError,
     FREE_CYCLE_LIMIT,
     QuotaExceededError,
-    approve_payment_submission,
     commit_generation_credit,
     compute_free_cycle,
     get_entitlement_status,
@@ -19,10 +17,9 @@ from punjab_test_studio.web.billing import (
     remaining_days_from,
     reserve_generation_credit,
     revoke_subscription,
-    submit_manual_payment,
 )
 from punjab_test_studio.web.database import db
-from test_security import register, token
+from test_security import register
 
 
 def _make_png_bytes() -> bytes:

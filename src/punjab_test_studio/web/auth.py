@@ -476,47 +476,62 @@ def accept_invite(token_value):
 
         if error is None:
             now = utc_now()
+            invalid_invite = False
             with db().transaction():
-                consumed = consume_token(
-                    token_value, (PURPOSE_ADMIN_INVITE, PURPOSE_INSTITUTE_INVITE), connection=db()
-                )
-                if consumed is None:
-                    return render_template('auth_flow.html', flow='invite_invalid'), 400
-                if needs_password:
-                    db().execute(
-                        "UPDATE users SET name=?, password=?, status='active', email_verified_at=COALESCE(email_verified_at, ?), password_changed_at=? WHERE id=?",
-                        (name, generate_password_hash(password), db().ts(now), db().ts(now), target_user['id']),
+                if info['purpose'] == PURPOSE_INSTITUTE_INVITE:
+                    inst_id_check = info['payload'].get('institute_id')
+                    m_check = db().execute(
+                        "SELECT m.id FROM institute_members m "
+                        "JOIN institutes i ON i.id = m.institute_id "
+                        "WHERE m.institute_id=? AND m.user_id=? AND m.status='invited' AND i.status='active'",
+                        (inst_id_check, target_user['id']),
+                    ).fetchone()
+                    if m_check is None:
+                        invalid_invite = True
+                if not invalid_invite:
+                    consumed = consume_token(
+                        token_value, (PURPOSE_ADMIN_INVITE, PURPOSE_INSTITUTE_INVITE), connection=db()
                     )
-                else:
-                    db().execute(
-                        "UPDATE users SET email_verified_at=COALESCE(email_verified_at, ?) WHERE id=?",
-                        (db().ts(now), target_user['id']),
-                    )
-                if consumed['purpose'] == PURPOSE_INSTITUTE_INVITE:
-                    inst_id = consumed['payload'].get('institute_id')
-                    if inst_id:
+                    if consumed is None:
+                        invalid_invite = True
+                if not invalid_invite:
+                    if needs_password:
                         db().execute(
-                            "UPDATE institute_members SET status='active', joined_at=COALESCE(joined_at, ?), updated_at=? "
-                            "WHERE institute_id=? AND user_id=? AND status='invited'",
-                            (db().ts(now), db().ts(now), inst_id, target_user['id']),
+                            "UPDATE users SET name=?, password=?, status='active', email_verified_at=COALESCE(email_verified_at, ?), password_changed_at=? WHERE id=?",
+                            (name, generate_password_hash(password), db().ts(now), db().ts(now), target_user['id']),
                         )
+                    else:
+                        db().execute(
+                            "UPDATE users SET email_verified_at=COALESCE(email_verified_at, ?) WHERE id=?",
+                            (db().ts(now), target_user['id']),
+                        )
+                    if consumed['purpose'] == PURPOSE_INSTITUTE_INVITE:
+                        inst_id = consumed['payload'].get('institute_id')
+                        if inst_id:
+                            db().execute(
+                                "UPDATE institute_members SET status='active', joined_at=COALESCE(joined_at, ?), updated_at=? "
+                                "WHERE institute_id=? AND user_id=? AND status='invited'",
+                                (db().ts(now), db().ts(now), inst_id, target_user['id']),
+                            )
+                            record_audit_event(
+                                action='institute.invite_accepted',
+                                target_type='user',
+                                target_id=target_user['id'],
+                                actor_user_id=target_user['id'],
+                                institute_id=inst_id,
+                                connection=db(),
+                            )
+                    else:
                         record_audit_event(
-                            action='institute.invite_accepted',
+                            action='admin.invite_accepted',
                             target_type='user',
                             target_id=target_user['id'],
                             actor_user_id=target_user['id'],
-                            institute_id=inst_id,
+                            metadata={'platform_role': target_user['platform_role']},
                             connection=db(),
                         )
-                else:
-                    record_audit_event(
-                        action='admin.invite_accepted',
-                        target_type='user',
-                        target_id=target_user['id'],
-                        actor_user_id=target_user['id'],
-                        metadata={'platform_role': target_user['platform_role']},
-                        connection=db(),
-                    )
+            if invalid_invite:
+                return render_template('auth_flow.html', flow='invite_invalid'), 400
             start_session(target_user['id'])
             return redirect(url_for('web.index', notice='Invitation accepted. Welcome to ITONIX Test Studio.'))
 

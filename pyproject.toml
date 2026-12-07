@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "punjab-test-studio"
-version = "2.5.0"
+version = "3.0.0rc1"
 description = "Syllabus-faithful test paper generator for Punjab boards and Cambridge (CAIE) levels — web app, REST API, CLI, desktop GUI and Jupyter."
 readme = "README.md"
 license = { text = "MIT" }

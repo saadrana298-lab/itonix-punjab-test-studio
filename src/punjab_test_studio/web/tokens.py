@@ -97,6 +97,30 @@ def inspect_token(raw_token: str, purposes) -> dict | None:
     return _hydrate_row(row)
 
 
+def revoke_institute_invite_tokens(user_id: int, institute_id: int, *, connection=None) -> int:
+    """Revoke unused institute_invite tokens belonging only to the specified institute."""
+    conn = connection or db()
+    now = utc_now()
+    rows = conn.execute(
+        "SELECT id, payload_json FROM auth_tokens "
+        "WHERE user_id=? AND purpose=? AND used_at IS NULL",
+        (int(user_id), PURPOSE_INSTITUTE_INVITE),
+    ).fetchall()
+    revoked = 0
+    for r in rows:
+        try:
+            payload = json.loads(r["payload_json"] or "{}")
+        except ValueError:
+            payload = {}
+        if payload.get("institute_id") == int(institute_id):
+            conn.execute(
+                "UPDATE auth_tokens SET used_at=? WHERE id=? AND used_at IS NULL",
+                (conn.ts(now), r["id"]),
+            )
+            revoked += 1
+    return revoked
+
+
 def consume_token(raw_token: str, purposes, *, connection=None) -> dict | None:
     """Atomically verify and mark a single-use token consumed."""
     if not raw_token or len(raw_token) > 256:

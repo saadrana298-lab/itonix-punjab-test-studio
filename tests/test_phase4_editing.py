@@ -7,7 +7,7 @@ import pymupdf
 from punjab_test_studio.core import data as core_data
 from punjab_test_studio.web import routes as web_routes
 from punjab_test_studio.web.papers import MAX_DRAFT_REPLACEMENTS
-from test_security import register, token
+from test_security import register
 
 
 def test_persisted_snapshot_survives_bank_changes_and_cache_clear(app, monkeypatch):

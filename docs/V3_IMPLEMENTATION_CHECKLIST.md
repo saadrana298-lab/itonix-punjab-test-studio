@@ -1,16 +1,26 @@
 # ITONIX Test Studio v3 — Durable Implementation Checklist
 
-> **Branch:** `feature/v3-phase7-branding-urdu-table` (version tag `v3.0.0-phase7`)  
+> **Branch:** `feature/v3-phase8-release-verification` (version tag `v3.0.0-phase8-rc1`)  
 > **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
 > **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
 
 ---
 
 ## Current Status Summary
-- **Active / Completed Phase:** Phase 7 — Branding, Urdu and Marking Table (**COMPLETED**, tag `v3.0.0-phase7`)
-- **Next Phase:** Phase 8 — Release Verification (**IN PROGRESS**)
-- **Schema Version:** `7` (additive migration v6 -> v7 implemented and verified)
-- **Production Changes Made:** None
+- **Active / Completed Phase:** Phase 8 — Release Verification (**LOCAL VERIFICATION COMPLETED**, tag `v3.0.0-phase8-rc1`; awaiting user approval & preview credentials for cloud rehearsal / production release)
+- **Next Step:** User review & approval -> Preview Neon/Vercel rehearsal -> Explicit production release sign-off
+- **Schema Version:** `7` (additive migrations v1 -> v7 implemented and verified)
+- **Production Changes Made:** None (all branches/tags remain local; nothing pushed or deployed)
+
+### Version Tags & Phase Rollback Map
+| Phase | Branch | Git Tag | Scope |
+|---|---|---|---|
+| Phase 1–3 | `feature/v3-platform-upgrade` | `v3.0.0-phase3` | Architecture, Identity/RBAC, Institutes, Free/Premium/Institute Quotas & Manual Billing |
+| Phase 4 | `feature/v3-phase4-paper-editing` | `v3.0.0-phase4` | Immutable Paper Snapshots, Draft/Finalized Editor, Optimistic Concurrency (`409`) |
+| Phase 5 | `feature/v3-phase5-questions-drive` | `v3.0.0-phase5` | Structured Reviewed Question Bank, Shortage Reporting, Google Drive Library Sync |
+| Phase 6 | `feature/v3-phase6-patterns-versions` | `v3.0.0-phase6` | Paper Pattern Builder (`Attempt any N of M`), Saved Templates, A/B/C Multi-Version Sets |
+| Phase 7 | `feature/v3-phase7-branding-urdu-table` | `v3.0.0-phase7` | Custom Branding, Bundled Noto Nastaliq Urdu HarfBuzz PDF/RTL, Blank Marking Table |
+| Phase 8 | `feature/v3-phase8-release-verification` | `v3.0.0-phase8-rc1` | Independent Security/Reliability Audit Fixes, Third-Party Audits, Runbooks, RC1 |
 
 ---
 
@@ -154,9 +164,31 @@
 
 ---
 
-## Phase 8 — Release Verification (`NOT STARTED`)
-- [ ] Run full regression, security, and PostgreSQL 17 integration test suites (`pytest`, `check_bank.py`, `pip_audit`, `bandit`).
-- [ ] Rehearse migrations against an isolated preview Neon PostgreSQL database and verify preview Vercel deployment end-to-end (including desktop/mobile UI and PDF visual inspection).
-- [ ] Verify production/preview separation (DB, Blob, email, secrets) and `.env.example` completeness.
-- [ ] Finalize backup, migration, verification, and rollback runbooks in `docs/MAINTENANCE.md`.
-- [ ] Present production release readiness package for explicit user approval (do NOT deploy to production until approved).
+## Phase 8 — Release Verification (`LOCAL VERIFICATION COMPLETED` · tag `v3.0.0-phase8-rc1`)
+- [x] Run independent adversarial security, reliability, and PostgreSQL/SQLite parity audit across all Phase 2–7 modules (`src/punjab_test_studio/web/`).
+- [x] Remediate all 13 security/reliability findings + 5 hardening items and add 9 dedicated regression tests (`tests/test_phase8_release_hardening.py`):
+  - Bounded `requested_seat_limit` (`1..500`) + prominent display in `/admin/billing`.
+  - Allowlisted fields in `POST /api/v1/saved` (blocks Free-plan branding paywall bypass & unvalidated `section_rules` injection).
+  - Fixed `replace_draft_question` in `reviewed_only` mode so it draws strictly from `query_reviewed_pool` and never injects legacy/procedural filler.
+  - Fixed `query_reviewed_pool` SQL chapter filtering (removed pre-filter 500-row cap across chapters).
+  - Synchronized optional-section `Attempt any N of M` marks during draft edits and guarded unequal marks.
+  - Fixed multi-version alternate generation (`use_alternate_questions=True`) to satisfy all versions' explicit `chapter_allocations` first; wrapped `paper_sets` + `paper_documents` creation in a single atomic transaction; added HTML/API bounds validation in `generate_paper_set`.
+  - Enforced scope-specific entitlement on branding edits (personal Premium cannot edit an unsubscribed institute's branding) and added PostgreSQL advisory lock on first branding save; caught `PIL.Image.DecompressionBombError` in logos & receipts.
+  - Added `payment-ref` lock & pre-auth validation before file write in `resubmit_payment_clarification` and `submit_manual_payment`, plus `sub:` lock in `revoke_subscription`.
+  - Revoked matching institute invite tokens on member removal and guarded `accept_invite` against cancelled/inactive institute invites without clobbering other institutes' invites.
+  - Prevented Host-Header poisoning in `build_app_url` on cloud/Vercel deployments when `PTS_APP_BASE_URL` is unset.
+  - Hardened Drive sync (`drive-sync:{run_id}` lock, visited-folder cycle & depth guard, `URLError` transient retry on catalogue downloads, safe filename fallback).
+  - Fixed Urdu custom footer/watermark rendering in PyMuPDF via bundled Noto Nastaliq Urdu HTML boxes, fixed bilingual LTR/RTL direction, and added Section A MCQ `Attempt any` notices.
+- [x] Run full local verification matrix (`pytest --cov`, `ruff`, `bandit -r src -ll`, `pip_audit -r requirements.txt --strict`, `scripts/check_bank.py`).
+- [x] Verify `.env.example` completeness and bump package version to `3.0.0rc1` (`pyproject.toml`, `__init__.py`).
+- [x] Finalize v3 backup, migration, cloud verification, and rollback runbooks in `docs/MAINTENANCE.md`.
+- [ ] *(Requires user approval + credentials/preview env)* Push branch to GitHub to run GitHub Actions PostgreSQL 17 CI (`tests/test_postgres.py`, 13 tests) on Python 3.12 & 3.13.
+- [ ] *(Requires user approval + preview Neon/Vercel env)* Rehearse `scripts/migrate.py` & `scripts/check_cloud.py` against an isolated preview Neon PostgreSQL database and verify preview Vercel deployment end-to-end.
+- [ ] *(Requires explicit user approval)* Configure real plan prices, bank/wallet instructions, SMTP credentials, and Google Drive Service Account JSON, then promote to production.
+
+### Phase 8 Verification Results
+- `pytest --cov=punjab_test_studio --cov-report=term-missing -q` (Python 3.14.10, SQLite): **109 passed, 13 skipped, 0 failed** (69% overall statement coverage; 80–95% across core web/PDF/billing/snapshot modules). The 13 skipped tests are `tests/test_postgres.py` (Docker Desktop daemon stopped locally; runs automatically against PostgreSQL 17 in GitHub Actions).
+- `ruff check --select E9,F src tests`: **PASS** — 0 syntax, undefined-name, or unused-import issues.
+- `bandit -r src -ll`: **PASS** — **0 Medium, 0 High** findings across 10,490+ LOC.
+- `pip_audit -r requirements.txt --strict`: **PASS** — No known vulnerabilities found (including `pymupdf==1.28.2`).
+- `scripts/check_bank.py`: **PASS** — all 68 level/subject combinations fill 25 + 25 + 8 with valid answers.

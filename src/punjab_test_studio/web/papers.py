@@ -490,6 +490,35 @@ def update_draft_document(
             perm = _validate_permutation(updates["long_order"], len(snap["long_items"]), "long_order")
             snap["long_items"] = [snap["long_items"][i] for i in perm]
 
+        # Keep section_rules synchronized with edited marks and guard optional sections.
+        rules = snap.get("section_rules")
+        if isinstance(rules, dict):
+            for kind_key, items_key, default_key in (
+                ("mcq", "mcqs", "mcqMarks"),
+                ("short", "short_items", "shortMarks"),
+                ("long", "long_items", "longMarks"),
+            ):
+                sec_rule = rules.get(kind_key)
+                items = snap.get(items_key) or []
+                if not isinstance(sec_rule, dict) or not items:
+                    continue
+                distinct_marks = {int(it["marks"]) for it in items}
+                if not sec_rule.get("compulsory", True):
+                    if len(distinct_marks) > 1 and not str(sec_rule.get("marking_rule") or "").strip():
+                        raise ValueError(
+                            f"Optional {kind_key} section ('Attempt any {sec_rule.get('attempt_count')}') "
+                            "cannot have unequal per-question marks without an explicit marking rule."
+                        )
+                    if len(distinct_marks) == 1:
+                        m_each = next(iter(distinct_marks))
+                        sec_rule["marks_each"] = m_each
+                        snap[default_key] = m_each
+                        sec_rule["section_marks"] = int(sec_rule.get("attempt_count", len(items))) * m_each
+                else:
+                    if len(distinct_marks) == 1:
+                        sec_rule["marks_each"] = next(iter(distinct_marks))
+                    sec_rule["section_marks"] = sum(int(it["marks"]) for it in items)
+
         snap = normalize_snapshot(snap)
         next_rev = expected_revision + 1
         db().execute(
@@ -588,64 +617,108 @@ def replace_draft_question(
         if not 0 <= index < len(snap[list_key]):
             raise ValueError("Question index out of range.")
 
-        # Build candidate pool from bank + procedural fallback excluding current items.
+        # Build candidate pool excluding current items.
         existing_texts = {
             (q["text"] if isinstance(q, dict) else str(q)) for q in snap[list_key]
         }
-        pool = {"mcq": [], "short": [], "long": []}
-        seen_m = set(existing_texts) if kind == "mcq" else set()
-        seen_s = set(existing_texts) if kind == "short" else set()
-        seen_l = set(existing_texts) if kind == "long" else set()
-        for ch in chapters:
-            bank = get_questions(subject, ch, level)
-            if kind == "mcq":
-                for q in bank["mcq"]:
-                    if q[0] not in seen_m:
-                        seen_m.add(q[0])
-                        pool["mcq"].append(q)
-            elif kind == "short":
-                for q in bank["short"]:
-                    if q not in seen_s:
-                        seen_s.add(q)
-                        pool["short"].append(q)
-            else:
-                for q in bank["long"]:
-                    if q not in seen_l:
-                        seen_l.add(q)
-                        pool["long"].append(q)
-
-        if not pool[kind]:
-            want = {"mcq": 1 if kind == "mcq" else 0, "short": 1 if kind == "short" else 0, "long": 1 if kind == "long" else 0}
-            fill_pool(pool, seen_m, seen_s, seen_l, subject, level, want, chapters)
-
-        if not pool[kind]:
-            raise ValueError("No alternate replacement question is available for this section.")
-
-        picked = shuffled(pool[kind])[0]
         old_item = snap[list_key][index]
-        if kind == "mcq":
-            opts = shuffled(picked[1])
-            snap["mcqs"][index] = {
-                "id": f"mcq-{index + 1}-{secrets.token_hex(4)}",
-                "text": picked[0],
-                "options": opts,
-                "answer": picked[2],
-                "marks": old_item["marks"],
-                "source_id": _source_fingerprint("mcq", level, subject, picked[0]),
-                "provenance": "bank_replacement",
-                "modified": False,
-                "verified": False,
-            }
+
+        if snap.get("generation_mode") == "reviewed_only":
+            from .questions_bank import query_reviewed_pool
+
+            rev_pool = query_reviewed_pool(
+                level=level,
+                subject=subject,
+                chapters=chapters,
+                medium=snap.get("medium") or "English Medium",
+                edition=snap.get("edition") or snap.get("textbook_edition") or "",
+                institute_id=doc_row["institute_id"],
+            )
+            candidates = [q for q in rev_pool.get(kind, []) if q["prompt_text"] not in existing_texts]
+            if not candidates:
+                raise ValueError(
+                    "No alternate reviewed question is available for the selected chapters, medium, and edition."
+                )
+            picked = shuffled(candidates)[0]
+            if kind == "mcq":
+                opts = shuffled(picked["options"])
+                snap["mcqs"][index] = {
+                    "id": f"mcq-{index + 1}-{secrets.token_hex(4)}",
+                    "text": picked["prompt_text"],
+                    "options": opts,
+                    "answer": picked["correct_answer"],
+                    "marks": old_item["marks"],
+                    "source_id": f"q:{picked['id']}",
+                    "provenance": "reviewed_bank",
+                    "chapter": picked.get("chapter", ""),
+                    "modified": False,
+                    "verified": True,
+                }
+            else:
+                snap[list_key][index] = {
+                    "id": f"{kind}-{index + 1}-{secrets.token_hex(4)}",
+                    "text": picked["prompt_text"],
+                    "marks": old_item["marks"],
+                    "source_id": f"q:{picked['id']}",
+                    "provenance": "reviewed_bank",
+                    "chapter": picked.get("chapter", ""),
+                    "modified": False,
+                    "verified": True,
+                }
         else:
-            snap[list_key][index] = {
-                "id": f"{kind}-{index + 1}-{secrets.token_hex(4)}",
-                "text": picked,
-                "marks": old_item["marks"],
-                "source_id": _source_fingerprint(kind, level, subject, picked),
-                "provenance": "bank_replacement",
-                "modified": False,
-                "verified": False,
-            }
+            pool = {"mcq": [], "short": [], "long": []}
+            seen_m = set(existing_texts) if kind == "mcq" else set()
+            seen_s = set(existing_texts) if kind == "short" else set()
+            seen_l = set(existing_texts) if kind == "long" else set()
+            for ch in chapters:
+                bank = get_questions(subject, ch, level)
+                if kind == "mcq":
+                    for q in bank["mcq"]:
+                        if q[0] not in seen_m:
+                            seen_m.add(q[0])
+                            pool["mcq"].append(q)
+                elif kind == "short":
+                    for q in bank["short"]:
+                        if q not in seen_s:
+                            seen_s.add(q)
+                            pool["short"].append(q)
+                else:
+                    for q in bank["long"]:
+                        if q not in seen_l:
+                            seen_l.add(q)
+                            pool["long"].append(q)
+
+            if not pool[kind]:
+                want = {"mcq": 1 if kind == "mcq" else 0, "short": 1 if kind == "short" else 0, "long": 1 if kind == "long" else 0}
+                fill_pool(pool, seen_m, seen_s, seen_l, subject, level, want, chapters)
+
+            if not pool[kind]:
+                raise ValueError("No alternate replacement question is available for this section.")
+
+            picked = shuffled(pool[kind])[0]
+            if kind == "mcq":
+                opts = shuffled(picked[1])
+                snap["mcqs"][index] = {
+                    "id": f"mcq-{index + 1}-{secrets.token_hex(4)}",
+                    "text": picked[0],
+                    "options": opts,
+                    "answer": picked[2],
+                    "marks": old_item["marks"],
+                    "source_id": _source_fingerprint("mcq", level, subject, picked[0]),
+                    "provenance": "bank_replacement",
+                    "modified": False,
+                    "verified": False,
+                }
+            else:
+                snap[list_key][index] = {
+                    "id": f"{kind}-{index + 1}-{secrets.token_hex(4)}",
+                    "text": picked,
+                    "marks": old_item["marks"],
+                    "source_id": _source_fingerprint(kind, level, subject, picked),
+                    "provenance": "bank_replacement",
+                    "modified": False,
+                    "verified": False,
+                }
 
         snap = normalize_snapshot(snap)
         next_rev = expected_revision + 1

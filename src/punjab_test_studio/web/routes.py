@@ -32,13 +32,12 @@ from .branding import (
 from .drive_sync import DriveSyncError, download_authorized_library_book
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
 from .pdf_export import is_rtl_or_urdu_paper
-from .questions_bank import ReviewedShortageError, generate_reviewed_paper
+from .questions_bank import ReviewedShortageError
 from .versions import generate_paper_set, get_paper_set_versions
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
     RevisionConflictError,
-    create_paper_document,
     delete_paper_document,
     finalize_paper_document,
     get_paper_document,

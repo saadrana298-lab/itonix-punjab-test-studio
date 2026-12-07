@@ -116,9 +116,10 @@
   <p class="exam-instructions"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
 
   {% if paper.mcqs %}
+  {% set m_rule = rules.get('mcq') if rules else none %}
   <section>
     <h3 class="exam-section">SECTION A · OBJECTIVE <span>{{ mcq_total }} marks</span></h3>
-    <p><strong>Q.1</strong> Choose the correct answer.</p>
+    <p><strong>Q.1</strong> Choose the correct answer.{% if m_rule and not m_rule.compulsory %} <strong>(Attempt any {{ m_rule.attempt_count }} of {{ paper.mcqs|length }})</strong>{% endif %}</p>
     <ol class="exam-questions">
       {% for q in paper.mcqs %}
       <li>

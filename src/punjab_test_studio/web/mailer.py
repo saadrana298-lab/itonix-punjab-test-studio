@@ -31,13 +31,19 @@ def is_dev_outbox_allowed(app=None) -> bool:
 
 
 def build_app_url(path: str) -> str:
-    """Build an absolute URL using configured APP_BASE_URL or request origin."""
+    """Build an absolute URL using configured APP_BASE_URL (prevents Host-header poisoning in cloud)."""
     clean_path = "/" + path.lstrip("/")
     configured = (current_app.config.get("APP_BASE_URL") or "").strip().rstrip("/")
     if configured:
         parsed = urlparse(configured)
         if parsed.scheme in ("http", "https") and parsed.netloc:
             return configured + clean_path
+    if current_app.config.get("VERCEL") and not current_app.config.get("TESTING"):
+        import os
+        vercel_host = (os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") or os.environ.get("VERCEL_URL") or "").strip()
+        if vercel_host:
+            return f"https://{vercel_host}{clean_path}"
+        raise RuntimeError("PTS_APP_BASE_URL must be configured in cloud deployments before building auth links.")
     if has_request_context():
         return request.url_root.rstrip("/") + clean_path
     return "http://127.0.0.1:5000" + clean_path

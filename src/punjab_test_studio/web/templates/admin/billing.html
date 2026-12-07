@@ -36,7 +36,7 @@
       <tr>
         <td class="nowrap"><strong>#{{ p.id }}</strong><br><small class="muted">{{ p.created_display }}</small></td>
         <td>{{ p.user_name }}<br><small class="muted">{{ p.user_email }}</small>{% if p.institute_name %}<br><span class="badge">{{ p.institute_name }}</span>{% endif %}</td>
-        <td>{{ p.snapshot_plan_name }}<br><small class="muted">{{ p.snapshot_price_display }}</small></td>
+        <td>{{ p.snapshot_plan_name }}<br><small class="muted">{{ p.snapshot_price_display }}</small>{% if p.requested_seat_limit %}<br><span class="badge warn">Requested seats: {{ p.requested_seat_limit }}</span>{% endif %}</td>
         <td><code>{{ p.transaction_reference }}</code><br>{{ p.paid_amount_display }} · {{ p.payment_date }}<br><a href="{{ url_for('billing.download_receipt', submission_id=p.id) }}">Download receipt</a></td>
         <td>
           <span class="badge {{ 'ok' if p.status == 'approved' else ('warn' if p.status in ('pending_review', 'needs_clarification') else '') }}">{{ p.status|replace('_', ' ') }}</span>

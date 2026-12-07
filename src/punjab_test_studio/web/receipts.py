@@ -40,7 +40,7 @@ def validate_receipt_bytes(data: bytes, filename: str = "") -> dict:
                 expected = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[ext]
                 if fmt != expected:
                     raise ValueError("Image format does not match file signature.")
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
             raise ValueError("The uploaded receipt image appears corrupted or invalid.") from exc
 
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(str(filename or f"receipt.{ext}")).name).strip("-.")

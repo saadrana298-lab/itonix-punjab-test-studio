@@ -7,10 +7,10 @@ import math
 import re
 
 from .audit import record_audit_event
-from .database import INTEGRITY_ERRORS, db
+from .database import db
 from .institutes import get_active_membership
 from .permissions import INSTITUTE_ROLE_OWNER
-from .receipts import store_receipt
+from .receipts import store_receipt, validate_receipt_bytes
 from .time_utils import format_display_time, parse_utc, utc_now
 
 FREE_PLAN_CODE = "free"
@@ -421,10 +421,13 @@ def _activate_or_renew_subscription(
         ),
     ).fetchone()
 
-    if scope_type == "institute" and seat_limit is not None and seat_limit >= 1:
+    if scope_type == "institute" and seat_limit is not None:
+        seat_int = int(seat_limit)
+        if seat_int < 1 or seat_int > 500:
+            raise ValueError("Institute seat limit must be between 1 and 500.")
         conn.execute(
             "UPDATE institutes SET seat_limit=?, updated_at=? WHERE id=?",
-            (int(seat_limit), conn.ts(now_dt), inst_id),
+            (seat_int, conn.ts(now_dt), inst_id),
         )
 
     return {
@@ -465,8 +468,16 @@ def submit_manual_payment(
         if membership is None or membership["role"] != INSTITUTE_ROLE_OWNER:
             raise PermissionError("Only an active institute owner may submit an Institute Plan payment.")
         institute_id = int(institute_id)
+        if requested_seat_limit is not None:
+            try:
+                requested_seat_limit = int(requested_seat_limit)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Requested seat limit must be a whole number between 1 and 500.") from exc
+            if requested_seat_limit < 1 or requested_seat_limit > 500:
+                raise ValueError("Requested seat limit must be between 1 and 500.")
     else:
         institute_id = None
+        requested_seat_limit = None
 
     raw_ref = str(transaction_reference or "").strip()
     norm_ref = normalize_reference(raw_ref)
@@ -484,7 +495,8 @@ def submit_manual_payment(
     if parsed_date > utc_now().date() + timedelta(days=1):
         raise ValueError("Payment date cannot be in the future.")
 
-    receipt_info = store_receipt(receipt_bytes, receipt_filename)
+    # Validate receipt magic bytes / format before acquiring DB lock or persisting files.
+    validate_receipt_bytes(receipt_bytes, receipt_filename)
     now_dt = utc_now()
 
     with db().transaction():
@@ -496,6 +508,8 @@ def submit_manual_payment(
         ).fetchone()
         if dup is not None:
             raise ValueError("This transaction reference has already been submitted or approved.")
+
+        receipt_info = store_receipt(receipt_bytes, receipt_filename)
 
         row = db().execute(
             "INSERT INTO payment_submissions("
@@ -527,7 +541,8 @@ def submit_manual_payment(
             actor_user_id=user["id"],
             institute_id=institute_id,
             metadata={"plan_code": plan_code, "snapshot_price_minor": plan["price_minor"],
-                      "currency": plan["currency"], "paid_amount_minor": paid_minor},
+                      "currency": plan["currency"], "paid_amount_minor": paid_minor,
+                      "requested_seat_limit": requested_seat_limit},
             connection=db(),
         )
     return {"id": sub_id, "status": "pending_review", "snapshot_price_minor": plan["price_minor"], "currency": plan["currency"]}
@@ -545,10 +560,18 @@ def resubmit_payment_clarification(
     clean_note = str(note or "").strip()
     if len(clean_note) < 3:
         raise ValueError("Provide clarification details before resubmitting.")
-    new_receipt = store_receipt(receipt_bytes, receipt_filename) if receipt_bytes else None
+    if receipt_bytes:
+        validate_receipt_bytes(receipt_bytes, receipt_filename)
+    cleaned_ref = transaction_reference.strip()[:120] if (transaction_reference and transaction_reference.strip()) else None
+    new_norm_ref = normalize_reference(cleaned_ref) if cleaned_ref else None
+    if cleaned_ref is not None and len(new_norm_ref or "") < 4:
+        raise ValueError("Enter a valid transaction reference.")
     now_dt = utc_now()
 
     with db().transaction():
+        # Acquire payment-ref lock before payment:{id} in consistent order if ref changes.
+        if new_norm_ref:
+            db().lock(f"payment-ref:{new_norm_ref}")
         db().lock(f"payment:{submission_id}")
         sub = db().execute("SELECT * FROM payment_submissions WHERE id=?", (submission_id,)).fetchone()
         if sub is None or sub["user_id"] != user["id"]:
@@ -558,11 +581,9 @@ def resubmit_payment_clarification(
 
         ref_to_use = sub["transaction_reference"]
         norm_to_use = sub["normalized_reference"]
-        if transaction_reference and transaction_reference.strip():
-            ref_to_use = transaction_reference.strip()[:120]
-            norm_to_use = normalize_reference(ref_to_use)
-            if len(norm_to_use) < 4:
-                raise ValueError("Enter a valid transaction reference.")
+        if cleaned_ref:
+            ref_to_use = cleaned_ref
+            norm_to_use = new_norm_ref
             dup = db().execute(
                 "SELECT id FROM payment_submissions "
                 "WHERE normalized_reference=? AND id<>? AND status IN ('pending_review', 'approved')",
@@ -570,6 +591,8 @@ def resubmit_payment_clarification(
             ).fetchone()
             if dup is not None:
                 raise ValueError("That transaction reference is already in use.")
+
+        new_receipt = store_receipt(receipt_bytes, receipt_filename) if receipt_bytes else None
 
         if new_receipt:
             db().execute(
@@ -772,6 +795,11 @@ def revoke_subscription(subscription_id: int, *, actor, reason: str) -> dict:
         raise ValueError("Provide a reason for revoking this membership.")
     now_dt = utc_now()
     with db().transaction():
+        sub = db().execute("SELECT * FROM subscriptions WHERE id=?", (subscription_id,)).fetchone()
+        if sub is None:
+            raise KeyError(subscription_id)
+        target_id = sub["institute_id"] if sub["scope_type"] == "institute" else sub["user_id"]
+        db().lock(f"sub:{sub['scope_type']}:{target_id}")
         sub = db().execute("SELECT * FROM subscriptions WHERE id=?", (subscription_id,)).fetchone()
         if sub is None:
             raise KeyError(subscription_id)

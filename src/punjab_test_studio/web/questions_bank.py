@@ -261,19 +261,45 @@ def query_reviewed_pool(
     institute_id: int | None = None,
 ) -> dict:
     """Return reviewed-only questions strictly matching actual chapter, medium, and edition metadata."""
-    rows = list_structured_questions(
-        level=level,
-        subject=subject,
-        medium=medium,
-        edition=edition,
-        review_status="reviewed",
-        institute_id=institute_id,
-        include_platform=True,
-        limit=500,
-    )
-    selected = set(chapters) if chapters else None
+    l_f = str(level or "").strip()
+    s_f = str(subject or "").strip()
+    m_f = str(medium or "").strip()
+    e_f = str(edition or "").strip()
+    selected = {str(c).strip() for c in (chapters or []) if str(c).strip()} or None
+
+    if institute_id is not None:
+        rows = db().execute(
+            "SELECT q.*, b.title AS source_book_title, u.email AS reviewer_email "
+            "FROM questions q "
+            "LEFT JOIN library_books b ON b.id = q.source_book_id "
+            "LEFT JOIN users u ON u.id = q.reviewed_by_user_id "
+            "WHERE q.review_status = 'reviewed' "
+            "AND ((q.scope = 'platform' AND q.institute_id IS NULL) "
+            "     OR (q.scope = 'institute' AND q.institute_id = ?)) "
+            "AND q.level = ? AND q.subject = ? "
+            "AND (? = '' OR q.medium = ?) "
+            "AND (? = '' OR q.textbook_edition = ?) "
+            "ORDER BY q.id DESC",
+            (int(institute_id), l_f, s_f, m_f, m_f, e_f, e_f),
+        ).fetchall()
+    else:
+        rows = db().execute(
+            "SELECT q.*, b.title AS source_book_title, u.email AS reviewer_email "
+            "FROM questions q "
+            "LEFT JOIN library_books b ON b.id = q.source_book_id "
+            "LEFT JOIN users u ON u.id = q.reviewed_by_user_id "
+            "WHERE q.review_status = 'reviewed' "
+            "AND q.scope = 'platform' AND q.institute_id IS NULL "
+            "AND q.level = ? AND q.subject = ? "
+            "AND (? = '' OR q.medium = ?) "
+            "AND (? = '' OR q.textbook_edition = ?) "
+            "ORDER BY q.id DESC",
+            (l_f, s_f, m_f, m_f, e_f, e_f),
+        ).fetchall()
+
     pool = {"mcq": [], "short": [], "long": []}
-    for q in rows:
+    for r in rows:
+        q = _hydrate_question(r)
         if selected is not None and q["chapter"] not in selected:
             continue
         pool[q["kind"]].append(q)

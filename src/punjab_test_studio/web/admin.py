@@ -979,8 +979,12 @@ def api_audit_list():
     err = _require_role_api(USER_ADMIN_ROLES)
     if err:
         return err
+    try:
+        limit = max(1, min(int(request.args.get("limit", "100")), 500))
+    except (TypeError, ValueError):
+        return jsonify({"error": "limit must be a whole number."}), 400
     events = list_audit_events(
-        limit=int(request.args.get("limit", "100")),
+        limit=limit,
         action=request.args.get("action", ""),
         target_type=request.args.get("target_type", ""),
     )

@@ -57,6 +57,11 @@ def is_rtl_or_urdu_paper(paper: dict) -> bool:
     for field in ('school', 'title', 'subject', 'instructions'):
         if contains_urdu(paper.get(field, '')):
             return True
+    b = paper.get('branding') or {}
+    if isinstance(b, dict):
+        for field in ('display_name', 'address', 'contact_details', 'header_note', 'footer_text', 'watermark_text'):
+            if contains_urdu(b.get(field, '')):
+                return True
     for q in paper.get('mcqs') or []:
         if contains_urdu(q.get('text', '')) or any(contains_urdu(o) for o in (q.get('options') or [])):
             return True
@@ -125,6 +130,10 @@ def _resolve_branding(paper: dict) -> dict:
             'watermark_text': '',
             'watermark_opacity': 0.055,
         }
+    try:
+        wm_opacity = float(b.get('watermark_opacity', 0.06))
+    except (TypeError, ValueError):
+        wm_opacity = 0.06
     return {
         'is_custom': True,
         'display_name': b.get('display_name') or paper.get('school') or 'ITONIX Test Studio',
@@ -136,7 +145,7 @@ def _resolve_branding(paper: dict) -> dict:
         'watermark_enabled': bool(b.get('watermark_enabled', True)),
         'watermark_mode': b.get('watermark_mode') or 'logo',
         'watermark_text': b.get('watermark_text') or b.get('display_name') or '',
-        'watermark_opacity': max(0.02, min(0.15, float(b.get('watermark_opacity', 0.06)))),
+        'watermark_opacity': max(0.02, min(0.15, wm_opacity)),
     }
 
 
@@ -310,7 +319,7 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
 def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     """Render RTL Urdu Nastaliq & mixed bilingual A4 PDF using PyMuPDF Story (HarfBuzz + FriBidi)."""
     is_full_urdu = 'urdu' in str(paper.get('medium') or '').lower() and 'bilingual' not in str(paper.get('medium') or '').lower()
-    direction = 'rtl' if is_full_urdu or contains_urdu(paper.get('subject', '')) else 'rtl'
+    direction = 'rtl' if (is_full_urdu or contains_urdu(paper.get('subject', ''))) else 'ltr'
     rules = paper.get('section_rules') or {}
 
     css = f"""
@@ -367,7 +376,11 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     sections_html = []
     if paper.get('mcqs'):
         mcq_tot, _ = _section_stats(paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'))
-        sec_title = f'حصہ معروضی · <span class="ltr">SECTION A ({mcq_tot} marks)</span>'
+        m_rule = rules.get('mcq')
+        m_attempt = ''
+        if m_rule and not m_rule.get('compulsory', True):
+            m_attempt = f' · <span class="ltr">Attempt any {int(m_rule["attempt_count"])} of {len(paper["mcqs"])}</span>'
+        sec_title = f'حصہ معروضی · <span class="ltr">SECTION A ({mcq_tot} marks)</span>{m_attempt}'
         blocks = [f'<div class="sec-head">{sec_title}</div>']
         for idx, q in enumerate(paper['mcqs'], 1):
             opts = q['options']
@@ -392,7 +405,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         tot, _ = _section_stats(items, structured, marks, explicit_total)
         attempt_note = ''
         if sec_rule and not sec_rule.get('compulsory', True):
-            attempt_note = f' · <span class="ltr">Attempt any {sec_rule["attempt_count"]} of {len(items)}</span>'
+            attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} of {len(items)}</span>'
         blocks = [f'<div class="sec-head">{ur_label} · <span class="ltr">{en_label} ({tot} marks)</span>{attempt_note}</div>']
         for idx, q_text in enumerate(items, 1):
             blocks.append(f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q_text)}</div>')
@@ -435,18 +448,36 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         'title': f"{paper['clsLabel']} {paper['subject']} - {branding['display_name']}",
         'author': branding['display_name'] if branding['is_custom'] else 'Itonix Solutions',
     })
+    overlay_css = """
+    @font-face { font-family: "NotoNastaliqUrdu"; src: url("NotoNastaliqUrdu-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "NotoSans"; src: url("NotoSans-Regular.ttf"); font-weight: 400; }
+    .wm-txt { font-family: "NotoNastaliqUrdu", "NotoSans", sans-serif; font-size: 28pt; color: #dbe2df; text-align: center; line-height: 2.0; }
+    .ftr-txt { font-family: "NotoNastaliqUrdu", "NotoSans", sans-serif; font-size: 7.5pt; color: #102f2d; line-height: 1.6; }
+    .ltr { direction: ltr; unicode-bidi: isolate; font-family: "NotoSans", sans-serif; }
+    """
     wm_bytes = branding['logo_bytes'] if branding['logo_bytes'] else LOGO.read_bytes()
     for idx, page in enumerate(pdf_doc, 1):
         # Watermark overlay (subtle, print-safe).
         if branding['watermark_enabled'] and branding['watermark_mode'] != 'none':
             if branding['watermark_mode'] == 'text' and branding['watermark_text']:
-                shape = page.new_shape()
-                shape.insert_text(
-                    pymupdf.Point(mediabox.width / 2 - 120, mediabox.height / 2),
-                    branding['watermark_text'][:40],
-                    fontsize=34, color=(0.86, 0.89, 0.88), rotate=0,
-                )
-                shape.commit(overlay=False)
+                wm_str = branding['watermark_text'][:40]
+                if contains_urdu(wm_str):
+                    wm_rect = pymupdf.Rect(60, mediabox.height / 2 - 48, mediabox.width - 60, mediabox.height / 2 + 48)
+                    page.insert_htmlbox(
+                        wm_rect,
+                        f'<div class="wm-txt" dir="rtl">{format_bidi_html(wm_str)}</div>',
+                        css=overlay_css,
+                        archive=archive,
+                        overlay=False,
+                    )
+                else:
+                    shape = page.new_shape()
+                    shape.insert_text(
+                        pymupdf.Point(mediabox.width / 2 - 120, mediabox.height / 2),
+                        wm_str,
+                        fontsize=34, color=(0.86, 0.89, 0.88), rotate=0,
+                    )
+                    shape.commit(overlay=False)
             else:
                 # Place faint raster watermark behind text (overlay=False).
                 wm_w = 240
@@ -476,10 +507,20 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
             pymupdf.Point(mediabox.width - 42, mediabox.height - 38),
             color=(0.06, 0.18, 0.17), width=0.7,
         )
-        page.insert_text(
-            pymupdf.Point(42, mediabox.height - 26),
-            branding['footer_text'][:100], fontsize=7.5, color=(0.06, 0.18, 0.17),
-        )
+        ftr_str = branding['footer_text'][:100]
+        if contains_urdu(ftr_str):
+            ftr_rect = pymupdf.Rect(42, mediabox.height - 36, mediabox.width - 90, mediabox.height - 8)
+            page.insert_htmlbox(
+                ftr_rect,
+                f'<div class="ftr-txt" dir="rtl">{format_bidi_html(ftr_str)}</div>',
+                css=overlay_css,
+                archive=archive,
+            )
+        else:
+            page.insert_text(
+                pymupdf.Point(42, mediabox.height - 26),
+                ftr_str, fontsize=7.5, color=(0.06, 0.18, 0.17),
+            )
         page.insert_text(
             pymupdf.Point(mediabox.width - 80, mediabox.height - 26),
             f'Page {idx}', fontsize=7.5, color=(0.06, 0.18, 0.17),

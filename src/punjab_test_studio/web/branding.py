@@ -54,7 +54,7 @@ def sanitize_logo_bytes(data: bytes) -> dict:
             rgba.save(out, format="PNG", optimize=True)
             clean_bytes = out.getvalue()
             out_w, out_h = rgba.size
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
         raise ValueError("Logo image is corrupted or unreadable.") from exc
 
     return {"bytes": clean_bytes, "width": out_w, "height": out_h}
@@ -131,9 +131,14 @@ def save_branding_profile(
         target_iid = None
 
     ent = get_entitlement_status(user, institute_id=target_iid)
-    if not ent.get("has_custom_branding"):
+    if scope_type == "institute":
+        if ent.get("mode") != "institute":
+            raise PermissionError(
+                "Institute branding requires an active Institute Plan subscription for this institute."
+            )
+    elif not ent.get("has_custom_branding") or ent.get("mode") != "premium_teacher":
         raise PermissionError(
-            "Custom branding requires an active Premium Teacher or Institute membership. "
+            "Custom personal branding requires an active Premium Teacher membership. "
             "Saved settings are preserved after expiry, but editing or applying branding on new papers is blocked until renewed."
         )
 
@@ -156,18 +161,23 @@ def save_branding_profile(
         raise ValueError("watermark_opacity must be a number between 0.02 and 0.15.") from exc
     opacity = max(0.02, min(0.15, opacity))
 
-    existing = get_branding_profile(user_id=target_uid, institute_id=target_iid)
-    logo_key = existing["logo_storage_key"] if existing else ""
-    logo_w = int(existing["logo_width"]) if existing else 0
-    logo_h = int(existing["logo_height"]) if existing else 0
-    if payload.get("remove_logo") in (True, "1", "true"):
-        logo_key, logo_w, logo_h = "", 0, 0
-    elif logo_bytes:
-        stored = store_sanitized_logo(logo_bytes)
-        logo_key, logo_w, logo_h = stored["storage_key"], stored["width"], stored["height"]
+    if logo_bytes:
+        # Validate logo before acquiring DB lock or persisting files.
+        sanitize_logo_bytes(logo_bytes)
 
     now_dt = utc_now()
     with db().transaction():
+        db().lock(f"branding:{scope_type}:{target_iid if scope_type == 'institute' else target_uid}")
+        existing = get_branding_profile(user_id=target_uid, institute_id=target_iid)
+        logo_key = existing["logo_storage_key"] if existing else ""
+        logo_w = int(existing["logo_width"]) if existing else 0
+        logo_h = int(existing["logo_height"]) if existing else 0
+        if payload.get("remove_logo") in (True, "1", "true"):
+            logo_key, logo_w, logo_h = "", 0, 0
+        elif logo_bytes:
+            stored = store_sanitized_logo(logo_bytes)
+            logo_key, logo_w, logo_h = stored["storage_key"], stored["width"], stored["height"]
+
         if existing is None:
             db().execute(
                 "INSERT INTO branding_profiles("

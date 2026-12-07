@@ -185,7 +185,11 @@ class GoogleDriveClient:
                     raise DriveSyncError("File exceeds server download streaming limit.")
                 return data
         except urllib.error.HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504):
+                raise DriveTransientError(f"Drive download transient HTTP {exc.code}") from exc
             raise DriveSyncError(f"Drive download HTTP {exc.code}") from exc
+        except urllib.error.URLError as exc:
+            raise DriveTransientError(f"Drive download network error: {exc.reason}") from exc
 
 
 def _call_with_retry(fn, *args, **kwargs):
@@ -221,7 +225,8 @@ def start_sync_run(*, actor, root_folder_id: str | None = None) -> dict:
             return dict(existing)
 
         initial_cursor = {
-            "queue": [{"folder_id": folder_id, "path": "", "page_token": None}],
+            "queue": [{"folder_id": folder_id, "path": "", "page_token": None, "depth": 0}],
+            "visited_folders": [folder_id],
             "seen_ids": [],
             "catalogue": {},
         }
@@ -253,50 +258,79 @@ def run_sync_step(run_id: int, *, actor, max_pages: int = 3, client=None) -> dic
         return dict(run)
 
     drive = client or GoogleDriveClient(current_app.config.get("GOOGLE_DRIVE_CREDENTIALS_JSON") or "")
-    cursor = json.loads(run["cursor_json"] or "{}")
-    queue = list(cursor.get("queue") or [])
-    seen_ids = set(cursor.get("seen_ids") or [])
-    catalogue_map = dict(cursor.get("catalogue") or {})
-
-    discovered = int(run["files_discovered"])
-    added = int(run["files_added"])
-    updated = int(run["files_updated"])
-    marked_missing = int(run["files_marked_missing"])
     pages_processed = 0
-    root_folder_id = run["root_folder_id"]
+    max_pages_clean = max(1, int(max_pages))
+    max_folder_depth = 10
 
     try:
-        while queue and pages_processed < max(1, int(max_pages)):
+        while pages_processed < max_pages_clean:
+            # Read fresh state under a short transaction; fetch network page outside DB lock.
+            run_now = db().execute("SELECT * FROM drive_sync_runs WHERE id=?", (run_id,)).fetchone()
+            if run_now is None:
+                raise KeyError(run_id)
+            if run_now["status"] == "completed":
+                return dict(run_now)
+            cursor = json.loads(run_now["cursor_json"] or "{}")
+            queue = list(cursor.get("queue") or [])
+            if not queue:
+                break
             current = queue[0]
             folder_id = current["folder_id"]
             rel_path = current["path"]
             page_token = current.get("page_token")
+            cur_depth = int(current.get("depth") or 0)
+            root_folder_id = run_now["root_folder_id"]
 
             page = _call_with_retry(drive.list_children, folder_id, page_token=page_token)
             pages_processed += 1
             files = page.get("files") or []
             now_dt = utc_now()
 
+            # Pre-download any small inert catalogue files before acquiring DB lock.
+            page_catalogues = {}
+            for f in files:
+                fid = str(f.get("id") or "").strip()
+                fname = _sanitize_untrusted_text(f.get("name") or "untitled", 240)
+                if fid and fname.lower().endswith(CATALOGUE_EXTS):
+                    try:
+                        cat_bytes = _call_with_retry(drive.download_file_bytes, fid, max_bytes=2 * 1024 * 1024)
+                        page_catalogues.update(parse_untrusted_catalogue(cat_bytes, fname))
+                    except DriveSyncError:
+                        pass
+
             with db().transaction():
+                db().lock(f"drive-sync:{run_id}")
+                run_locked = db().execute("SELECT * FROM drive_sync_runs WHERE id=?", (run_id,)).fetchone()
+                if run_locked is None or run_locked["status"] == "completed":
+                    return dict(run_locked) if run_locked else {}
+                cursor = json.loads(run_locked["cursor_json"] or "{}")
+                queue = list(cursor.get("queue") or [])
+                if not queue or queue[0].get("folder_id") != folder_id or queue[0].get("page_token") != page_token:
+                    # Another concurrent worker already advanced this page; avoid double-counting.
+                    continue
+                seen_ids = set(cursor.get("seen_ids") or [])
+                visited_folders = set(cursor.get("visited_folders") or [root_folder_id])
+                catalogue_map = dict(cursor.get("catalogue") or {})
+                catalogue_map.update(page_catalogues)
+                discovered = int(run_locked["files_discovered"])
+                added = int(run_locked["files_added"])
+                updated = int(run_locked["files_updated"])
+
                 for f in files:
                     fid = str(f.get("id") or "").strip()
                     if not fid:
                         continue
                     fname = _sanitize_untrusted_text(f.get("name") or "untitled", 240)
                     mime = _sanitize_untrusted_text(f.get("mimeType") or "", 120)
-                    item_path = f"{rel_path}/{fname}".lstrip("/")
+                    item_path = f"{rel_path}/{fname}".lstrip("/")[:500]
 
                     if mime == DRIVE_FOLDER_MIME:
-                        queue.append({"folder_id": fid, "path": item_path, "page_token": None})
+                        if fid not in visited_folders and cur_depth < max_folder_depth:
+                            visited_folders.add(fid)
+                            queue.append({"folder_id": fid, "path": item_path, "page_token": None, "depth": cur_depth + 1})
                         continue
 
-                    # Optional catalogue file import (strictly inert data parsing).
                     if fname.lower().endswith(CATALOGUE_EXTS):
-                        try:
-                            cat_bytes = _call_with_retry(drive.download_file_bytes, fid, max_bytes=2 * 1024 * 1024)
-                            catalogue_map.update(parse_untrusted_catalogue(cat_bytes, fname))
-                        except DriveSyncError:
-                            pass
                         continue
 
                     if not (mime == "application/pdf" or fname.lower().endswith(".pdf")):
@@ -364,7 +398,12 @@ def run_sync_step(run_id: int, *, actor, max_pages: int = 3, client=None) -> dic
                 else:
                     queue.pop(0)
 
-                new_cursor = {"queue": queue, "seen_ids": sorted(seen_ids), "catalogue": catalogue_map}
+                new_cursor = {
+                    "queue": queue,
+                    "visited_folders": sorted(visited_folders),
+                    "seen_ids": sorted(seen_ids),
+                    "catalogue": catalogue_map,
+                }
                 db().execute(
                     "UPDATE drive_sync_runs SET cursor_json=?, files_discovered=?, files_added=?, "
                     "files_updated=?, updated_at=? WHERE id=?",
@@ -373,6 +412,16 @@ def run_sync_step(run_id: int, *, actor, max_pages: int = 3, client=None) -> dic
 
         now_dt = utc_now()
         with db().transaction():
+            db().lock(f"drive-sync:{run_id}")
+            run_final = db().execute("SELECT * FROM drive_sync_runs WHERE id=?", (run_id,)).fetchone()
+            cursor_final = json.loads(run_final["cursor_json"] or "{}")
+            queue = list(cursor_final.get("queue") or [])
+            seen_ids = set(cursor_final.get("seen_ids") or [])
+            root_folder_id = run_final["root_folder_id"]
+            discovered = int(run_final["files_discovered"])
+            added = int(run_final["files_added"])
+            updated = int(run_final["files_updated"])
+            marked_missing = int(run_final["files_marked_missing"])
             if not queue:
                 # Completed full recursive pass: mark unseen books in this root folder as 'missing'
                 # rather than deleting rows, preserving paper & question provenance!
@@ -530,6 +579,8 @@ def download_authorized_library_book(book_id: int, *, user, client=None) -> tupl
     drive = client or GoogleDriveClient(current_app.config.get("GOOGLE_DRIVE_CREDENTIALS_JSON") or "")
     data = drive.download_file_bytes(book["drive_file_id"])
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(book["drive_path"] or (book["title"] + ".pdf")).name).strip("-.")
-    if not safe_name.lower().endswith(".pdf"):
+    if not safe_name:
+        safe_name = f"book-{book_id}.pdf"
+    elif not safe_name.lower().endswith(".pdf"):
         safe_name += ".pdf"
     return data, safe_name

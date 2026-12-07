@@ -6,7 +6,6 @@ from flask import (Blueprint, abort, g, jsonify, redirect, render_template,
                    request, send_file, url_for)
 
 from .billing import (
-    INSTITUTE_PLAN_CODE,
     format_price,
     get_billing_settings,
     get_entitlement_status,
@@ -77,7 +76,10 @@ def submit_payment_route():
     inst_raw = (request.form.get("institute_id") or "").strip()
     inst_id = int(inst_raw) if inst_raw.isdigit() else None
     seats_raw = (request.form.get("requested_seat_limit") or "").strip()
-    requested_seats = int(seats_raw) if seats_raw.isdigit() else None
+    try:
+        requested_seats = int(seats_raw) if seats_raw else None
+    except ValueError:
+        return redirect(url_for("billing.dashboard", error="Requested seat limit must be a whole number between 1 and 500."))
     try:
         submit_manual_payment(
             user=g.user,
@@ -206,7 +208,10 @@ def api_submit_payment():
     inst_raw = (request.form.get("institute_id") or "").strip()
     inst_id = int(inst_raw) if inst_raw.isdigit() else None
     seats_raw = (request.form.get("requested_seat_limit") or "").strip()
-    requested_seats = int(seats_raw) if seats_raw.isdigit() else None
+    try:
+        requested_seats = int(seats_raw) if seats_raw else None
+    except ValueError:
+        return jsonify(error="Requested seat limit must be a whole number between 1 and 500."), 400
     try:
         result = submit_manual_payment(
             user=g.user,

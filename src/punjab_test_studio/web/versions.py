@@ -11,7 +11,7 @@ from ..core.helpers import shuffled
 
 from .database import db
 from .institutes import get_active_membership
-from .papers import create_paper_document, normalize_snapshot
+from .papers import normalize_snapshot
 from .patterns import validate_pattern_definition
 from .questions_bank import ReviewedShortageError, query_reviewed_pool
 from .time_utils import format_display_time, utc_now
@@ -216,15 +216,35 @@ def _build_reviewed_with_allocations(
 
     papers = []
     if use_alternate_questions:
+        # Allocate explicit chapter quotas across ALL versions FIRST so Version A never starves Version B/C.
         used_ids = set()
+        per_version_chosen = [{k: [] for k in ("mcq", "short", "long")} for _ in range(version_count)]
+        for kind in ("mcq", "short", "long"):
+            sec = sec_by_kind.get(kind)
+            if not sec or sec["print_count"] <= 0:
+                continue
+            candidates = shuffled(pool[kind])
+            # Pass 1: explicit chapter allocations across all versions.
+            for ch, cnt in (sec.get("chapter_allocations") or {}).items():
+                ch_cands = [q for q in candidates if q["chapter"] == ch and q["id"] not in used_ids]
+                offset = 0
+                for v_idx in range(version_count):
+                    chunk = ch_cands[offset:offset + cnt]
+                    offset += len(chunk)
+                    per_version_chosen[v_idx][kind].extend(chunk)
+                    used_ids.update(q["id"] for q in chunk)
+            # Pass 2: fill remaining unallocated slots per version from unused pool.
+            remaining = [q for q in candidates if q["id"] not in used_ids]
+            rem_idx = 0
+            for v_idx in range(version_count):
+                need = sec["print_count"] - len(per_version_chosen[v_idx][kind])
+                if need > 0:
+                    chunk = remaining[rem_idx:rem_idx + need]
+                    rem_idx += len(chunk)
+                    per_version_chosen[v_idx][kind].extend(chunk)
+                    used_ids.update(q["id"] for q in chunk)
         for v_idx in range(version_count):
-            chosen = {}
-            for kind in ("mcq", "short", "long"):
-                sec = sec_by_kind.get(kind)
-                if sec and sec["print_count"] > 0:
-                    chosen[kind] = _pick_for_section(kind, sec, used_ids)
-                    used_ids.update(q["id"] for q in chosen[kind])
-            papers.append(_to_paper(VERSION_LABELS[v_idx], chosen))
+            papers.append(_to_paper(VERSION_LABELS[v_idx], per_version_chosen[v_idx]))
     else:
         # Same reviewed base questions shuffled in order and MCQ option order per version!
         base_chosen = {}
@@ -294,6 +314,12 @@ def generate_paper_set(
     """Generate and persist 1..3 immutable paper versions (A/B/C) inside a paper_set."""
     if not isinstance(version_count, int) or not 1 <= version_count <= 3:
         raise ValueError("version_count must be 1, 2, or 3 (Versions A, B, C).")
+    if not isinstance(time_allowed, int) or not 1 <= time_allowed <= 600:
+        raise ValueError("time must be between 1 and 600 minutes.")
+    if not isinstance(passing, int) or not 1 <= passing <= 100:
+        raise ValueError("passing percentage must be between 1 and 100.")
+    school = str(school or "ITONIX Test Studio").strip()[:160] or "ITONIX Test Studio"
+    title = str(title or "Chapter Wise Assessment").strip()[:160] or "Chapter Wise Assessment"
 
     validated_pattern = validate_pattern_definition(level, subject, pattern_def)
     all_ch = chapters_of(level, subject)
@@ -352,9 +378,10 @@ def generate_paper_set(
                     show_marking_table=show_marking_table, branding=branding,
                 ))
 
-    # Persist parent paper_set and independent immutable paper_documents per version.
+    # Persist parent paper_set and independent immutable paper_documents atomically in one transaction.
     set_public_id = secrets.token_urlsafe(16)
     now_dt = utc_now()
+    docs = []
     with db().transaction():
         set_row = db().execute(
             "INSERT INTO paper_sets(public_id, owner_user_id, institute_id, pattern_id, version_count, generation_mode, created_at) "
@@ -363,24 +390,54 @@ def generate_paper_set(
         ).fetchone()
         set_id = set_row["id"]
 
-    docs = []
-    for idx, p_snap in enumerate(version_papers):
-        v_lbl = VERSION_LABELS[idx] if version_count > 1 else ""
-        doc = create_paper_document(
-            p_snap,
-            owner_user_id=user["id"],
-            institute_id=institute_id,
-            status="draft",
-            change_summary=f"Initial generation{(' (Version ' + v_lbl + ')') if v_lbl else ''}",
-        )
-        with db().transaction():
+        for idx, p_snap in enumerate(version_papers):
+            v_lbl = VERSION_LABELS[idx] if version_count > 1 else ""
+            snap = normalize_snapshot(p_snap)
+            doc_public_id = secrets.token_urlsafe(16)
+            doc_row = db().execute(
+                "INSERT INTO paper_documents("
+                "public_id, owner_user_id, institute_id, status, current_revision, "
+                "title, level, subject, board, medium, total_marks, replace_count, "
+                "paper_set_id, version_label, show_marking_table, branding_snapshot_json, "
+                "created_at, updated_at"
+                ") VALUES (?, ?, ?, 'draft', 1, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?) RETURNING id",
+                (
+                    doc_public_id, user["id"], institute_id,
+                    snap["title"][:160], snap["cls"], snap["subject"],
+                    snap["board"], snap["medium"], snap["marks"],
+                    set_id, v_lbl, 1 if show_marking_table else 0,
+                    json.dumps(branding or {}, ensure_ascii=False),
+                    db().ts(now_dt), db().ts(now_dt),
+                ),
+            ).fetchone()
+            doc_id = doc_row["id"]
             db().execute(
-                "UPDATE paper_documents SET paper_set_id=?, version_label=?, show_marking_table=?, branding_snapshot_json=? WHERE id=?",
-                (set_id, v_lbl, 1 if show_marking_table else 0, json.dumps(branding or {}, ensure_ascii=False), doc["id"]),
+                "INSERT INTO paper_revisions("
+                "paper_document_id, revision_no, snapshot_json, edited_by_user_id, change_summary, created_at"
+                ") VALUES (?, 1, ?, ?, ?, ?)",
+                (
+                    doc_id, json.dumps(snap, ensure_ascii=False), user["id"],
+                    f"Initial generation{(' (Version ' + v_lbl + ')') if v_lbl else ''}",
+                    db().ts(now_dt),
+                ),
             )
-        doc["paper_set_id"] = set_id
-        doc["version_label"] = v_lbl
-        docs.append(doc)
+            docs.append({
+                "id": doc_id,
+                "public_id": doc_public_id,
+                "owner_user_id": user["id"],
+                "institute_id": institute_id,
+                "status": "draft",
+                "revision": 1,
+                "current_revision": 1,
+                "replace_count": 0,
+                "title": snap["title"][:160],
+                "level": snap["cls"],
+                "subject": snap["subject"],
+                "total_marks": snap["marks"],
+                "paper_set_id": set_id,
+                "version_label": v_lbl,
+                "paper": snap,
+            })
 
     return {
         "set_id": set_id,

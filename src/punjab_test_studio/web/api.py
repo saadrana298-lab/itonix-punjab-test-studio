@@ -5,7 +5,7 @@ import secrets
 
 from flask import Blueprint, current_app, g, jsonify, make_response, request
 
-from ..core import (boards_for, chapters_of, generate_paper, key_text,
+from ..core import (boards_for, chapters_of, key_text,
                     level_label, paper_text, subjects_of)
 from ..core.constants import LEVEL_LABELS, LEVEL_ORDER, PRESETS
 
@@ -23,13 +23,12 @@ from .branding import get_branding_profile, resolve_paper_branding_snapshot, sav
 from .drive_sync import list_library_books
 from .institutes import get_active_membership, resolve_requested_institute_id
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
-from .questions_bank import ReviewedShortageError, generate_reviewed_paper
+from .questions_bank import ReviewedShortageError
 from .versions import generate_paper_set, get_paper_set_by_public_id
 from .papers import (
     FinalizedPaperError,
     ReplacementRateLimitError,
     RevisionConflictError,
-    create_paper_document,
     delete_paper_document,
     finalize_paper_document,
     get_paper_document,
@@ -604,7 +603,21 @@ def saved_add():
             return _error("An MCQ answer must match one option.")
     if not chapters_of(paper['cls'], paper['subject']):
         return _error("Unknown class or subject.")
-    save_test(paper, _saved_path(), institute_id=inst_id)
+    clean_paper = {k: paper[k] for k in text_fields}
+    for k in number_fields:
+        clean_paper[k] = paper[k]
+    clean_paper['chapters'] = list(paper['chapters'])
+    clean_paper['shorts'] = list(paper['shorts'])
+    clean_paper['longs'] = list(paper['longs'])
+    clean_paper['mcqs'] = [
+        {'text': q['text'], 'options': list(q['options']), 'answer': q['answer']}
+        for q in paper['mcqs']
+    ]
+    if isinstance(paper.get('instructions'), str) and len(paper['instructions']) <= 1000:
+        clean_paper['instructions'] = paper['instructions']
+    if isinstance(paper.get('show_marking_table'), bool):
+        clean_paper['show_marking_table'] = paper['show_marking_table']
+    save_test(clean_paper, _saved_path(), institute_id=inst_id)
     return jsonify({"saved": read_saved(_saved_path(), institute_id=inst_id)}), 201
 
 

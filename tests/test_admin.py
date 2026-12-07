@@ -2,7 +2,7 @@
 
 import io
 
-from punjab_test_studio.core import (add_question, books_summary,
+from punjab_test_studio.core import (books_summary,
                                      custom_bank_for, generate_paper,
                                      list_books)
 

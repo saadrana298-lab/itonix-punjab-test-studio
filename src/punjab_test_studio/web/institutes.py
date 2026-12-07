@@ -15,10 +15,9 @@ from .permissions import (
     INSTITUTE_ROLE_LABELS,
     INSTITUTE_ROLE_OWNER,
     INSTITUTE_ROLE_TEACHER,
-    INSTITUTE_ROLES,
 )
 from .time_utils import format_display_time, utc_now
-from .tokens import PURPOSE_INSTITUTE_INVITE, issue_token
+from .tokens import PURPOSE_INSTITUTE_INVITE, issue_token, revoke_institute_invite_tokens
 
 institute_bp = Blueprint("institute", __name__)
 institute_api_bp = Blueprint("institute_api", __name__)
@@ -191,11 +190,13 @@ def invite_institute_member(*, institute_id: int, email: str, name: str, role: s
                 (role, actor_user_id, db().ts(now), existing["id"]),
             )
 
+        revoke_institute_invite_tokens(target_user_id, institute_id, connection=db())
         raw_token = issue_token(
             target_user_id,
             PURPOSE_INSTITUTE_INVITE,
             payload={"institute_id": institute_id, "role": role},
             created_by_user_id=actor_user_id,
+            invalidate_previous=False,
             connection=db(),
         )
         record_audit_event(
@@ -352,6 +353,7 @@ def remove_member_route(institute_id, target_user_id):
             "UPDATE institute_members SET status='removed', updated_at=? WHERE id=?",
             (db().ts(), member["id"]),
         )
+        revoke_institute_invite_tokens(target_user_id, institute_id, connection=db())
         db().execute(
             "UPDATE sessions SET active_institute_id=NULL WHERE user_id=? AND active_institute_id=?",
             (target_user_id, institute_id),
@@ -433,6 +435,7 @@ def api_remove_member(institute_id, target_user_id):
             "UPDATE institute_members SET status='removed', updated_at=? WHERE id=?",
             (db().ts(), member["id"]),
         )
+        revoke_institute_invite_tokens(target_user_id, institute_id, connection=db())
         db().execute(
             "UPDATE sessions SET active_institute_id=NULL WHERE user_id=? AND active_institute_id=?",
             (target_user_id, institute_id),
