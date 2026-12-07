@@ -1,16 +1,16 @@
 # ITONIX Test Studio v3 — Durable Implementation Checklist
 
-> **Branch:** `feature/v3-platform-upgrade` (branched from `main` at `8d39a66`)  
+> **Branch:** `feature/v3-phase4-paper-editing` (branched from `feature/v3-platform-upgrade` at `b742780`)  
 > **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
 > **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
 
 ---
 
 ## Current Status Summary
-- **Active / Completed Phase:** Phase 3 — Plans, Quotas and Manual Billing (**COMPLETED**)
-- **Next Phase:** Phase 4 — Paper Snapshots and Editing (**NOT STARTED**)
-- **Schema Version:** `3` (additive migration v2 -> v3 implemented and verified)
-- **Production Changes Made:** None (all work isolated on branch `feature/v3-platform-upgrade`)
+- **Active / Completed Phase:** Phase 4 — Paper Snapshots and Editing (**COMPLETED**)
+- **Next Phase:** Phase 5 — Question Quality and Drive Library (**NOT STARTED**)
+- **Schema Version:** `4` (additive migration v3 -> v4 implemented and verified)
+- **Production Changes Made:** None (all work isolated locally on branch `feature/v3-phase4-paper-editing`)
 
 ---
 
@@ -90,14 +90,23 @@
 
 ---
 
-## Phase 4 — Paper Snapshots and Editing (`NOT STARTED`)
-- [ ] Add `schema_version = 4` migration: `paper_documents`, `paper_revisions` + seamless read compatibility for legacy `papers` rows.
-- [ ] Persist exact immutable paper snapshots on generation (replace fragile seed-only rebuilding).
-- [ ] Separate editable drafts from finalized papers with optimistic concurrency (`revision_no` -> `409 Conflict` on stale write).
-- [ ] Implement teacher editor UI & API: edit question wording, reorder questions, adjust marks, edit MCQ options & synchronized answer key, replace individual question (0 credits + abuse-resistant rate limit), live preview before finalize.
-- [ ] Track source question identity/provenance and mark teacher-edited questions as `modified`.
-- [ ] Ensure reopening, saving, editing, printing, and re-downloading consume 0 credits and never mutate old papers when global banks change.
-- [ ] Write tests: immutability after bank edits, optimistic lock conflicts, zero-credit edit/re-download, replacement rate limiting, student PDF/HTML never exposing answer keys.
+## Phase 4 — Paper Snapshots and Editing (`COMPLETED`)
+- [x] Add `schema_version = 4` migration: `paper_documents` and `paper_revisions` (`web/database.py`), preserving full read compatibility for legacy `papers` rows and signed links.
+- [x] Persist exact immutable paper snapshots on generation in both HTML `/generate` and JSON `/api/v1/papers` (`web/papers.py`, `web/routes.py`, `web/api.py`) so changing global question banks never alters existing papers.
+- [x] Separate editable drafts from locked finalized papers (`status = 'draft' | 'finalized'`) with revision history (`paper_revisions`) and optimistic concurrency (`expected_revision` -> `409 Conflict` on stale write).
+- [x] Implement teacher editor UI (`/paper/<public_id>/edit`, `templates/paper_edit.html`) & API (`/api/v1/documents/<public_id>`, `PATCH`, `/replace`, `/finalize`, `/revisions`): edit wording, instructions, per-question marks, MCQ options & synchronized answer keys, reorder questions, replace individual questions (0 credits + abuse-resistant rate limits: max 15/draft, 25/hour).
+- [x] Track source question identity/provenance (`source_id`, `provenance`) and automatically mark teacher-edited questions as `modified: true, verified: false` (shown as a `.no-print` badge in preview/editor).
+- [x] Keep marks, instructions, HTML preview, `.txt`, PDF, and answer keys synchronized (`core/rendering.py`, `web/pdf_export.py`, `templates/paper.html`), ensuring student PDFs never contain answer keys and all editing/reopening/download actions consume 0 credits.
+- [x] Write tests (`tests/test_phase4_editing.py`, extended `tests/test_postgres.py`): bank-mutation immutability, wording/marks/MCQ answer sync, modified provenance flags, optimistic concurrency `409`, finalized lock, zero-credit edit/re-download, replacement rate-limit `429`, cross-user isolation, and PostgreSQL concurrent edit conflict.
+
+### Phase 4 Verification Results
+- `pytest -q` (Python 3.14.10, SQLite): **92 passed, 13 skipped, 0 failed** (`89.76s`). The 13 skipped tests are the real-PostgreSQL tests in `tests/test_postgres.py` (including 1 new Phase 4 concurrent optimistic-locking test) because Docker Desktop daemon is stopped and `PTS_TEST_DATABASE_URL` is unset locally.
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 7,430 LOC.
+- `scripts/check_bank.py`: **PASS** — all 68 level/subject combinations fill 25 + 25 + 8.
+
+### Phase 4 Known Limitations
+- Individual question replacement currently draws from the existing `level|subject` banks (and procedural fallback when a bank runs short); strict chapter/medium/edition filtering and `reviewed_only` shortage reporting are scheduled next in Phase 5.
+- Local PostgreSQL tests (`tests/test_postgres.py`, 13 tests) run automatically in CI on PostgreSQL 17 or locally once Docker Desktop / `PTS_TEST_DATABASE_URL` is provided.
 
 ---
 

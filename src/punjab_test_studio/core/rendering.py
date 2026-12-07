@@ -8,9 +8,22 @@ short and long questions are marked by teacher evaluation.
 from .catalog import chapters_of
 
 
+def _section_total(items, default_marks, explicit_total=None):
+    if explicit_total is not None:
+        return explicit_total
+    if items and isinstance(items[0], dict) and "marks" in items[0]:
+        return sum(int(it.get("marks", default_marks)) for it in items)
+    return len(items) * default_marks
+
+
+def _marks_uniform(items, default_marks):
+    if not items or not isinstance(items[0], dict):
+        return True
+    return all(int(it.get("marks", default_marks)) == default_marks for it in items)
+
+
 def paper_text(p):
-    """Paper ka print-ready text. Sirf questions — answer ki jagah
-    NAHI hai (user ki hidayat ke mutabiq)."""
+    """Paper ka print-ready text. Sirf questions — answer ki jagah NAHI hai."""
     lines = []
     lines.append(p["school"].upper())
     lines.append(p["title"].upper())
@@ -28,35 +41,47 @@ def paper_text(p):
     lines.append("Student Name: ______________    Roll No: __________"
                  "    Date: __________")
     lines.append("")
-    lines.append("Instructions: Attempt all questions. Write neat "
-                 "and legible answers. Marks of each section are "
-                 "shown with it.")
+    instructions = p.get("instructions") or (
+        "Attempt all questions. Write neat and legible answers. "
+        "Marks of each section are shown with it."
+    )
+    lines.append("Instructions: " + instructions)
     lines.append("")
     n = 1
     if p["mcqs"]:
-        lines.append("SECTION A — MULTIPLE CHOICE QUESTIONS (%d x %d "
-                     "= %d)" % (len(p["mcqs"]), p["mcqMarks"],
-                                len(p["mcqs"]) * p["mcqMarks"]))
+        mcq_tot = _section_total(p["mcqs"], p["mcqMarks"], p.get("mcqTotalMarks"))
+        uniform = _marks_uniform(p["mcqs"], p["mcqMarks"])
+        header_marks = ("%d x %d = %d" % (len(p["mcqs"]), p["mcqMarks"], mcq_tot)) if uniform else ("%d marks" % mcq_tot)
+        lines.append("SECTION A — MULTIPLE CHOICE QUESTIONS (%s)" % header_marks)
         for q in p["mcqs"]:
-            lines.append("%d. %s" % (n, q["text"]))
+            suffix = "" if uniform else (" [%d marks]" % int(q.get("marks", p["mcqMarks"])))
+            lines.append("%d. %s%s" % (n, q["text"], suffix))
             n += 1
             for i, o in enumerate(q["options"]):
                 lines.append("    (%s) %s" % ("abcd"[i], o))
         lines.append("")
     if p["shorts"]:
-        lines.append("SECTION B — SHORT QUESTIONS (%d x %d = %d)"
-                     % (len(p["shorts"]), p["shortMarks"],
-                        len(p["shorts"]) * p["shortMarks"]))
-        for q in p["shorts"]:
-            lines.append("%d. %s" % (n, q))
+        short_items = p.get("short_items") or p["shorts"]
+        short_tot = _section_total(short_items, p["shortMarks"], p.get("shortTotalMarks"))
+        uniform = _marks_uniform(short_items, p["shortMarks"])
+        header_marks = ("%d x %d = %d" % (len(p["shorts"]), p["shortMarks"], short_tot)) if uniform else ("%d marks" % short_tot)
+        lines.append("SECTION B — SHORT QUESTIONS (%s)" % header_marks)
+        for idx, q in enumerate(p["shorts"]):
+            item_marks = short_items[idx].get("marks", p["shortMarks"]) if isinstance(short_items[idx], dict) else p["shortMarks"]
+            suffix = "" if uniform else (" [%d marks]" % int(item_marks))
+            lines.append("%d. %s%s" % (n, q, suffix))
             n += 1
         lines.append("")
     if p["longs"]:
-        lines.append("SECTION C — LONG QUESTIONS (%d x %d = %d)"
-                     % (len(p["longs"]), p["longMarks"],
-                        len(p["longs"]) * p["longMarks"]))
-        for q in p["longs"]:
-            lines.append("%d. %s" % (n, q))
+        long_items = p.get("long_items") or p["longs"]
+        long_tot = _section_total(long_items, p["longMarks"], p.get("longTotalMarks"))
+        uniform = _marks_uniform(long_items, p["longMarks"])
+        header_marks = ("%d x %d = %d" % (len(p["longs"]), p["longMarks"], long_tot)) if uniform else ("%d marks" % long_tot)
+        lines.append("SECTION C — LONG QUESTIONS (%s)" % header_marks)
+        for idx, q in enumerate(p["longs"]):
+            item_marks = long_items[idx].get("marks", p["longMarks"]) if isinstance(long_items[idx], dict) else p["longMarks"]
+            suffix = "" if uniform else (" [%d marks]" % int(item_marks))
+            lines.append("%d. %s%s" % (n, q, suffix))
             n += 1
         lines.append("")
     lines.append("Prepared with ITONIX Test Studio | by Itonix Solutions | edu.itonixsolutions.com | Practice assessment")
@@ -66,21 +91,21 @@ def paper_text(p):
 
 
 def key_text(p):
-    """Answer key ka text (sirf MCQs ki key; short/long teacher
-    evaluation se check hote hain — bilkul HTML version ki tarah)."""
+    """Answer key ka text (sirf MCQs ki key; short/long teacher evaluation se)."""
     lines = []
     lines.append("ANSWER KEY — " + p["title"] + " (" + p["clsLabel"] +
                  " — " + p["subject"] + ")")
     lines.append("")
     if p["mcqs"]:
         for i, q in enumerate(p["mcqs"]):
-            lines.append("%d. %s  ->  %s" % (i + 1, q["text"],
-                                             q["answer"]))
+            letter = ""
+            if q["answer"] in q["options"]:
+                letter = "(%s) " % "ABCD"[q["options"].index(q["answer"])]
+            lines.append("%d. %s  ->  %s%s" % (i + 1, q["text"], letter, q["answer"]))
     else:
         lines.append("No MCQs in this paper.")
     lines.append("")
-    lines.append("Short and long questions: teacher evaluation "
-                 "required.")
+    lines.append("Short and long questions: teacher evaluation required.")
     return "\n".join(lines)
 
 

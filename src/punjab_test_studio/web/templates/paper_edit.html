@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Edit Draft — {{ paper.title }} — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">DRAFT EDITOR · REVISION {{ doc.revision }}</span>
+    <h1>{{ paper.clsLabel }} · {{ paper.subject }}</h1>
+    <p>Edit wording, adjust marks, update MCQ options &amp; correct answer, reorder, or replace individual questions — <strong>0 credits used</strong>. Replacements left on this draft: <strong>{{ doc.replacements_remaining }}</strong>.</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="{{ url_for('web.paper', token=doc.public_id) }}">Preview paper</a>
+    <form method="post" action="{{ url_for('web.paper_finalize', public_id=doc.public_id) }}" data-confirm="Finalize and lock this paper snapshot?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+      <button type="submit" class="primary">✓ Finalize paper</button>
+    </form>
+  </div>
+</div>
+
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" action="{{ url_for('web.paper_edit_submit', public_id=doc.public_id) }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+
+  <section class="card">
+    <h2>Paper Header &amp; Instructions</h2>
+    <div class="grid">
+      <label>School / Institute heading
+        <input type="text" name="school" value="{{ paper.school }}" maxlength="160" required>
+      </label>
+      <label>Paper title
+        <input type="text" name="title" value="{{ paper.title }}" maxlength="160" required>
+      </label>
+      <label>Time allowed (minutes)
+        <input type="number" name="time" value="{{ paper.time }}" min="1" max="600" required>
+      </label>
+      <label>Passing marks (%)
+        <input type="number" name="passing" value="{{ paper.passing }}" min="1" max="100" required>
+      </label>
+    </div>
+    <label>Instructions
+      <textarea name="instructions" rows="2" maxlength="1000">{{ paper.instructions }}</textarea>
+    </label>
+  </section>
+
+  {% if paper.mcqs %}
+  <section class="card stack">
+    <h2>Section A · MCQs ({{ paper.mcqTotalMarks }} marks)</h2>
+    {% for q in paper.mcqs %}
+    {% set idx = loop.index0 %}
+    <fieldset class="stack">
+      <legend>MCQ #{{ loop.index }} {% if q.modified %}<span class="badge warn">Modified by teacher</span>{% endif %}</legend>
+      <label>Question wording
+        <textarea name="mcq_{{ idx }}_text" rows="2" required>{{ q.text }}</textarea>
+      </label>
+      <div class="grid">
+        {% for opt in q.options %}
+        <label>Option ({{ 'ABCD'[loop.index0] }})
+          <input type="text" name="mcq_{{ idx }}_opt_{{ loop.index0 }}" value="{{ opt }}" required maxlength="1000">
+        </label>
+        {% endfor %}
+      </div>
+      <div class="grid">
+        <label>Correct option (synced with answer key)
+          <select name="mcq_{{ idx }}_ans_idx">
+            {% for opt in q.options %}
+              <option value="{{ loop.index0 }}" {% if opt == q.answer %}selected{% endif %}>Option ({{ 'ABCD'[loop.index0] }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Marks
+          <input type="number" name="mcq_{{ idx }}_marks" value="{{ q.marks }}" min="1" max="100" required>
+        </label>
+      </div>
+    </fieldset>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if paper.short_items %}
+  <section class="card stack">
+    <h2>Section B · Short Questions ({{ paper.shortTotalMarks }} marks)</h2>
+    {% for q in paper.short_items %}
+    {% set idx = loop.index0 %}
+    <fieldset class="stack">
+      <legend>Short #{{ loop.index }} {% if q.modified %}<span class="badge warn">Modified by teacher</span>{% endif %}</legend>
+      <div class="grid">
+        <label class="span-wide">Question wording
+          <textarea name="short_{{ idx }}_text" rows="2" required>{{ q.text }}</textarea>
+        </label>
+        <label>Marks
+          <input type="number" name="short_{{ idx }}_marks" value="{{ q.marks }}" min="1" max="100" required>
+        </label>
+      </div>
+    </fieldset>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if paper.long_items %}
+  <section class="card stack">
+    <h2>Section C · Long Questions ({{ paper.longTotalMarks }} marks)</h2>
+    {% for q in paper.long_items %}
+    {% set idx = loop.index0 %}
+    <fieldset class="stack">
+      <legend>Long #{{ loop.index }} {% if q.modified %}<span class="badge warn">Modified by teacher</span>{% endif %}</legend>
+      <div class="grid">
+        <label class="span-wide">Question wording
+          <textarea name="long_{{ idx }}_text" rows="3" required>{{ q.text }}</textarea>
+        </label>
+        <label>Marks
+          <input type="number" name="long_{{ idx }}_marks" value="{{ q.marks }}" min="1" max="100" required>
+        </label>
+      </div>
+    </fieldset>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="generate-bar">
+    <div><strong>Save draft revision {{ doc.revision + 1 }}</strong><small>Edited questions are marked as teacher-modified; marks and answer keys recalculate automatically.</small></div>
+    <button type="submit" class="primary">Save draft changes</button>
+  </div>
+</form>
+
+<section class="card stack">
+  <h2>Quick Reorder &amp; Individual Question Replacement</h2>
+  <p class="muted">Save any text edits above before reordering or replacing a question (0 credits used; {{ doc.replacements_remaining }} replacements remaining on this draft).</p>
+  {% for label, kind, items in [('MCQs', 'mcq', paper.mcqs), ('Short Questions', 'short', paper.short_items), ('Long Questions', 'long', paper.long_items)] %}
+    {% if items %}
+    <h3>{{ label }}</h3>
+    <ol class="q-list">
+      {% for item in items %}
+      {% set idx = loop.index0 %}
+      <li>
+        <span>{{ item.text[:110] }}{% if item.text|length > 110 %}…{% endif %}</span>
+        <form method="post" action="{{ url_for('web.paper_reorder_question', public_id=doc.public_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+          <input type="hidden" name="kind" value="{{ kind }}">
+          <input type="hidden" name="index" value="{{ idx }}">
+          <input type="hidden" name="direction" value="up">
+          <button type="submit" class="small" {% if loop.first %}disabled{% endif %}>↑</button>
+        </form>
+        <form method="post" action="{{ url_for('web.paper_reorder_question', public_id=doc.public_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+          <input type="hidden" name="kind" value="{{ kind }}">
+          <input type="hidden" name="index" value="{{ idx }}">
+          <input type="hidden" name="direction" value="down">
+          <button type="submit" class="small" {% if loop.last %}disabled{% endif %}>↓</button>
+        </form>
+        <form method="post" action="{{ url_for('web.paper_replace_question', public_id=doc.public_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+          <input type="hidden" name="kind" value="{{ kind }}">
+          <input type="hidden" name="index" value="{{ idx }}">
+          <button type="submit" class="small">↻ Replace</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Revision History</h2></div>
+  <table class="saved">
+    <thead><tr><th>Rev</th><th>Summary</th><th>Editor</th><th>Time (PKT)</th></tr></thead>
+    <tbody>
+      {% for rev in revisions %}
+      <tr>
+        <td><strong>v{{ rev.revision_no }}</strong></td>
+        <td>{{ rev.change_summary }}</td>
+        <td>{{ rev.editor_email or '—' }}</td>
+        <td class="nowrap">{{ rev.created_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

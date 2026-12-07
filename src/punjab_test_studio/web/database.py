@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 
 
 class Database:
@@ -328,6 +328,51 @@ def _migrate_v3(connection):
     connection.execute('INSERT INTO schema_version(version) VALUES (3) ON CONFLICT (version) DO NOTHING')
 
 
+def _migrate_v4(connection):
+    """Phase 4 additive schema: persistent paper snapshots, drafts, finalized versions, revisions."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+
+    statements = [
+        f'''CREATE TABLE IF NOT EXISTS paper_documents (
+            id {identity},
+            public_id TEXT NOT NULL UNIQUE,
+            owner_user_id {id_ref} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} REFERENCES institutes(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'draft',
+            current_revision INTEGER NOT NULL DEFAULT 1,
+            replace_count INTEGER NOT NULL DEFAULT 0,
+            title TEXT NOT NULL,
+            level TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            board TEXT NOT NULL,
+            medium TEXT NOT NULL,
+            total_marks INTEGER NOT NULL,
+            legacy_paper_id {id_ref} UNIQUE,
+            created_at {ts_type} NOT NULL,
+            updated_at {ts_type} NOT NULL,
+            finalized_at {ts_type}
+        )''',
+        'CREATE INDEX IF NOT EXISTS paper_docs_owner ON paper_documents(owner_user_id, institute_id, updated_at)',
+        'CREATE INDEX IF NOT EXISTS paper_docs_inst ON paper_documents(institute_id, updated_at)',
+        f'''CREATE TABLE IF NOT EXISTS paper_revisions (
+            id {identity},
+            paper_document_id {id_ref} NOT NULL REFERENCES paper_documents(id) ON DELETE CASCADE,
+            revision_no INTEGER NOT NULL,
+            snapshot_json TEXT NOT NULL,
+            edited_by_user_id {id_ref} REFERENCES users(id),
+            change_summary TEXT NOT NULL DEFAULT '',
+            created_at {ts_type} NOT NULL,
+            UNIQUE(paper_document_id, revision_no)
+        )''',
+        'CREATE INDEX IF NOT EXISTS paper_rev_doc ON paper_revisions(paper_document_id, revision_no)',
+        'INSERT INTO schema_version(version) VALUES (4) ON CONFLICT (version) DO NOTHING',
+    ]
+    for statement in statements:
+        connection.execute(statement)
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -337,3 +382,5 @@ def migrate(connection):
         _migrate_v2(connection)
         connection.lock('itonix-schema-v3')
         _migrate_v3(connection)
+        connection.lock('itonix-schema-v4')
+        _migrate_v4(connection)

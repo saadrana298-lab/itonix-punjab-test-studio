@@ -242,3 +242,29 @@ def test_postgres_concurrent_duplicate_payment_approval(pg_app):
         results = list(pool.map(approve_once, range(6)))
     assert results.count(True) == 1
     assert results.count(False) == 5
+
+
+def test_postgres_optimistic_concurrency_on_paper_edit(pg_app):
+    from punjab_test_studio.core import generate_paper
+    from punjab_test_studio.web.papers import RevisionConflictError, create_paper_document, update_draft_document
+    client = FlaskClient(pg_app)
+    register(client, 'pg-editor@example.test')
+    with pg_app.app_context():
+        u = db().execute("SELECT * FROM users WHERE email='pg-editor@example.test'").fetchone()
+        doc = create_paper_document(generate_paper('9', 'Physics', mcq_count=2, short_count=1, long_count=1),
+                                    owner_user_id=u['id'])
+
+    def edit_rev1(i):
+        with pg_app.app_context():
+            u = db().execute("SELECT * FROM users WHERE email='pg-editor@example.test'").fetchone()
+            try:
+                update_draft_document(doc['public_id'], user=u, expected_revision=1,
+                                      updates={'title': f'Concurrent Edit {i}'})
+                return True
+            except RevisionConflictError:
+                return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(edit_rev1, range(6)))
+    assert results.count(True) == 1
+    assert results.count(False) == 5

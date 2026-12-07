@@ -23,12 +23,26 @@ from .billing import (
     reserve_generation_credit,
 )
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .papers import (
+    FinalizedPaperError,
+    ReplacementRateLimitError,
+    RevisionConflictError,
+    create_paper_document,
+    delete_paper_document,
+    finalize_paper_document,
+    get_paper_document,
+    list_document_revisions,
+    list_workspace_documents,
+    reorder_draft_question,
+    replace_draft_question,
+    update_draft_document,
+)
 
 web_bp = Blueprint("web", __name__)
 _PAPERS = {}
 _CACHE_LOCK = threading.Lock()
-_MAX_PAPERS = 200          # cache size; papers can always be rebuilt
-_SEED_LOCK = threading.Lock()   # generation uses the global ``random``
+_MAX_PAPERS = 200
+_SEED_LOCK = threading.Lock()
 
 
 def _saved_path():
@@ -58,7 +72,14 @@ def _cache(token, paper):
             _PAPERS.pop(next(iter(_PAPERS)))
 
 
-def _get(token):
+def _resolve_paper(token):
+    """Load an immutable persisted paper_document first, or fall back to legacy signed token."""
+    try:
+        doc = get_paper_document(token, user=g.user)
+        return doc["paper"], doc
+    except KeyError:
+        pass
+
     try:
         data = _serializer().loads(token, max_age=7 * 24 * 3600)
         if "saved" in data:
@@ -74,14 +95,19 @@ def _get(token):
             else:
                 if get_active_membership(g.user["id"], row["institute_id"]) is None:
                     abort(404)
-            return json.loads(row["body"])
+            return json.loads(row["body"]), None
         paper = _PAPERS.get(token)
         if paper is not None:
-            return paper
+            return paper, None
         paper = _build(data["p"], data["s"])
     except (BadSignature, KeyError, TypeError, ValueError):
         abort(404)
     _cache(token, paper)
+    return paper, None
+
+
+def _get(token):
+    paper, _doc = _resolve_paper(token)
     return paper
 
 
@@ -166,6 +192,13 @@ def generate():
             passing=_int(form, "passing", 40))
         seed = random.SystemRandom().randrange(1, 2 ** 31)
         paper = _build(params, seed)
+        doc = create_paper_document(
+            paper,
+            owner_user_id=g.user["id"],
+            institute_id=inst_id,
+            status="draft",
+            change_summary="Initial generation",
+        )
     except ValueError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         abort(400, str(exc))
@@ -173,19 +206,155 @@ def generate():
         release_generation_credit(req_id, error_message=str(exc))
         raise
 
-    token = _serializer().dumps({"p": params, "s": seed})
-    _cache(token, paper)
-    commit_generation_credit(req_id, result_token=token)
-    return redirect(url_for("web.paper", token=token))
+    commit_generation_credit(req_id, result_token=doc["public_id"])
+    return redirect(url_for("web.paper", token=doc["public_id"]))
 
 
 @web_bp.get("/paper/<token>")
 def paper(token):
-    item = _get(token)
+    item, doc = _resolve_paper(token)
     return render_template(
-        "paper.html", paper=item, token=token,
+        "paper.html", paper=item, token=token, doc=doc,
         text=paper_text(item), key=key_text(item),
-        show_key=request.args.get("key") == "1")
+        show_key=request.args.get("key") == "1",
+        notice=request.args.get("notice"),
+        error=request.args.get("error"))
+
+
+@web_bp.get("/paper/<public_id>/edit")
+def paper_edit_page(public_id):
+    try:
+        doc = get_paper_document(public_id, user=g.user, require_edit=True)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    if doc["status"] != "draft":
+        return redirect(url_for("web.paper", token=public_id,
+                                error="Finalized papers are locked and cannot be edited."))
+    revisions = list_document_revisions(public_id, user=g.user)
+    return render_template(
+        "paper_edit.html",
+        doc=doc,
+        paper=doc["paper"],
+        revisions=revisions,
+        notice=request.args.get("notice"),
+        error=request.args.get("error"),
+    )
+
+
+@web_bp.post("/paper/<public_id>/edit")
+def paper_edit_submit(public_id):
+    try:
+        doc = get_paper_document(public_id, user=g.user, require_edit=True)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+
+    form = request.form
+    try:
+        expected_rev = int(form.get("expected_revision") or "0")
+    except ValueError:
+        abort(400, "Invalid revision number.")
+
+    snap = doc["paper"]
+    mcqs_payload = []
+    for i in range(len(snap["mcqs"])):
+        opts = [form.get(f"mcq_{i}_opt_{j}", "") for j in range(4)]
+        ans_idx_raw = form.get(f"mcq_{i}_ans_idx", "")
+        if ans_idx_raw.isdigit() and 0 <= int(ans_idx_raw) < 4:
+            ans = opts[int(ans_idx_raw)].strip()
+        else:
+            ans = form.get(f"mcq_{i}_answer", "")
+        mcqs_payload.append({
+            "text": form.get(f"mcq_{i}_text", ""),
+            "options": opts,
+            "answer": ans,
+            "marks": form.get(f"mcq_{i}_marks", snap["mcqs"][i]["marks"]),
+        })
+
+    shorts_payload = [
+        {"text": form.get(f"short_{i}_text", ""), "marks": form.get(f"short_{i}_marks", snap["short_items"][i]["marks"])}
+        for i in range(len(snap["short_items"]))
+    ]
+    longs_payload = [
+        {"text": form.get(f"long_{i}_text", ""), "marks": form.get(f"long_{i}_marks", snap["long_items"][i]["marks"])}
+        for i in range(len(snap["long_items"]))
+    ]
+
+    updates = {
+        "title": form.get("title", snap["title"]),
+        "school": form.get("school", snap["school"]),
+        "time": form.get("time", snap["time"]),
+        "passing": form.get("passing", snap["passing"]),
+        "instructions": form.get("instructions", snap.get("instructions", "")),
+        "mcqs": mcqs_payload,
+        "shorts": shorts_payload,
+        "longs": longs_payload,
+    }
+    try:
+        update_draft_document(
+            public_id, user=g.user, expected_revision=expected_rev,
+            updates=updates, change_summary="Saved teacher edits",
+        )
+    except RevisionConflictError as exc:
+        return redirect(url_for("web.paper_edit_page", public_id=public_id, error=str(exc)))
+    except (FinalizedPaperError, ValueError) as exc:
+        return redirect(url_for("web.paper_edit_page", public_id=public_id, error=str(exc)))
+    return redirect(url_for("web.paper_edit_page", public_id=public_id, notice="Draft changes saved (0 credits used)."))
+
+
+@web_bp.post("/paper/<public_id>/replace")
+def paper_replace_question(public_id):
+    form = request.form
+    try:
+        expected_rev = int(form.get("expected_revision") or "0")
+        index = int(form.get("index") or "-1")
+        replace_draft_question(
+            public_id, user=g.user, expected_revision=expected_rev,
+            kind=form.get("kind", ""), index=index,
+        )
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    except (RevisionConflictError, ReplacementRateLimitError, FinalizedPaperError, ValueError) as exc:
+        return redirect(url_for("web.paper_edit_page", public_id=public_id, error=str(exc)))
+    return redirect(url_for("web.paper_edit_page", public_id=public_id, notice="Question replaced (0 credits used)."))
+
+
+@web_bp.post("/paper/<public_id>/reorder")
+def paper_reorder_question(public_id):
+    form = request.form
+    try:
+        expected_rev = int(form.get("expected_revision") or "0")
+        index = int(form.get("index") or "-1")
+        reorder_draft_question(
+            public_id, user=g.user, expected_revision=expected_rev,
+            kind=form.get("kind", ""), index=index, direction=form.get("direction", ""),
+        )
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    except (RevisionConflictError, FinalizedPaperError, ValueError) as exc:
+        return redirect(url_for("web.paper_edit_page", public_id=public_id, error=str(exc)))
+    return redirect(url_for("web.paper_edit_page", public_id=public_id, notice="Question order updated."))
+
+
+@web_bp.post("/paper/<public_id>/finalize")
+def paper_finalize(public_id):
+    try:
+        expected_rev = int(request.form.get("expected_revision") or "0")
+        finalize_paper_document(public_id, user=g.user, expected_revision=expected_rev)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    except (RevisionConflictError, FinalizedPaperError, ValueError) as exc:
+        return redirect(url_for("web.paper", token=public_id, error=str(exc)))
+    return redirect(url_for("web.paper", token=public_id, notice="Paper finalized and locked."))
 
 
 def _download(text, filename):
@@ -216,8 +385,20 @@ def paper_save(token):
 @web_bp.get("/saved")
 def saved():
     items = read_saved(_saved_path())
-    return render_template("saved.html", saved=items,
+    docs = list_workspace_documents(g.user, institute_id=_active_inst_id())
+    return render_template("saved.html", saved=items, documents=docs,
                            level_label=level_label)
+
+
+@web_bp.post("/documents/<public_id>/delete")
+def document_delete(public_id):
+    try:
+        delete_paper_document(public_id, user=g.user)
+    except KeyError:
+        abort(404)
+    except PermissionError as exc:
+        abort(403, str(exc))
+    return redirect(url_for("web.saved"))
 
 
 @web_bp.post("/saved/<int:index>/delete")

@@ -20,6 +20,19 @@ from .billing import (
 )
 from .database import CURRENT_SCHEMA_VERSION
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .papers import (
+    FinalizedPaperError,
+    ReplacementRateLimitError,
+    RevisionConflictError,
+    create_paper_document,
+    delete_paper_document,
+    finalize_paper_document,
+    get_paper_document,
+    list_document_revisions,
+    list_workspace_documents,
+    replace_draft_question,
+    update_draft_document,
+)
 
 api_bp = Blueprint("api", __name__)
 
@@ -206,6 +219,13 @@ def create_paper():
             if body.get(num_field) is not None:
                 kwargs[num_field] = _int_field(body, num_field, 0)
         paper = generate_paper(**kwargs)
+        doc = create_paper_document(
+            paper,
+            owner_user_id=g.user["id"],
+            institute_id=inst_id,
+            status="draft",
+            change_summary="Initial API generation",
+        )
     except ValueError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         return _error(str(exc))
@@ -213,14 +233,156 @@ def create_paper():
         release_generation_credit(req_id, error_message=str(exc))
         raise
 
+    snap = doc["paper"]
     response_payload = {
-        "paper": paper,
-        "paper_text": paper_text(paper),
-        "answer_key": key_text(paper),
+        "document_id": doc["id"],
+        "public_id": doc["public_id"],
+        "status": doc["status"],
+        "revision": doc["revision"],
+        "paper": snap,
+        "paper_text": paper_text(snap),
+        "answer_key": key_text(snap),
     }
-    commit_generation_credit(req_id, result_json=json.dumps(response_payload))
+    commit_generation_credit(req_id, result_token=doc["public_id"], result_json=json.dumps(response_payload))
     return jsonify(response_payload)
 
+
+# ----------------------------------------- Persistent Documents & Editing API
+
+@api_bp.get("/documents")
+def documents_list():
+    inst_param = request.args.get("institute_id")
+    inst_id = resolve_requested_institute_id(inst_param) if inst_param not in (None, "") else (
+        ((getattr(g, "workspace", None) or {}).get("institute") or {}).get("institute_id")
+    )
+    try:
+        docs = list_workspace_documents(g.user, institute_id=inst_id)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    return jsonify({"documents": docs})
+
+
+@api_bp.get("/documents/<public_id>")
+def document_get(public_id):
+    try:
+        doc = get_paper_document(public_id, user=g.user)
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    snap = doc["paper"]
+    return jsonify({
+        "document": {k: v for k, v in doc.items() if k != "paper"},
+        "paper": snap,
+        "paper_text": paper_text(snap),
+        "answer_key": key_text(snap),
+    })
+
+
+@api_bp.patch("/documents/<public_id>")
+def document_patch(public_id):
+    body = request.get_json(silent=True) or {}
+    expected_rev = body.get("expected_revision")
+    if isinstance(expected_rev, bool) or not isinstance(expected_rev, int):
+        return _error("expected_revision integer is required for optimistic concurrency.", 400)
+    try:
+        doc = update_draft_document(
+            public_id,
+            user=g.user,
+            expected_revision=expected_rev,
+            updates=body.get("updates") if isinstance(body.get("updates"), dict) else body,
+            change_summary=str(body.get("change_summary") or "API draft edit"),
+        )
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except RevisionConflictError as exc:
+        return _error(str(exc), 409)
+    except (FinalizedPaperError, ValueError) as exc:
+        return _error(str(exc), 400)
+    snap = doc["paper"]
+    return jsonify({
+        "document": {k: v for k, v in doc.items() if k != "paper"},
+        "paper": snap,
+        "paper_text": paper_text(snap),
+        "answer_key": key_text(snap),
+    })
+
+
+@api_bp.post("/documents/<public_id>/replace")
+def document_replace_question(public_id):
+    body = request.get_json(silent=True) or {}
+    expected_rev = body.get("expected_revision")
+    index = body.get("index")
+    if isinstance(expected_rev, bool) or not isinstance(expected_rev, int):
+        return _error("expected_revision integer is required.", 400)
+    if isinstance(index, bool) or not isinstance(index, int):
+        return _error("index integer is required.", 400)
+    try:
+        doc = replace_draft_question(
+            public_id,
+            user=g.user,
+            expected_revision=expected_rev,
+            kind=str(body.get("kind") or ""),
+            index=index,
+        )
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except RevisionConflictError as exc:
+        return _error(str(exc), 409)
+    except ReplacementRateLimitError as exc:
+        return _error(str(exc), 429)
+    except (FinalizedPaperError, ValueError) as exc:
+        return _error(str(exc), 400)
+    snap = doc["paper"]
+    return jsonify({
+        "document": {k: v for k, v in doc.items() if k != "paper"},
+        "paper": snap,
+        "answer_key": key_text(snap),
+    })
+
+
+@api_bp.post("/documents/<public_id>/finalize")
+def document_finalize(public_id):
+    body = request.get_json(silent=True) or {}
+    expected_rev = body.get("expected_revision")
+    if isinstance(expected_rev, bool) or not isinstance(expected_rev, int):
+        return _error("expected_revision integer is required.", 400)
+    try:
+        doc = finalize_paper_document(public_id, user=g.user, expected_revision=expected_rev)
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except RevisionConflictError as exc:
+        return _error(str(exc), 409)
+    except (FinalizedPaperError, ValueError) as exc:
+        return _error(str(exc), 400)
+    return jsonify({"document": {k: v for k, v in doc.items() if k != "paper"}})
+
+
+@api_bp.get("/documents/<public_id>/revisions")
+def document_revisions(public_id):
+    try:
+        revs = list_document_revisions(public_id, user=g.user)
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    return jsonify({"revisions": revs})
+
+
+@api_bp.delete("/documents/<public_id>")
+def document_delete(public_id):
+    try:
+        removed = delete_paper_document(public_id, user=g.user)
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    return jsonify({"removed": removed})
+
+
+# ------------------------------------------------------- Legacy Saved Library
 
 @api_bp.get("/saved")
 def saved_list():
