@@ -42,8 +42,9 @@
     </label>
     <label>Medium
       <select name="medium" id="medium">
-        <option>English Medium</option>
-
+        <option value="English Medium">English Medium</option>
+        <option value="Urdu Medium">Urdu Medium (Nastaliq RTL layout — does not translate English questions)</option>
+        <option value="Bilingual">Bilingual (Urdu + English)</option>
       </select>
     </label>
   </div>
@@ -149,6 +150,10 @@
     <label class="check">
       <input type="checkbox" name="use_alternate_questions" value="1">
       Use alternate questions across versions (when enough reviewed material exists)
+    </label>
+    <label class="check">
+      <input type="checkbox" name="show_marking_table" value="1" id="show_marking_table">
+      Show marking table in paper header
     </label>
   </div>
 

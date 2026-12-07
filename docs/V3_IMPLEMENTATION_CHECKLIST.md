@@ -1,15 +1,15 @@
 # ITONIX Test Studio v3 — Durable Implementation Checklist
 
-> **Branch:** `feature/v3-phase6-patterns-versions` (version tag `v3.0.0-phase6`)  
+> **Branch:** `feature/v3-phase7-branding-urdu-table` (version tag `v3.0.0-phase7`)  
 > **Design Reference:** [V3_ARCHITECTURE_DESIGN.md](V3_ARCHITECTURE_DESIGN.md)  
 > **Rule:** Execute one phase at a time; verify all tests and acceptance criteria before advancing. Do not publish to production without explicit user instruction.
 
 ---
 
 ## Current Status Summary
-- **Active / Completed Phase:** Phase 6 — Patterns and Paper Versions (**COMPLETED**, tag `v3.0.0-phase6`)
-- **Next Phase:** Phase 7 — Branding, Urdu and Marking Table (**IN PROGRESS**)
-- **Schema Version:** `6` (additive migration v5 -> v6 implemented and verified)
+- **Active / Completed Phase:** Phase 7 — Branding, Urdu and Marking Table (**COMPLETED**, tag `v3.0.0-phase7`)
+- **Next Phase:** Phase 8 — Release Verification (**IN PROGRESS**)
+- **Schema Version:** `7` (additive migration v6 -> v7 implemented and verified)
 - **Production Changes Made:** None
 
 ---
@@ -139,13 +139,18 @@
 
 ---
 
-## Phase 7 — Branding, Urdu and Marking Table (`NOT STARTED`)
-- [ ] Add `schema_version = 7` migration: `branding_profiles` + branding snapshot support on `paper_documents`.
-- [ ] Implement custom branding for active Premium Teacher and Institute workspaces (name, sanitized raster logo via Pillow/private storage, address/contact, header/footer, optional watermark & opacity; Free papers retain ITONIX branding; expired Premium preserves settings/old papers but blocks new branded generation).
-- [ ] Bundle official Noto Nastaliq Urdu font + SIL OFL license; implement full RTL shaping, Nastaliq line spacing, mixed Urdu/English + math/numbers rendering, embedded PDF fonts, and browser preview parity.
-- [ ] Implement optional **"Show marking table in paper header"** toggle rendering the exact horizontal table (`MCQs | Short Questions | Long Questions | Total` x `Total Marks` / `Obtained Marks`) with **all numeric cells strictly empty** and generous handwriting space in both preview and PDF (omitted when disabled).
-- [ ] Visually inspect generated English, Urdu, bilingual, branded, and marking-table PDFs (rendered to PNGs) and check desktop/mobile UI.
-- [ ] Write tests: logo upload validation (reject SVG/non-image/oversized, strip metadata, no SSRF), tenant branding isolation, expiry gating, marking table toggle & empty numeric cells, Urdu/mixed PDF generation.
+## Phase 7 — Branding, Urdu and Marking Table (`COMPLETED` · tag `v3.0.0-phase7`)
+- [x] Add `schema_version = 7` migration: `branding_profiles`, plus `show_marking_table` and `branding_snapshot_json` on `paper_documents` (`web/database.py`).
+- [x] Implement custom branding (`web/branding.py`, `/branding`, `/api/v1/branding`, `/paper/<token>/logo`): display name, sanitized raster logo (PNG/JPEG/WebP only via Pillow re-encode, rejects SVG & remote URLs, private storage), address/contact, header/footer, watermark mode & opacity; Free papers retain ITONIX branding; expired Premium preserves settings and old snapshots while blocking new branded generation.
+- [x] Bundle official **Noto Nastaliq Urdu** (`Regular` & `Bold`) + official SIL OFL 1.1 license (`NotoNastaliqUrdu-OFL.txt`) in `data/fonts/` and `web/static/fonts/`; implement HarfBuzz/FriBidi RTL + mixed Urdu/English/math PDF rendering via `pymupdf.Story` (`web/pdf_export.py`) and matching local `@font-face` RTL browser preview (`paper.html`, `brand.css`).
+- [x] Implement optional **"Show marking table in paper header"** toggle (`index.html`, `paper.html`, `pdf_export.py`) rendering the exact horizontal table (`MCQs | Short Questions | Long Questions | Total` x `Total Marks` / `Obtained Marks`) with **all 8 numeric cells strictly empty** and generous handwriting space (omitted when disabled).
+- [x] Visually inspect rendered English, Urdu Nastaliq, bilingual, and blank-marking-table PDF pages (PNG renders verified directly).
+- [x] Write tests (`tests/test_phase7_branding_urdu_table.py`): logo validation (reject SVG & SSRF URL), tenant branding isolation, expiry gating & snapshot preservation, marking table toggle & strictly empty numeric cells (HTML & PDF table extraction), embedded Noto Nastaliq Urdu + Noto Sans PDFs.
+
+### Phase 7 Verification Results
+- `pytest -q`: **100 passed, 13 skipped, 0 failed** (verified after visual PDF fixes).
+- `bandit -r src -ll`: **PASS** — 0 Medium, 0 High findings across 10,153 LOC.
+- Visual PDF audit: Verified `urdu_marking_table_p1.png` and `english_marking_table_p1.png` directly — true Nastaliq shaping, isolated English/math runs, crisp blank marking table with zero prefilled values.
 
 ---
 

@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 6
+CURRENT_SCHEMA_VERSION = 7
 
 
 class Database:
@@ -510,6 +510,39 @@ def _migrate_v6(connection):
     connection.execute('INSERT INTO schema_version(version) VALUES (6) ON CONFLICT (version) DO NOTHING')
 
 
+def _migrate_v7(connection):
+    """Phase 7 additive schema: custom branding profiles and paper branding/marking-table snapshots."""
+    identity = 'BIGSERIAL PRIMARY KEY' if connection.postgres else 'INTEGER PRIMARY KEY'
+    ts_type = 'TIMESTAMPTZ' if connection.postgres else 'TEXT'
+    id_ref = 'BIGINT' if connection.postgres else 'INTEGER'
+
+    connection.execute(
+        f'''CREATE TABLE IF NOT EXISTS branding_profiles (
+            id {identity},
+            scope_type TEXT NOT NULL,
+            user_id {id_ref} UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+            institute_id {id_ref} UNIQUE REFERENCES institutes(id) ON DELETE CASCADE,
+            display_name TEXT NOT NULL DEFAULT '',
+            address TEXT NOT NULL DEFAULT '',
+            contact_details TEXT NOT NULL DEFAULT '',
+            header_note TEXT NOT NULL DEFAULT '',
+            footer_text TEXT NOT NULL DEFAULT '',
+            logo_storage_key TEXT NOT NULL DEFAULT '',
+            logo_width INTEGER NOT NULL DEFAULT 0,
+            logo_height INTEGER NOT NULL DEFAULT 0,
+            watermark_enabled INTEGER NOT NULL DEFAULT 1,
+            watermark_mode TEXT NOT NULL DEFAULT 'logo',
+            watermark_text TEXT NOT NULL DEFAULT '',
+            watermark_opacity REAL NOT NULL DEFAULT 0.06,
+            updated_at {ts_type} NOT NULL,
+            updated_by_user_id {id_ref} REFERENCES users(id)
+        )'''
+    )
+    _add_column_if_missing(connection, 'paper_documents', 'show_marking_table', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0')
+    _add_column_if_missing(connection, 'paper_documents', 'branding_snapshot_json', "TEXT NOT NULL DEFAULT '{}'", "TEXT NOT NULL DEFAULT '{}'")
+    connection.execute('INSERT INTO schema_version(version) VALUES (7) ON CONFLICT (version) DO NOTHING')
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -525,3 +558,5 @@ def migrate(connection):
         _migrate_v5(connection)
         connection.lock('itonix-schema-v6')
         _migrate_v6(connection)
+        connection.lock('itonix-schema-v7')
+        _migrate_v7(connection)

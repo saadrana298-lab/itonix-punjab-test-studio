@@ -19,6 +19,7 @@ from .billing import (
     reserve_generation_credit,
 )
 from .database import CURRENT_SCHEMA_VERSION
+from .branding import get_branding_profile, resolve_paper_branding_snapshot, save_branding_profile
 from .drive_sync import list_library_books
 from .institutes import get_active_membership, resolve_requested_institute_id
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
@@ -298,6 +299,8 @@ def create_paper():
             passing=passing,
             institute_id=inst_id,
             pattern_id=pattern_id,
+            show_marking_table=bool(body.get("show_marking_table", False)),
+            branding=resolve_paper_branding_snapshot(g.user, institute_id=inst_id),
         )
     except KeyError:
         release_generation_credit(req_id, error_message="Pattern not found")
@@ -389,6 +392,42 @@ def api_paper_set_get(set_public_id):
     except KeyError:
         return _error("Paper set not found.", 404)
     return jsonify({"paper_set": data})
+
+
+@api_bp.get("/branding")
+def api_branding_get():
+    inst_param = request.args.get("institute_id")
+    inst_id = resolve_requested_institute_id(inst_param) if inst_param not in (None, "") else (
+        ((getattr(g, "workspace", None) or {}).get("institute") or {}).get("institute_id")
+    )
+    profile = get_branding_profile(
+        user_id=(None if inst_id else g.user["id"]),
+        institute_id=inst_id,
+    )
+    return jsonify({"branding": profile})
+
+
+@api_bp.post("/branding")
+def api_branding_save():
+    if request.is_json:
+        payload = request.get_json(silent=True) or {}
+        logo_bytes = None
+        inst_raw = payload.get("institute_id")
+    else:
+        payload = dict(request.form)
+        upload = request.files.get("logo")
+        logo_bytes = upload.read() if (upload and upload.filename) else None
+        inst_raw = request.form.get("institute_id")
+    inst_id = resolve_requested_institute_id(inst_raw) if inst_raw not in (None, "") else (
+        ((getattr(g, "workspace", None) or {}).get("institute") or {}).get("institute_id")
+    )
+    try:
+        saved = save_branding_profile(user=g.user, payload=payload, logo_bytes=logo_bytes, institute_id=inst_id)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except ValueError as exc:
+        return _error(str(exc), 400)
+    return jsonify({"branding": saved})
 
 
 # ----------------------------------------- Persistent Documents & Editing API

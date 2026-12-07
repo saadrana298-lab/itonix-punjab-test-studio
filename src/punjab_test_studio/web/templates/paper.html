@@ -61,12 +61,58 @@
 {% set short_total = paper.shortTotalMarks if paper.shortTotalMarks is defined else (paper.shorts|length * paper.shortMarks) %}
 {% set long_total = paper.longTotalMarks if paper.longTotalMarks is defined else (paper.longs|length * paper.longMarks) %}
 {% set rules = paper.section_rules if paper.section_rules is defined else {} %}
+{% set brand = paper.branding if paper.branding is defined and paper.branding else {} %}
+{% set custom_brand = brand.get('is_custom') if brand else false %}
 
-<article class="exam-paper">
-  <header class="exam-brand"><img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions"><div>ASSESSMENT SERIES{% if paper.version_label %} · <strong>VERSION {{ paper.version_label }}</strong>{% endif %}<br><strong>{{ paper.board }}</strong></div></header>
-  <div class="exam-title"><p>{{ paper.school|upper }}</p><h1>{{ paper.subject|upper }}{% if paper.version_label %} · VERSION {{ paper.version_label }}{% endif %}</h1><h2>{{ paper.title }} · {{ paper.clsLabel }}{% if paper.exam_year %} ({{ paper.exam_year }}){% endif %}</h2><span>Practice assessment · {{ paper.medium }}</span></div>
-  <div class="exam-meta"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div>
-  <div class="exam-student"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div>
+<article class="exam-paper {{ 'rtl-urdu' if is_rtl_paper else '' }}" {% if is_rtl_paper %}dir="rtl" lang="ur"{% endif %}>
+  <header class="exam-brand" dir="ltr">
+    {% if custom_brand and brand.get('logo_storage_key') %}
+      <img src="{{ url_for('web.paper_logo', token=token) }}" alt="{{ brand.get('display_name') or paper.school }}">
+    {% else %}
+      <img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions">
+    {% endif %}
+    <div>{{ brand.get('header_note') if custom_brand and brand.get('header_note') else 'ASSESSMENT SERIES' }}{% if paper.version_label %} · <strong>VERSION {{ paper.version_label }}</strong>{% endif %}<br><strong>{{ paper.board }}</strong></div>
+  </header>
+  <div class="exam-title">
+    <p>{{ (brand.get('display_name') if custom_brand and brand.get('display_name') else paper.school)|upper }}</p>
+    {% if custom_brand and (brand.get('address') or brand.get('contact_details')) %}
+      <div class="exam-contact">{{ brand.get('address') }}{% if brand.get('address') and brand.get('contact_details') %} · {% endif %}{{ brand.get('contact_details') }}</div>
+    {% endif %}
+    <h1>{{ paper.subject|upper }}{% if paper.version_label %} · VERSION {{ paper.version_label }}{% endif %}</h1>
+    <h2>{{ paper.title }} · {{ paper.clsLabel }}{% if paper.exam_year %} ({{ paper.exam_year }}){% endif %}</h2>
+    <span>Practice assessment · {{ paper.medium }}</span>
+  </div>
+  <div class="exam-meta" dir="ltr"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div>
+  {% if paper.show_marking_table %}
+  <table class="marking-table" dir="ltr" aria-label="Paper header marking table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>MCQs</th>
+        <th>Short Questions</th>
+        <th>Long Questions</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Total Marks</th>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <th scope="row">Obtained Marks</th>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="exam-student" dir="ltr"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div>
   <p class="exam-instructions"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
 
   {% if paper.mcqs %}
@@ -113,7 +159,15 @@
     </ol>
   </section>
   {% endif %}
-  <footer class="exam-footer"><strong>Prepared with ITONIX Test Studio</strong><span>By Itonix Solutions · Practice assessment</span></footer>
+  <footer class="exam-footer" dir="ltr">
+    {% if custom_brand %}
+      <strong>{{ brand.get('display_name') or paper.school }}</strong>
+      <span>{{ brand.get('footer_text') or 'Assessment Paper' }}</span>
+    {% else %}
+      <strong>Prepared with ITONIX Test Studio</strong>
+      <span>By Itonix Solutions · Practice assessment</span>
+    {% endif %}
+  </footer>
 </article>
 
 {% if show_key %}

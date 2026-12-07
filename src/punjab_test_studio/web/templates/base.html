@@ -24,6 +24,7 @@
           <a href="{{ url_for('web.index') }}" class="{{ 'active' if ep == 'web.index' }}">Paper builder</a>
           <a href="{{ url_for('web.patterns_page') }}" class="{{ 'active' if ep == 'web.patterns_page' }}">Patterns</a>
           <a href="{{ url_for('web.saved') }}" class="{{ 'active' if ep == 'web.saved' }}">{{ 'Institute library' if g.workspace.mode == 'institute' else 'My library' }}</a>
+          <a href="{{ url_for('web.branding_page') }}" class="{{ 'active' if ep == 'web.branding_page' }}">Branding</a>
           <a href="{{ url_for('billing.dashboard') }}" class="{{ 'active' if ep.startswith('billing.') }}">Plan &amp; billing</a>
           {% if g.memberships %}
             <form method="post" action="{{ url_for('auth.switch_workspace') }}" class="workspace-switch" data-autosubmit>

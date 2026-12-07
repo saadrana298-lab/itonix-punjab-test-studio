@@ -23,8 +23,15 @@ from .billing import (
     reserve_generation_credit,
 )
 from .institutes import get_active_membership, resolve_requested_institute_id
+from .branding import (
+    get_branding_profile,
+    read_logo_bytes,
+    resolve_paper_branding_snapshot,
+    save_branding_profile,
+)
 from .drive_sync import DriveSyncError, download_authorized_library_book
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
+from .pdf_export import is_rtl_or_urdu_paper
 from .questions_bank import ReviewedShortageError, generate_reviewed_paper
 from .versions import generate_paper_set, get_paper_set_versions
 from .papers import (
@@ -248,6 +255,8 @@ def generate():
             passing=passing,
             institute_id=inst_id,
             pattern_id=pattern_id,
+            show_marking_table=(form.get("show_marking_table") == "1"),
+            branding=resolve_paper_branding_snapshot(g.user, institute_id=inst_id),
         )
         doc = paper_set["documents"][0]
     except KeyError:
@@ -277,10 +286,80 @@ def paper(token):
     return render_template(
         "paper.html", paper=item, token=token, doc=doc,
         sibling_versions=sibling_versions,
+        is_rtl_paper=is_rtl_or_urdu_paper(item),
         text=paper_text(item), key=key_text(item),
         show_key=request.args.get("key") == "1",
         notice=request.args.get("notice"),
         error=request.args.get("error"))
+
+
+@web_bp.get("/paper/<token>/logo")
+def paper_logo(token):
+    from io import BytesIO
+    from flask import send_file
+    item = _get(token)
+    key = ((item.get("branding") or {}).get("logo_storage_key") or "").strip()
+    if not key:
+        abort(404)
+    try:
+        data = read_logo_bytes(key)
+    except KeyError:
+        abort(404)
+    return send_file(BytesIO(data), mimetype="image/png")
+
+
+@web_bp.get("/branding")
+def branding_page():
+    inst_id = _active_inst_id()
+    entitlement = get_entitlement_status(g.user, institute_id=inst_id)
+    profile = get_branding_profile(
+        user_id=(None if inst_id else g.user["id"]),
+        institute_id=inst_id,
+    )
+    return render_template(
+        "branding.html",
+        entitlement=entitlement,
+        profile=profile,
+        notice=request.args.get("notice"),
+        error=request.args.get("error"),
+    )
+
+
+@web_bp.post("/branding")
+def branding_save_page():
+    inst_id = _active_inst_id()
+    upload = request.files.get("logo")
+    logo_bytes = upload.read() if (upload and upload.filename) else None
+    try:
+        save_branding_profile(
+            user=g.user,
+            payload=dict(request.form),
+            logo_bytes=logo_bytes,
+            institute_id=inst_id,
+        )
+    except PermissionError as exc:
+        return redirect(url_for("web.branding_page", error=str(exc)))
+    except ValueError as exc:
+        return redirect(url_for("web.branding_page", error=str(exc)))
+    return redirect(url_for("web.branding_page", notice="Custom branding settings saved."))
+
+
+@web_bp.get("/branding/logo")
+def branding_current_logo():
+    from io import BytesIO
+    from flask import send_file
+    inst_id = _active_inst_id()
+    profile = get_branding_profile(
+        user_id=(None if inst_id else g.user["id"]),
+        institute_id=inst_id,
+    )
+    if not profile or not profile.get("logo_storage_key"):
+        abort(404)
+    try:
+        data = read_logo_bytes(profile["logo_storage_key"])
+    except KeyError:
+        abort(404)
+    return send_file(BytesIO(data), mimetype="image/png")
 
 
 @web_bp.get("/patterns")

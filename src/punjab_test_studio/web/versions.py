@@ -19,8 +19,16 @@ from .time_utils import format_display_time, utc_now
 VERSION_LABELS = ("A", "B", "C")
 
 
-def _apply_pattern_metadata(paper: dict, pattern_def: dict, *, version_label: str, exam_year: str = "") -> dict:
-    """Attach section attempt-any rules, required-attempt marks, and version label to a snapshot."""
+def _apply_pattern_metadata(
+    paper: dict,
+    pattern_def: dict,
+    *,
+    version_label: str,
+    exam_year: str = "",
+    show_marking_table: bool = False,
+    branding: dict | None = None,
+) -> dict:
+    """Attach section attempt-any rules, required-attempt marks, version label, branding, and marking-table toggle."""
     snap = normalize_snapshot(paper)
     sec_by_kind = {s["kind"]: s for s in pattern_def["sections"]}
 
@@ -60,6 +68,11 @@ def _apply_pattern_metadata(paper: dict, pattern_def: dict, *, version_label: st
     snap["section_rules"] = section_rules
     snap["marks"] = total_marks
     snap["version_label"] = version_label
+    snap["show_marking_table"] = bool(show_marking_table)
+    if branding is not None:
+        snap["branding"] = branding
+        if branding.get("is_custom") and branding.get("display_name"):
+            snap["school"] = branding["display_name"]
     if exam_year:
         snap["exam_year"] = exam_year
     return snap
@@ -275,6 +288,8 @@ def generate_paper_set(
     passing: int = 40,
     institute_id: int | None = None,
     pattern_id: int | None = None,
+    show_marking_table: bool = False,
+    branding: dict | None = None,
 ) -> dict:
     """Generate and persist 1..3 immutable paper versions (A/B/C) inside a paper_set."""
     if not isinstance(version_count, int) or not 1 <= version_count <= 3:
@@ -296,7 +311,7 @@ def generate_paper_set(
     long_m = sec_by_kind["long"]["marks_each"] if "long" in sec_by_kind else 5
 
     if generation_mode == "reviewed_only":
-        version_papers = _build_reviewed_with_allocations(
+        raw_versions = _build_reviewed_with_allocations(
             level=level, subject=subject, chapters=chosen_chapters,
             medium=medium, edition=edition, institute_id=institute_id,
             pattern_def=validated_pattern, version_count=version_count,
@@ -304,6 +319,14 @@ def generate_paper_set(
             school=school, title=title, board=board_val,
             time_allowed=time_allowed, passing=passing, exam_year=exam_year,
         )
+        version_papers = [
+            _apply_pattern_metadata(
+                vp, validated_pattern,
+                version_label=(VERSION_LABELS[i] if version_count > 1 else ""),
+                exam_year=exam_year, show_marking_table=show_marking_table, branding=branding,
+            )
+            for i, vp in enumerate(raw_versions)
+        ]
     else:
         base = generate_paper(
             level=level, subject=subject, chapters=chosen_chapters,
@@ -318,9 +341,16 @@ def generate_paper_set(
         for v_idx in range(version_count):
             lbl = VERSION_LABELS[v_idx] if version_count > 1 else ""
             if v_idx == 0:
-                version_papers.append(_apply_pattern_metadata(base, validated_pattern, version_label=lbl, exam_year=exam_year))
+                version_papers.append(_apply_pattern_metadata(
+                    base, validated_pattern, version_label=lbl, exam_year=exam_year,
+                    show_marking_table=show_marking_table, branding=branding,
+                ))
             else:
-                version_papers.append(_shuffle_version_from_base(base, lbl, validated_pattern, exam_year))
+                shuffled_p = _shuffle_version_from_base(base, lbl, validated_pattern, exam_year)
+                version_papers.append(_apply_pattern_metadata(
+                    shuffled_p, validated_pattern, version_label=lbl, exam_year=exam_year,
+                    show_marking_table=show_marking_table, branding=branding,
+                ))
 
     # Persist parent paper_set and independent immutable paper_documents per version.
     set_public_id = secrets.token_urlsafe(16)
@@ -345,8 +375,8 @@ def generate_paper_set(
         )
         with db().transaction():
             db().execute(
-                "UPDATE paper_documents SET paper_set_id=?, version_label=? WHERE id=?",
-                (set_id, v_lbl, doc["id"]),
+                "UPDATE paper_documents SET paper_set_id=?, version_label=?, show_marking_table=?, branding_snapshot_json=? WHERE id=?",
+                (set_id, v_lbl, 1 if show_marking_table else 0, json.dumps(branding or {}, ensure_ascii=False), doc["id"]),
             )
         doc["paper_set_id"] = set_id
         doc["version_label"] = v_lbl

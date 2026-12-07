@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Custom Branding — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">CUSTOM BRANDING</span>
+    <h1>{{ g.workspace.institute.institute_name + ' Branding' if g.workspace.mode == 'institute' else 'Personal Branding' }}</h1>
+    <p>Configure your custom school/institute name, sanitized raster logo, address, footer, and watermark. Saved settings are automatically snapshotted onto each paper you generate while Premium/Institute is active.</p>
+  </div>
+  <a class="button" href="{{ url_for('billing.dashboard') }}">Plan &amp; billing</a>
+</div>
+
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+
+{% if not entitlement.has_custom_branding %}
+<aside class="review-note">
+  <strong>Active Premium Teacher or Institute plan required:</strong> Free plan papers retain ITONIX Test Studio branding. If you previously had Premium, your saved branding settings and old papers are preserved safely, and will reactivate automatically when you renew.
+</aside>
+{% endif %}
+
+<section class="card">
+  <form method="post" action="{{ url_for('web.branding_save_page') }}" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid">
+      <label>School / Institute Display Name
+        <input type="text" name="display_name" value="{{ profile.display_name if profile else '' }}" maxlength="160" placeholder="e.g. Lahore Science Academy">
+      </label>
+      <label>Header Series Note
+        <input type="text" name="header_note" value="{{ profile.header_note if profile else 'ASSESSMENT SERIES' }}" maxlength="160">
+      </label>
+      <label>Address
+        <input type="text" name="address" value="{{ profile.address if profile else '' }}" maxlength="240" placeholder="Campus address">
+      </label>
+      <label>Contact Details
+        <input type="text" name="contact_details" value="{{ profile.contact_details if profile else '' }}" maxlength="160" placeholder="Phone / Website">
+      </label>
+    </div>
+    <label>Paper Footer Text
+      <input type="text" name="footer_text" value="{{ profile.footer_text if profile else '' }}" maxlength="200" placeholder="e.g. Lahore Science Academy · Confidential Test Paper">
+    </label>
+    <div class="grid">
+      <label>Upload Logo (PNG, JPEG, WebP · max 1.5 MB · no SVG)
+        <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp">
+      </label>
+      <label>Watermark Mode
+        <select name="watermark_mode">
+          {% set wm = profile.watermark_mode if profile else 'logo' %}
+          <option value="logo" {% if wm == 'logo' %}selected{% endif %}>Logo watermark</option>
+          <option value="text" {% if wm == 'text' %}selected{% endif %}>Text watermark</option>
+          <option value="none" {% if wm == 'none' %}selected{% endif %}>No watermark</option>
+        </select>
+      </label>
+      <label>Text Watermark (when Text mode chosen)
+        <input type="text" name="watermark_text" value="{{ profile.watermark_text if profile else '' }}" maxlength="80">
+      </label>
+      <label>Watermark Opacity (0.02 – 0.15)
+        <input type="number" step="0.01" min="0.02" max="0.15" name="watermark_opacity" value="{{ profile.watermark_opacity if profile else 0.06 }}">
+      </label>
+    </div>
+    {% if profile and profile.logo_storage_key %}
+      <div class="actions">
+        <img src="{{ url_for('web.branding_current_logo') }}" alt="Current uploaded logo" class="branding-preview-logo">
+        <label class="check"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label>
+      </div>
+    {% endif %}
+    <button type="submit" class="primary" {% if not entitlement.has_custom_branding %}disabled{% endif %}>Save branding profile</button>
+  </form>
+</section>
+{% endblock %}
