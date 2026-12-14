@@ -3,36 +3,176 @@
 {% block content %}
 <div class="page-head no-print">
   <div>
-    <span class="eyebrow dark">GENERATED PAPER</span>
+    <span class="eyebrow dark">
+      {% if doc %}
+        {{ 'FINALIZED PAPER' if doc.status == 'finalized' else 'EDITABLE DRAFT' }} · REV {{ doc.revision }}
+      {% else %}
+        GENERATED PAPER
+      {% endif %}
+    </span>
     <h1>{{ paper.clsLabel }} · {{ paper.subject }}</h1>
-    <p>Review the paper below, then print, download or save it to your library.</p>
+    <p>Review the paper below, edit draft wording or marks, then finalize, print, or download (0 credits).</p>
   </div>
-  <a class="button" href="{{ url_for('web.index') }}">New paper</a>
+  <div class="actions">
+    {% if doc %}
+      <span class="badge {{ 'ok' if doc.status == 'finalized' else 'warn' }}">{{ doc.status|capitalize }} · Rev {{ doc.revision }}</span>
+    {% endif %}
+    <a class="button" href="{{ url_for('web.index') }}">New paper</a>
+  </div>
 </div>
 
+{% if error %}<div class="notice error no-print">{{ error }}</div>{% endif %}
+
 <div class="actions toolbar no-print">
-  <a class="button primary" href="{{ url_for('web.pdf_download', token=token) }}">Download PDF</a><button type="button" data-print>Print paper</button>
+  {% if doc and doc.status == 'draft' %}
+    <a class="button primary" href="{{ url_for('web.paper_edit_page', public_id=doc.public_id) }}">✎ Edit draft</a>
+    <form method="post" action="{{ url_for('web.paper_finalize', public_id=doc.public_id) }}" data-confirm="Finalize and lock this paper? Finalized snapshots cannot be edited.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="expected_revision" value="{{ doc.revision }}">
+      <button type="submit">✓ Finalize paper</button>
+    </form>
+  {% endif %}
+  <a class="button {{ '' if (doc and doc.status == 'draft') else 'primary' }}" href="{{ url_for('web.pdf_download', token=token) }}">Download PDF</a>
+  <button type="button" data-print>Print paper</button>
   <a class="button" href="{{ url_for('web.paper_download', token=token) }}">⬇ Paper (.txt)</a>
   <a class="button" href="{{ url_for('web.key_download', token=token) }}">⬇ Answer key (.txt)</a>
   {% if show_key %}
-  <a class="button" href="{{ url_for('web.paper', token=token) }}">Hide answer key</a>
+    <a class="button" href="{{ url_for('web.paper', token=token) }}">Hide answer key</a>
   {% else %}
-  <a class="button" href="{{ url_for('web.paper', token=token, key=1) }}">Show answer key</a>
+    <a class="button" href="{{ url_for('web.paper', token=token, key=1) }}">Show answer key</a>
   {% endif %}
   <form method="post" action="{{ url_for('web.paper_save', token=token) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit">★ Save to library</button>
   </form>
 </div>
 
+{% if sibling_versions and sibling_versions|length > 1 %}
+<div class="actions toolbar no-print" aria-label="Paper versions">
+  <strong>Versions in this set:</strong>
+  {% for v in sibling_versions %}
+    <a class="button small {{ 'primary' if doc and v.public_id == doc.public_id else '' }}" href="{{ url_for('web.paper', token=v.public_id) }}">Version {{ v.version_label or loop.index }} ({{ v.status|capitalize }})</a>
+  {% endfor %}
+</div>
+{% endif %}
+
 <aside class="review-note no-print">Board-style practice assessment. Review questions, coverage and marks against the current subject-specific board scheme before use. This is not an official board-issued paper.</aside>
-<article class="exam-paper"><header class="exam-brand"><img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions"><div>ASSESSMENT SERIES<br><strong>{{ paper.board }}</strong></div></header><div class="exam-title"><p>{{ paper.school|upper }}</p><h1>{{ paper.subject|upper }}</h1><h2>{{ paper.title }} · {{ paper.clsLabel }}</h2><span>Practice assessment · {{ paper.medium }}</span></div><div class="exam-meta"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div><div class="exam-student"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div><p class="exam-instructions"><strong>Instructions:</strong> Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.</p>
-{% if paper.mcqs %}<section><h3 class="exam-section">SECTION A · OBJECTIVE <span>{{ paper.mcqs|length }} × {{ paper.mcqMarks }} = {{ paper.mcqs|length * paper.mcqMarks }} marks</span></h3><p><strong>Q.1</strong> Choose the correct answer.</p><ol class="exam-questions">{% for q in paper.mcqs %}<li><div>{{ q.text }}</div><div class="exam-options">{% for option in q.options %}<span>({{ 'ABCD'[loop.index0] }}) {{ option }}</span>{% endfor %}</div></li>{% endfor %}</ol></section>{% endif %}
-{% if paper.shorts %}<section><h3 class="exam-section">SECTION B · SHORT ANSWERS <span>{{ paper.shorts|length }} × {{ paper.shortMarks }} = {{ paper.shorts|length * paper.shortMarks }} marks</span></h3><p><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> Give brief answers to all the following.</p><ol class="exam-questions">{% for q in paper.shorts %}<li>{{ q }}</li>{% endfor %}</ol></section>{% endif %}
-{% if paper.longs %}<section><h3 class="exam-section">SECTION C · EXTENDED ANSWERS <span>{{ paper.longs|length }} × {{ paper.longMarks }} = {{ paper.longs|length * paper.longMarks }} marks</span></h3><p>Answer all questions in detail. Include diagrams or working where appropriate.</p><ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">{% for q in paper.longs %}<li>{{ q }}</li>{% endfor %}</ol></section>{% endif %}
-<footer class="exam-footer"><strong>Prepared with ITONIX Test Studio</strong><span>By Itonix Solutions · Practice assessment</span></footer></article>
+
+{% set mcq_total = paper.mcqTotalMarks if paper.mcqTotalMarks is defined else (paper.mcqs|length * paper.mcqMarks) %}
+{% set short_total = paper.shortTotalMarks if paper.shortTotalMarks is defined else (paper.shorts|length * paper.shortMarks) %}
+{% set long_total = paper.longTotalMarks if paper.longTotalMarks is defined else (paper.longs|length * paper.longMarks) %}
+{% set rules = paper.section_rules if paper.section_rules is defined else {} %}
+{% set brand = paper.branding if paper.branding is defined and paper.branding else {} %}
+{% set custom_brand = brand.get('is_custom') if brand else false %}
+
+<article class="exam-paper {{ 'rtl-urdu' if is_rtl_paper else '' }}" {% if is_rtl_paper %}dir="rtl" lang="ur"{% endif %}>
+  <header class="exam-brand" dir="ltr">
+    {% if custom_brand and brand.get('logo_storage_key') %}
+      <img src="{{ url_for('web.paper_logo', token=token) }}" alt="{{ brand.get('display_name') or paper.school }}">
+    {% else %}
+      <img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions">
+    {% endif %}
+    <div>{{ brand.get('header_note') if custom_brand and brand.get('header_note') else 'ASSESSMENT SERIES' }}{% if paper.version_label %} · <strong>VERSION {{ paper.version_label }}</strong>{% endif %}<br><strong>{{ paper.board }}</strong></div>
+  </header>
+  <div class="exam-title">
+    <p>{{ (brand.get('display_name') if custom_brand and brand.get('display_name') else paper.school)|upper }}</p>
+    {% if custom_brand and (brand.get('address') or brand.get('contact_details')) %}
+      <div class="exam-contact" dir="auto">{{ brand.get('address') }}{% if brand.get('address') and brand.get('contact_details') %} · {% endif %}{{ brand.get('contact_details') }}</div>
+    {% endif %}
+    <h1>{{ paper.subject|upper }}{% if paper.version_label %} · VERSION {{ paper.version_label }}{% endif %}</h1>
+    <h2>{{ paper.title }} · {{ paper.clsLabel }}{% if paper.exam_year %} ({{ paper.exam_year }}){% endif %}</h2>
+    <span>Practice assessment · {{ paper.medium }}</span>
+  </div>
+  <div class="exam-meta" dir="ltr"><strong>Time: {{ paper.time }} minutes</strong><strong>Total marks: {{ paper.marks }}</strong></div>
+  {% if paper.show_marking_table %}
+  <table class="marking-table" dir="ltr" aria-label="Paper header marking table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>MCQs</th>
+        <th>Short Questions</th>
+        <th>Long Questions</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Total Marks</th>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <th scope="row">Obtained Marks</th>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="exam-student" dir="ltr"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div>
+  <p class="exam-instructions" dir="auto"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
+
+  {% if paper.mcqs %}
+  {% set m_rule = rules.get('mcq') if rules else none %}
+  <section>
+    <h3 class="exam-section" dir="ltr">SECTION A · OBJECTIVE <span>{{ mcq_total }} marks</span></h3>
+    <p dir="ltr"><strong>Q.1</strong> Choose the correct answer.{% if m_rule and not m_rule.compulsory %} <strong>(Attempt any {{ m_rule.attempt_count }} of {{ paper.mcqs|length }})</strong>{% endif %}</p>
+    <ol class="exam-questions">
+      {% for q in paper.mcqs %}
+      <li>
+        <div>{{ q.text }}{% if q.marks is defined and q.marks != paper.mcqMarks %} <small>[{{ q.marks }} marks]</small>{% endif %}{% if q.modified %} <span class="badge warn no-print">Modified</span>{% endif %}</div>
+        <div class="exam-options">{% for option in q.options %}<span>({{ 'ABCD'[loop.index0] }}) {{ option }}</span>{% endfor %}</div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if paper.shorts %}
+  {% set s_items = paper.short_items if paper.short_items is defined else [] %}
+  {% set s_rule = rules.get('short') if rules else none %}
+  <section>
+    <h3 class="exam-section" dir="ltr">SECTION B · SHORT ANSWERS <span>{% if s_rule and not s_rule.compulsory %}Attempt {{ s_rule.attempt_count }} of {{ paper.shorts|length }} · {% endif %}{{ short_total }} marks</span></h3>
+    <p dir="ltr"><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> {% if s_rule and not s_rule.compulsory %}Attempt any <strong>{{ s_rule.attempt_count }}</strong> out of {{ paper.shorts|length }} questions.{% else %}Give brief answers to all the following.{% endif %}</p>
+    <ol class="exam-questions">
+      {% for q in paper.shorts %}
+      {% set it = s_items[loop.index0] if loop.index0 < s_items|length else none %}
+      <li>{{ q }}{% if it and it.marks != paper.shortMarks %} <small>[{{ it.marks }} marks]</small>{% endif %}{% if it and it.modified %} <span class="badge warn no-print">Modified</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if paper.longs %}
+  {% set l_items = paper.long_items if paper.long_items is defined else [] %}
+  {% set l_rule = rules.get('long') if rules else none %}
+  <section>
+    <h3 class="exam-section" dir="ltr">SECTION C · EXTENDED ANSWERS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
+    <p dir="ltr">{% if l_rule and not l_rule.compulsory %}Attempt any <strong>{{ l_rule.attempt_count }}</strong> out of {{ paper.longs|length }} questions in detail.{% else %}Answer all questions in detail. Include diagrams or working where appropriate.{% endif %}</p>
+    <ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">
+      {% for q in paper.longs %}
+      {% set it = l_items[loop.index0] if loop.index0 < l_items|length else none %}
+      <li>{{ q }}{% if it and it.marks != paper.longMarks %} <small>[{{ it.marks }} marks]</small>{% endif %}{% if it and it.modified %} <span class="badge warn no-print">Modified</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+  <footer class="exam-footer" dir="ltr">
+    {% if custom_brand %}
+      <strong>{{ brand.get('display_name') or paper.school }}</strong>
+      <span>{{ brand.get('footer_text') or 'Assessment Paper' }}</span>
+    {% else %}
+      <strong>Prepared with ITONIX Test Studio</strong>
+      <span>By Itonix Solutions · Practice assessment</span>
+    {% endif %}
+  </footer>
+</article>
 
 {% if show_key %}
 <h2 class="key-heading no-print">Answer key</h2>
-<p class="no-print">Teacher copy — excluded from student paper printing.</p><pre class="paper key no-print">{{ key }}</pre>
+<p class="no-print">Teacher copy — excluded from student paper printing and student PDFs.</p><pre class="paper key no-print">{{ key }}</pre>
 {% endif %}
 {% endblock %}

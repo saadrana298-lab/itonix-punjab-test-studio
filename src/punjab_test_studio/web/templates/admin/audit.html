@@ -1,0 +1,44 @@
+{% extends "admin/layout.html" %}
+{% block title %}Audit Log — Admin Panel{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">SECURITY &amp; GOVERNANCE</span>
+    <h1>Audit Log</h1>
+    <p>Chronological record of security, role, account, and institute changes (times shown in Asia/Karachi).</p>
+  </div>
+</div>
+
+<form method="get" class="card filter-bar">
+  <label>Action<input type="text" name="action" value="{{ action_filter }}" placeholder="e.g. admin.user_role_changed"></label>
+  <label>Target type<input type="text" name="target_type" value="{{ target_filter }}" placeholder="e.g. user, institute"></label>
+  <button type="submit" class="primary">Filter</button>
+</form>
+
+<section class="card table-wrap">
+  <table class="saved">
+    <thead>
+      <tr>
+        <th>Time (PKT)</th>
+        <th>Actor</th>
+        <th>Action</th>
+        <th>Target</th>
+        <th>Reason</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in events %}
+      <tr>
+        <td class="nowrap">{{ ev.created_at_display }}</td>
+        <td>{{ ev.actor_email or 'System' }}</td>
+        <td><code>{{ ev.action }}</code></td>
+        <td>{{ ev.target_type }} #{{ ev.target_id }}</td>
+        <td>{{ ev.reason or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No audit events recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

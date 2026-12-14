@@ -30,7 +30,7 @@ def pg_app():
         DATABASE_URL = make_conninfo(url, options='-c search_path=' + schema)
         SECRET_KEY = 'test-only-signing-key-at-least-32-characters'
         CLOUD_STORAGE = True
-        ADMIN_PASSWORD = 'test-admin-password'
+        BOOTSTRAP_ADMIN_EMAIL = 'admin@example.test'
     connection = Database({'DATABASE_URL': Config.DATABASE_URL})
     try:
         migrate(connection)
@@ -128,3 +128,143 @@ def test_cloud_book_download_rejects_unregistered_paths(pg_app):
     from punjab_test_studio.web.cloud_books import download_book
     with pg_app.app_context(), pytest.raises(KeyError):
         download_book('https://untrusted.invalid/file.pdf')
+
+
+def test_postgres_single_use_token_concurrency(pg_app):
+    from punjab_test_studio.web.tokens import PURPOSE_PASSWORD_RESET, consume_token, issue_token
+    client = FlaskClient(pg_app)
+    register(client, 'tok-race@example.test')
+    with pg_app.app_context():
+        uid = db().execute("SELECT id FROM users WHERE email='tok-race@example.test'").fetchone()['id']
+        raw_tok = issue_token(uid, PURPOSE_PASSWORD_RESET)
+
+    def attempt(_i):
+        with pg_app.app_context():
+            return consume_token(raw_tok, PURPOSE_PASSWORD_RESET) is not None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(attempt, range(10)))
+    assert results.count(True) == 1
+    assert results.count(False) == 9
+
+
+def test_postgres_institute_seat_limit_concurrency(pg_app):
+    from punjab_test_studio.web.institutes import create_institute, invite_institute_member
+    admin = FlaskClient(pg_app)
+    register(admin, 'admin@example.test')
+    owner = FlaskClient(pg_app)
+    register(owner, 'inst-owner@example.test')
+    with pg_app.app_context():
+        aid = db().execute("SELECT id FROM users WHERE email='admin@example.test'").fetchone()['id']
+        oid = db().execute("SELECT id FROM users WHERE email='inst-owner@example.test'").fetchone()['id']
+        inst = create_institute(name='Concurrent School', owner_user_id=oid, seat_limit=3, actor_user_id=aid)
+
+    def invite(i):
+        with pg_app.app_context():
+            try:
+                invite_institute_member(
+                    institute_id=inst['id'], email=f'teacher{i}@example.test',
+                    name=f'Teacher {i}', role='teacher', actor_user_id=oid,
+                )
+                return True
+            except ValueError:
+                return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(invite, range(8)))
+    # Seat 1 is the owner, so exactly 2 additional seats may be filled.
+    assert results.count(True) == 2
+    assert results.count(False) == 6
+
+
+def test_postgres_concurrent_free_quota_boundary(pg_app):
+    from punjab_test_studio.web.billing import QuotaExceededError, commit_generation_credit, reserve_generation_credit
+    client = FlaskClient(pg_app)
+    register(client, 'pg-quota@example.test')
+    with pg_app.app_context():
+        u = db().execute("SELECT * FROM users WHERE email='pg-quota@example.test'").fetchone()
+        for i in range(13):
+            res = reserve_generation_credit(u, idempotency_key=f'pg-pre-{i}')
+            commit_generation_credit(res['request_id'])
+
+    def attempt(i):
+        with pg_app.app_context():
+            u = db().execute("SELECT * FROM users WHERE email='pg-quota@example.test'").fetchone()
+            try:
+                res = reserve_generation_credit(u, idempotency_key=f'pg-race-{i}')
+                commit_generation_credit(res['request_id'])
+                return True
+            except QuotaExceededError:
+                return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(attempt, range(6)))
+    assert results.count(True) == 2
+    assert results.count(False) == 4
+
+
+def test_postgres_concurrent_duplicate_payment_approval(pg_app):
+    import io
+    from PIL import Image
+    from punjab_test_studio.web.billing import (
+        DuplicateApprovalError, approve_payment_submission, submit_manual_payment,
+        update_billing_settings, update_plan_config,
+    )
+    admin = FlaskClient(pg_app)
+    register(admin, 'admin@example.test')
+    buyer = FlaskClient(pg_app)
+    register(buyer, 'pg-buyer@example.test')
+    buf = io.BytesIO()
+    Image.new('RGB', (40, 40), color=(16, 47, 45)).save(buf, format='PNG')
+    png = buf.getvalue()
+
+    with pg_app.app_context():
+        a = db().execute("SELECT * FROM users WHERE email='admin@example.test'").fetchone()
+        b = db().execute("SELECT * FROM users WHERE email='pg-buyer@example.test'").fetchone()
+        update_billing_settings(payment_instructions='IBAN PK00PG', support_contact='help@test', checkout_enabled=True, actor=a)
+        update_plan_config(code='premium_teacher', price_major='1500', currency='PKR', billing_enabled=True, default_seat_limit=None, actor=a)
+        sub = submit_manual_payment(
+            user=b, plan_code='premium_teacher', transaction_reference='PG-REF-1234',
+            paid_amount_major='1500', payment_date_str='2026-12-01',
+            receipt_bytes=png, receipt_filename='slip.png',
+        )
+
+    def approve_once(_i):
+        with pg_app.app_context():
+            a = db().execute("SELECT * FROM users WHERE email='admin@example.test'").fetchone()
+            try:
+                approve_payment_submission(sub['id'], reviewer=a, reason='Checked bank')
+                return True
+            except DuplicateApprovalError:
+                return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(approve_once, range(6)))
+    assert results.count(True) == 1
+    assert results.count(False) == 5
+
+
+def test_postgres_optimistic_concurrency_on_paper_edit(pg_app):
+    from punjab_test_studio.core import generate_paper
+    from punjab_test_studio.web.papers import RevisionConflictError, create_paper_document, update_draft_document
+    client = FlaskClient(pg_app)
+    register(client, 'pg-editor@example.test')
+    with pg_app.app_context():
+        u = db().execute("SELECT * FROM users WHERE email='pg-editor@example.test'").fetchone()
+        doc = create_paper_document(generate_paper('9', 'Physics', mcq_count=2, short_count=1, long_count=1),
+                                    owner_user_id=u['id'])
+
+    def edit_rev1(i):
+        with pg_app.app_context():
+            u = db().execute("SELECT * FROM users WHERE email='pg-editor@example.test'").fetchone()
+            try:
+                update_draft_document(doc['public_id'], user=u, expected_revision=1,
+                                      updates={'title': f'Concurrent Edit {i}'})
+                return True
+            except RevisionConflictError:
+                return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(edit_rev1, range(6)))
+    assert results.count(True) == 1
+    assert results.count(False) == 5

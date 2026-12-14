@@ -4171,166 +4171,6 @@
    "Explain the concept of Graphical User Interface (GUI) and discuss its importance in application development."
   ]
  },
- "ics1|Computer Science": {
-  "mcq": [
-   [
-    "The brain of the computer is the:",
-    [
-     "RAM",
-     "CPU",
-     "Hard disk",
-     "Monitor"
-    ],
-    "CPU"
-   ],
-   [
-    "Which memory loses its data when the power is switched off?",
-    [
-     "ROM",
-     "RAM",
-     "Hard disk",
-     "SSD"
-    ],
-    "RAM"
-   ],
-   [
-    "The base of the hexadecimal number system is:",
-    [
-     "8",
-     "10",
-     "16",
-     "2"
-    ],
-    "16"
-   ],
-   [
-    "Which gate gives output 1 when its inputs are different?",
-    [
-     "AND",
-     "OR",
-     "XOR",
-     "NAND"
-    ],
-    "XOR"
-   ],
-   [
-    "An operating system is an example of:",
-    [
-     "Application software",
-     "System software",
-     "A utility",
-     "Firmware only"
-    ],
-    "System software"
-   ],
-   [
-    "A LAN covers:",
-    [
-     "A city",
-     "A country",
-     "A small area such as an office",
-     "A continent"
-    ],
-    "A small area such as an office"
-   ]
-  ],
-  "short": [
-   "List the main units of a computer system and state the function of each.",
-   "Convert 45 (decimal) into binary and hexadecimal.",
-   "Draw the truth table of an XOR gate.",
-   "What is an operating system? Give two examples.",
-   "Differentiate between data and information.",
-   "What is a flowchart? Draw any four flowchart symbols.",
-   "Define a computer network and state its benefits.",
-   "What is meant by problem analysis in programming?"
-  ],
-  "long": [
-   "Explain the components of a computer system with a block diagram.",
-   "Describe the number systems used in computers, and convert 3F (hexadecimal) into binary and decimal.",
-   "Explain the basic logic gates (AND, OR, NOT, NAND, NOR, XOR) with their truth tables.",
-   "Discuss the types of operating systems and their functions."
-  ]
- },
- "ics2|Computer Science": {
-  "mcq": [
-   [
-    "In OOP, a class is best described as a:",
-    [
-     "Object",
-     "Blueprint for objects",
-     "Method",
-     "Variable"
-    ],
-    "Blueprint for objects"
-   ],
-   [
-    "A foreign key links a table to:",
-    [
-     "Itself only",
-     "Another table's primary key",
-     "A query",
-     "A report"
-    ],
-    "Another table's primary key"
-   ],
-   [
-    "HTML is used to:",
-    [
-     "Style web pages",
-     "Structure web pages",
-     "Store data",
-     "Compile code"
-    ],
-    "Structure web pages"
-   ],
-   [
-    "Which sorting algorithm repeatedly swaps adjacent elements?",
-    [
-     "Merge sort",
-     "Bubble sort",
-     "Quick sort",
-     "Binary search"
-    ],
-    "Bubble sort"
-   ],
-   [
-    "Normalisation is carried out to reduce:",
-    [
-     "Speed",
-     "Data redundancy",
-     "Security",
-     "Storage size only"
-    ],
-    "Data redundancy"
-   ],
-   [
-    "A queue is used in:",
-    [
-     "Recursion",
-     "Printer spooling",
-     "Binary search",
-     "Sorting"
-    ],
-    "Printer spooling"
-   ]
-  ],
-  "short": [
-   "Define a class and an object, with an example.",
-   "What is a primary key and a foreign key?",
-   "Differentiate between linear search and binary search.",
-   "What is HTML? Write the basic structure of an HTML page.",
-   "Define sorting and explain bubble sort briefly.",
-   "What is data normalisation? State the first three normal forms in one line each.",
-   "Differentiate between a local and a global variable.",
-   "What is a database query? Give an example in SQL."
-  ],
-  "long": [
-   "Explain the four pillars of object-oriented programming, with examples.",
-   "Describe the steps of database design and the purpose of an ER diagram.",
-   "Explain the linear search and binary search algorithms and compare their efficiency.",
-   "Discuss the client–server model and the main internet protocols used on the web."
-  ]
- },
  "ics1|Statistics": {
   "mcq": [
    [
@@ -11793,6 +11633,588 @@
    "Explain the regional distribution of different types of forests in Pakistan.",
    "Explain the basic objectives and importance of Pakistan's foreign policy.",
    "Explain the rights of women in Islam in the light of the Quran and Sunnah."
+  ]
+ },
+ "10|Computer Science": {
+  "mcq": [
+   [
+    "Which core component of an operating system directly manages CPU, memory, and hardware devices?",
+    [
+     "Kernel",
+     "Shell",
+     "Compiler",
+     "Browser"
+    ],
+    "Kernel"
+   ],
+   [
+    "Which part of an operating system acts as the command interpreter between the user and the kernel?",
+    [
+     "Shell",
+     "BIOS",
+     "Device driver",
+     "Register"
+    ],
+    "Shell"
+   ],
+   [
+    "In process management, which scheduling algorithm executes processes in the exact order they arrive?",
+    [
+     "First-Come, First-Served (FCFS)",
+     "Round Robin",
+     "Shortest Job Next",
+     "Priority Scheduling"
+    ],
+    "First-Come, First-Served (FCFS)"
+   ],
+   [
+    "Which memory technique uses secondary storage to extend available RAM for running processes?",
+    [
+     "Virtual memory",
+     "Cache memory",
+     "ROM",
+     "Register file"
+    ],
+    "Virtual memory"
+   ],
+   [
+    "What is a lightweight unit of execution that shares memory and resources within a single process?",
+    [
+     "Thread",
+     "Partition",
+     "Sector",
+     "System call"
+    ],
+    "Thread"
+   ],
+   [
+    "Which programmatic mechanism lets an application request a privileged service from the OS kernel?",
+    [
+     "System call",
+     "BIOS interrupt",
+     "Safe Mode",
+     "Restore point"
+    ],
+    "System call"
+   ],
+   [
+    "Which Windows diagnostic startup mode loads only essential drivers and services for troubleshooting?",
+    [
+     "Safe Mode",
+     "Hibernate Mode",
+     "Fast Startup",
+     "Kernel Mode"
+    ],
+    "Safe Mode"
+   ],
+   [
+    "Which Windows utility allows real-time monitoring of CPU, memory, disk, and network usage and ending unresponsive apps?",
+    [
+     "Task Manager",
+     "Disk Defragmenter",
+     "Registry Editor",
+     "Rufus"
+    ],
+    "Task Manager"
+   ],
+   [
+    "Which Windows feature rolls system files and settings back to a previously recorded state without deleting personal documents?",
+    [
+     "System Restore",
+     "System Reset",
+     "Disk Cleanup",
+     "Format"
+    ],
+    "System Restore"
+   ],
+   [
+    "Modern UEFI firmware typically pairs with which disk partitioning scheme supporting drives larger than 2 TB?",
+    [
+     "GPT (GUID Partition Table)",
+     "MBR (Master Boot Record)",
+     "FAT16",
+     "EXT2"
+    ],
+    "GPT (GUID Partition Table)"
+   ],
+   [
+    "Which hardware check runs immediately when a computer powers on to verify RAM, keyboard, and storage readiness?",
+    [
+     "Power-On Self-Test (POST)",
+     "System Restore",
+     "Multithreading",
+     "Data Validation"
+    ],
+    "Power-On Self-Test (POST)"
+   ],
+   [
+    "Which Python built-in function reads text input typed by a user from the keyboard?",
+    [
+     "input()",
+     "print()",
+     "scan()",
+     "read()"
+    ],
+    "input()"
+   ],
+   [
+    "What is the data type returned by input() in Python before explicit type conversion?",
+    [
+     "str",
+     "int",
+     "float",
+     "bool"
+    ],
+    "str"
+   ],
+   [
+    "Which symbol starts a single-line comment in Python?",
+    [
+     "#",
+     "//",
+     "/*",
+     "--"
+    ],
+    "#"
+   ],
+   [
+    "What is the output of print(7 // 2) in Python?",
+    [
+     "3",
+     "3.5",
+     "1",
+     "4"
+    ],
+    "3"
+   ],
+   [
+    "Which Python keyword adds an alternative condition branch between if and else?",
+    [
+     "elif",
+     "elseif",
+     "switch",
+     "case"
+    ],
+    "elif"
+   ],
+   [
+    "In Python, how many times does the loop for i in range(1, 5): execute?",
+    [
+     "4",
+     "5",
+     "6",
+     "3"
+    ],
+    "4"
+   ],
+   [
+    "Which statement immediately terminates the innermost loop in Python?",
+    [
+     "break",
+     "continue",
+     "pass",
+     "return"
+    ],
+    "break"
+   ],
+   [
+    "In a dataset, a value that lies far outside the normal range of all other observations is called an:",
+    [
+     "Outlier",
+     "Attribute",
+     "Median",
+     "Primary key"
+    ],
+    "Outlier"
+   ],
+   [
+    "Checking that survey responses conform to allowed formats and ranges before analysis is called:",
+    [
+     "Data validation",
+     "Data encryption",
+     "Multitasking",
+     "Bootstrapping"
+    ],
+    "Data validation"
+   ],
+   [
+    "Which branch of Artificial Intelligence trains models on labeled input-output pairs?",
+    [
+     "Supervised learning",
+     "Unsupervised learning",
+     "Firmware patching",
+     "Disk partitioning"
+    ],
+    "Supervised learning"
+   ],
+   [
+    "Grouping customers or students by similarity when no predefined labels are provided is an example of:",
+    [
+     "Unsupervised learning",
+     "Supervised learning",
+     "System recovery",
+     "Syntax checking"
+    ],
+    "Unsupervised learning"
+   ],
+   [
+    "Voice typing and machine translation are everyday applications of which AI field?",
+    [
+     "Natural Language Processing (NLP)",
+     "Disk Cleanup",
+     "BIOS configuration",
+     "Packet switching"
+    ],
+    "Natural Language Processing (NLP)"
+   ],
+   [
+    "When an AI model produces unfair predictions due to unrepresentative or skewed training data, this issue is known as:",
+    [
+     "Algorithmic bias",
+     "Multithreading",
+     "Virtualization",
+     "Data redundancy"
+    ],
+    "Algorithmic bias"
+   ],
+   [
+    "In digital entrepreneurship, testing a simple working version of a product with early customers is building a:",
+    [
+     "Minimum Viable Product (MVP)",
+     "System Restore Point",
+     "Bootable USB",
+     "Kernel module"
+    ],
+    "Minimum Viable Product (MVP)"
+   ]
+  ],
+  "short": [
+   "Define an operating system and explain its role as an interface between the user and computer hardware.",
+   "Differentiate between the kernel and the shell of an operating system with an example.",
+   "List the main states in a process lifecycle from creation to termination.",
+   "Distinguish between multitasking and multithreading in an operating system.",
+   "Explain the difference between primary memory (RAM) and virtual memory.",
+   "What is a system call? Give two examples of operations that require a system call.",
+   "Why is user account management important in a multi-user operating system environment?",
+   "Differentiate between System Restore and System Reset in Windows.",
+   "When is Safe Mode used during system troubleshooting, and how does it help?",
+   "Compare GPT (GUID Partition Table) and MBR (Master Boot Record) disk partition styles.",
+   "Explain the role of BIOS/UEFI and the Power-On Self-Test (POST) during computer startup.",
+   "Why is applying regular software updates (patch management) critical for system security?",
+   "List the steps to set up Python and configure an IDE for running a Python script.",
+   "Differentiate between syntax errors and runtime errors in Python with an example of each.",
+   "Explain type casting in Python and show how user input is converted to an integer.",
+   "Differentiate between if-elif-else selection and a while loop in Python.",
+   "Explain the difference between break and continue statements inside a Python loop.",
+   "Write a short Python snippet using a nested loop to print a right-angled triangle of asterisks.",
+   "Identify three common errors found in raw datasets (such as missing values, duplicates, and outliers).",
+   "What is data validation, and how does using structured choices in surveys reduce data cleaning effort?",
+   "Differentiate between Artificial Intelligence (AI) and Machine Learning (ML).",
+   "Compare supervised learning and unsupervised learning with one real-world example of each.",
+   "Give two applications of Natural Language Processing (NLP) and Computer Vision in daily life.",
+   "What is bias in AI systems, and why is fairness important when deploying automated decision tools?",
+   "Define branding and customer engagement in the context of launching a digital entrepreneurship venture."
+  ],
+  "long": [
+   "Describe the architecture of an operating system, detailing the interaction among users, shell, system libraries, device drivers, and the kernel.",
+   "Explain process management in an operating system, covering the process lifecycle, FCFS scheduling, multitasking, and multithreading.",
+   "Discuss post-troubleshooting system recovery and maintenance, including Task Manager, Safe Mode, System Restore, bootable media, and patch management.",
+   "Explain Python variables, data types, input/output functions, and arithmetic/comparison operators with illustrative code examples.",
+   "Describe Python control structures (if-elif-else, for loops, while loops, and nested loops) and trace their execution with examples.",
+   "Explain the data science workflow from raw data collection to data cleaning (handling missing data, duplicates, inconsistent formats, and outliers) and validation.",
+   "Discuss Machine Learning approaches—supervised vs. unsupervised learning—along with ethical challenges including algorithmic bias, privacy, and fairness.",
+   "Design a digital entrepreneurship plan for a student-led online product or service, covering value proposition, branding, digital marketing, and customer retention."
+  ]
+ },
+ "12|Pakistan Studies": {
+  "mcq": [
+   [
+    "According to the Islamic ideology of Pakistan, ultimate sovereignty over the entire universe belongs to:",
+    [
+     "Allah Almighty",
+     "Parliament",
+     "Judiciary",
+     "Cabinet"
+    ],
+    "Allah Almighty"
+   ],
+   [
+    "Which historic resolution adopted in March 1949 laid down the foundational Islamic and democratic principles for Pakistan's constitutions?",
+    [
+     "Objectives Resolution",
+     "Lahore Resolution",
+     "Delhi Resolution",
+     "Simla Accord"
+    ],
+    "Objectives Resolution"
+   ],
+   [
+    "What was the state model established by the Holy Prophet ﷺ that serves as an ideal Islamic welfare state?",
+    [
+     "Riyasat-e-Madina",
+     "Caliphate of Cordoba",
+     "Ottoman Millet",
+     "Mughal Subah"
+    ],
+    "Riyasat-e-Madina"
+   ],
+   [
+    "In which year was Pakistan's first Constitution promulgated, declaring the country an Islamic Republic?",
+    [
+     "1956",
+     "1949",
+     "1962",
+     "1973"
+    ],
+    "1956"
+   ],
+   [
+    "Which Constitution of Pakistan introduced a presidential form of government under Basic Democracies?",
+    [
+     "1962 Constitution",
+     "1956 Constitution",
+     "1973 Constitution",
+     "Interim Constitution 1947"
+    ],
+    "1962 Constitution"
+   ],
+   [
+    "Pakistan's unanimous 1973 Constitution established which form of parliamentary legislature at the federal level?",
+    [
+     "Bicameral legislature (National Assembly and Senate)",
+     "Unicameral assembly",
+     "Presidential council",
+     "Advisory Majlis only"
+    ],
+    "Bicameral legislature (National Assembly and Senate)"
+   ],
+   [
+    "Which constitutional amendment passed in 2010 devolved extensive legislative and administrative powers to the provinces?",
+    [
+     "18th Amendment",
+     "8th Amendment",
+     "13th Amendment",
+     "21st Amendment"
+    ],
+    "18th Amendment"
+   ],
+   [
+    "Who serves as the ceremonial Head of State of the Islamic Republic of Pakistan under the 1973 Constitution?",
+    [
+     "President",
+     "Prime Minister",
+     "Chief Justice",
+     "Chairman Senate"
+    ],
+    "President"
+   ],
+   [
+    "Who heads the federal executive and cabinet in Pakistan's parliamentary system?",
+    [
+     "Prime Minister",
+     "President",
+     "Governor",
+     "Speaker"
+    ],
+    "Prime Minister"
+   ],
+   [
+    "Who is the constitutional head of a provincial cabinet in Pakistan?",
+    [
+     "Chief Minister",
+     "Governor",
+     "Chief Secretary",
+     "Mayor"
+    ],
+    "Chief Minister"
+   ],
+   [
+    "Which apex court has original, appellate, and advisory jurisdiction at the top of Pakistan's judicial hierarchy?",
+    [
+     "Supreme Court of Pakistan",
+     "District Court",
+     "Magistrate Court",
+     "Tribunal"
+    ],
+    "Supreme Court of Pakistan"
+   ],
+   [
+    "Which tier of governance delivers municipal and community services directly at the grassroots level?",
+    [
+     "Local Government",
+     "Senate",
+     "Council of Common Interests",
+     "NEC"
+    ],
+    "Local Government"
+   ],
+   [
+    "Which sector employs a large share of Pakistan's rural workforce and supplies raw materials to the textile industry?",
+    [
+     "Agriculture",
+     "Aviation",
+     "Shipbuilding",
+     "Telecom"
+    ],
+    "Agriculture"
+   ],
+   [
+    "Which major deep-water port in Balochistan forms the maritime hub of the China-Pakistan Economic Corridor (CPEC)?",
+    [
+     "Gwadar Port",
+     "Port Qasim",
+     "Pasni Jetty",
+     "Keti Bandar"
+    ],
+    "Gwadar Port"
+   ],
+   [
+    "Which renewable energy source harnesses river water stored behind dams such as Tarbela and Mangla?",
+    [
+     "Hydel power",
+     "Thermal coal",
+     "Peat",
+     "Shale gas"
+    ],
+    "Hydel power"
+   ],
+   [
+    "Which federal body regulates and funds university and higher education development across Pakistan?",
+    [
+     "Higher Education Commission (HEC)",
+     "NEPRA",
+     "OGRA",
+     "NADRA"
+    ],
+    "Higher Education Commission (HEC)"
+   ],
+   [
+    "Which traditional and national sport of Pakistan has won multiple Olympic gold medals and World Cups?",
+    [
+     "Field Hockey",
+     "Polo",
+     "Squash",
+     "Kabaddi"
+    ],
+    "Field Hockey"
+   ],
+   [
+    "Which northern valley of Pakistan is renowned globally for eco-tourism around K2, Concordia, and Shangrila?",
+    [
+     "Skardu / Baltistan",
+     "Tharparkar",
+     "Cholistan",
+     "Makran"
+    ],
+    "Skardu / Baltistan"
+   ],
+   [
+    "Archaeological sites such as Mohenjo-Daro, Taxila, and Rohtas Fort are prime examples of:",
+    [
+     "Cultural and heritage tourism",
+     "Medical tourism",
+     "Space tourism",
+     "Industrial zones"
+    ],
+    "Cultural and heritage tourism"
+   ],
+   [
+    "Which article/principle of Pakistan's foreign policy emphasizes peaceful coexistence and friendly ties with Muslim nations?",
+    [
+     "Article 40 of the 1973 Constitution",
+     "18th Amendment",
+     "NFC Award",
+     "LFO"
+    ],
+    "Article 40 of the 1973 Constitution"
+   ],
+   [
+    "In which year did Pakistan become a member of the United Nations (UN)?",
+    [
+     "September 1947",
+     "August 1948",
+     "March 1956",
+     "July 1972"
+    ],
+    "September 1947"
+   ],
+   [
+    "Pakistan is a founding member of which major organization of Muslim-majority countries established in 1969?",
+    [
+     "Organization of Islamic Cooperation (OIC)",
+     "ASEAN",
+     "European Union",
+     "NAFTA"
+    ],
+    "Organization of Islamic Cooperation (OIC)"
+   ],
+   [
+    "The China-Pakistan Economic Corridor (CPEC) is a flagship connectivity project under China's:",
+    [
+     "Belt and Road Initiative (BRI)",
+     "Marshall Plan",
+     "Colombo Plan",
+     "SAFTA"
+    ],
+    "Belt and Road Initiative (BRI)"
+   ],
+   [
+    "Which core unresolved dispute remains central to relations between Pakistan and India since 1947?",
+    [
+     "Jammu and Kashmir dispute",
+     "Rann of Kutch",
+     "Siachen glacier treaty",
+     "Sir Creek"
+    ],
+    "Jammu and Kashmir dispute"
+   ],
+   [
+    "Which constitutional body resolves inter-provincial policy matters regarding shared resources and electricity/water?",
+    [
+     "Council of Common Interests (CCI)",
+     "Election Commission",
+     "Federal Shariat Court",
+     "Wafaqi Mohtasib"
+    ],
+    "Council of Common Interests (CCI)"
+   ]
+  ],
+  "short": [
+   "Explain how Islam forms the ideological foundation of Pakistan.",
+   "Summarize the core principles of the Two-Nation Theory.",
+   "Identify four key features of the Islamic welfare state of Riyasat-e-Madina.",
+   "Highlight the significance of the Objectives Resolution (1949) in Pakistan's constitutional history.",
+   "Explain how Islam promotes peace, tolerance, and protection of minority rights in Pakistani society.",
+   "State three salient features of the 1956 Constitution of Pakistan.",
+   "How did the 1962 Constitution differ from the 1956 and 1973 Constitutions?",
+   "List four salient Islamic and democratic provisions of the 1973 Constitution.",
+   "Explain the impact of the 18th Constitutional Amendment on provincial autonomy in Pakistan.",
+   "Differentiate between the roles of the National Assembly and the Senate in Pakistan's federal parliament.",
+   "Describe the administrative relationship between the Federation and the Provinces in Pakistan.",
+   "Outline the structure and constitutional role of the superior judiciary in Pakistan.",
+   "Why is an effective local government system essential for grassroots democracy and service delivery?",
+   "Name major mineral and energy resources of Pakistan and their economic significance.",
+   "Identify key challenges facing Pakistan's agricultural sector and suggest two modern remedies.",
+   "Explain the role of Small and Medium Enterprises (SMEs) and cottage industries in Pakistan's economy.",
+   "How does CPEC contribute to Pakistan's transport infrastructure and energy capacity?",
+   "Outline the main tiers of Pakistan's education system and the importance of technical/vocational training.",
+   "Identify three major problems in Pakistan's education sector and measures to improve literacy.",
+   "Explain the role of sports in promoting youth health, national unity, and international goodwill.",
+   "Highlight Pakistan's potential for religious, cultural, and northern mountain tourism.",
+   "State four guiding principles and objectives of Pakistan's foreign policy.",
+   "Summarize the strategic and economic dimensions of Pakistan-China relations.",
+   "Describe Pakistan's role in the United Nations (UN) peacekeeping missions and the OIC.",
+   "Outline Pakistan's relations with neighboring and Gulf countries in promoting regional trade and stability."
+  ],
+  "long": [
+   "Discuss Islam as the ideological basis of Pakistan in light of the Qur'an, Sunnah, statements of Quaid-e-Azam and Allama Iqbal, and the model of Riyasat-e-Madina.",
+   "Compare the constitutional milestones of 1949 (Objectives Resolution), 1956, 1962, and 1973, highlighting how parliamentary democracy and federalism evolved in Pakistan.",
+   "Describe Pakistan's federal, provincial, judicial, and local administrative structures and explain how coordination is maintained between the centre and provinces.",
+   "Analyze Pakistan's natural, agricultural, mineral, and energy resources and propose a comprehensive strategy for sustainable industrial and economic growth.",
+   "Examine the current state of education, sports, and tourism in Pakistan, identifying structural challenges and policy reforms to unlock human and economic potential.",
+   "Evaluate the determinants and guiding principles of Pakistan's foreign policy, with special reference to China, the Muslim world (OIC), neighboring states, and the United Nations.",
+   "Discuss the constitutional safeguards for fundamental rights, rule of law, and minority rights under the 1973 Constitution of Pakistan.",
+   "Assess the economic and geostrategic significance of Pakistan's location and connectivity initiatives such as CPEC and Gwadar Port."
   ]
  }
 }

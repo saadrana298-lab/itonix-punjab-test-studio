@@ -1,53 +1,40 @@
-# Maintenance and release process
+# Maintenance, Migration, and Release Runbook (ITONIX Test Studio v3)
 
-## Storage and environments
+## Storage, environments, and strict isolation
 
-Local installations use SQLite. Vercel uses Neon PostgreSQL for accounts, sessions,
-rate limits, saved papers, custom questions and book metadata. Reference PDFs use
-private Vercel Blob storage. Production and preview/development have separate
-databases, file stores and signing keys. Production functions and storage use sin1.
-The app refuses to run on Vercel without a durable database and stable signing key.
+- **Local development:** SQLite (`PTS_DATA_DIR/studio.sqlite3`), local `.session-key`, local `private_receipts/`, local `private_logos/`, and optional explicit `PTS_MAIL_PROVIDER=dev_outbox` (which is hard-blocked in production and on Vercel).
+- **Preview / Staging (Vercel):** Dedicated preview Neon PostgreSQL (`DATABASE_URL`), dedicated private Vercel Blob store (`BLOB_READ_WRITE_TOKEN`), dedicated preview `SECRET_KEY`, and sandbox/non-production SMTP credentials. **Never point preview or `PTS_TEST_DATABASE_URL` at production.**
+- **Production (Vercel `sin1`):** Dedicated production Neon PostgreSQL, dedicated private Vercel Blob store (reference PDFs, private payment receipts, sanitized custom logos), dedicated `SECRET_KEY` (>=32 chars), canonical `PTS_APP_BASE_URL=https://edu.itonixsolutions.com`, real SMTP credentials, and read-only Google Drive Service Account credentials (`drive.readonly`) shared with folder `19dv241mY6lhMMCa6ARYEPdFe7C-SvgCv`.
+- The app refuses to start on Vercel without a durable `DATABASE_URL`, stable `SECRET_KEY`, and rejects `dev_outbox` email mode or untrusted `Host` header auth-link construction.
 
-## Checks
+## Automated checks and quality gates
 
-Every push to main and every pull request runs the backend, authentication,
-security and PDF tests on Python 3.12 and 3.13, plus a question-bank structure check.
-Each CI test job starts an isolated PostgreSQL 17 service and runs real persistence,
-ownership, session revocation, concurrency and transaction rollback tests.
-The security job audits pinned runtime dependencies and blocks medium/high Bandit
-findings. Low-severity findings remain visible in Bandit's output and require
-review; they are not a claim that the application is vulnerability-free.
-Weekly runs recheck dependencies against newly published advisories.
-Dependabot proposes Python dependency and GitHub Action updates weekly.
+Every push to `main` or `feature/**` and every pull request runs `.github/workflows/ci.yml`:
+1. **Backend, Auth, RBAC, Billing, Snapshot, Reviewed Bank, Patterns, Branding, Urdu PDF, and Release-Hardening tests** on Python 3.12 and 3.13.
+2. **Real PostgreSQL 17 integration & concurrency tests** (`tests/test_postgres.py`): persistence, ownership, session revocation, concurrent quota boundary reservation, duplicate payment approval race, concurrent draft optimistic locking, and transaction rollback.
+3. **Question-bank structural check:** `python scripts/check_bank.py` (all 68 level/subject combinations).
+4. **Dependency vulnerability audit:** `python -m pip_audit -r requirements.txt --strict`.
+5. **Static security analysis:** `python -m bandit -r src -ll` (blocks Medium and High findings; Low findings remain visible for review).
+6. **Lint / bug check:** `python -m ruff check --select E9,F,B src tests` (recommended locally before opening PRs).
 
-## Vercel release pipeline
+Weekly scheduled runs re-audit pinned dependencies against new advisories; Dependabot proposes weekly Python and GitHub Actions updates.
 
-1. Create a branch, make changes, and open a pull request.
-2. Wait for the `Quality gate` check. A GitHub branch rule requiring it is also
-   recommended; that optional repository rule is not configured by this code.
-3. Vercel's connected Git integration creates preview deployments.
-4. The configured Vercel `GitHub quality gate` deployment check requires the
-   GitHub Actions job named `Quality gate` before production alias assignment.
-5. Verify the preview, including saved-paper ownership and PDF export.
-6. Merge the reviewed change. Vercel builds main and assigns the production
-   domain only after the required checks pass.
+## Schema migrations (v1 → v7 additive roadmap)
 
-The workflow files alone do not enforce these project settings. When moving to a
-new Vercel project, recreate the production check with source `git-provider`,
-provider `github`, external check name `Quality gate`, requires `none`, blocking
-stage `deployment-alias`, target `production`, and timeout 1800 seconds.
-No Vercel deployment token belongs in source control. Native Git integration
-avoids storing a personal Vercel token in GitHub Actions.
+`scripts/migrate.py` applies all additive schema migrations up to `CURRENT_SCHEMA_VERSION = 7` idempotently under a PostgreSQL advisory lock (`pg_advisory_lock`):
+- **v1:** `users`, `sessions`, `papers`, `rate_limits`, `books`, `custom_questions`
+- **v2:** named platform roles & account lifecycle on `users`, `active_institute_id` on `sessions`, `institute_id` on `papers`, `auth_tokens`, `institutes`, `institute_members`, `audit_events` (backfills pre-v2 users with `created_at` and `free_cycle_anchor_at`)
+- **v3:** `plans`, `billing_settings`, `subscriptions`, `payment_submissions`, `payment_events`, `generation_requests` (paid plans start with `billing_enabled=0` and `price_minor=NULL` until configured by admin)
+- **v4:** `paper_documents`, `paper_revisions` (immutable paper snapshots; legacy `papers` remain fully readable)
+- **v5:** `library_books`, `drive_sync_runs`, `questions` (structured reviewed question bank & resumable Drive metadata sync)
+- **v6:** `paper_patterns`, `paper_sets`, additive `paper_set_id` & `version_label` on `paper_documents`
+- **v7:** `branding_profiles`, additive `show_marking_table` & `branding_snapshot_json` on `paper_documents`
 
-## Schema changes and cloud verification
+Cloud application startup never runs DDL implicitly or falls back to SQLite.
 
-`scripts/migrate.py` applies the additive version 1 schema and is safe to repeat.
-It requires DATABASE_URL and serializes migration runners. Cloud application
-startup does not create tables or silently switch to a local database.
+### Preview migration rehearsal (mandatory before production release)
 
-After linking the intended Vercel project, pull development values into ignored
-`.env.local`. Never print that file or commit it. In PowerShell, use the current
-Vercel CLI and the project's Python environment:
+After linking the intended Vercel project, pull **preview/development** values into ignored `.env.local` (never print or commit it):
 
 ```powershell
 vercel env pull .env.local --yes
@@ -56,40 +43,48 @@ python -m dotenv -f .env.local run -- python scripts/migrate.py
 python -m dotenv -f .env.local run -- python scripts/check_cloud.py
 ```
 
-The storage check creates one temporary PDF and metadata row, verifies the exact
-download and anonymous-access denial, and removes both afterward. Use preview
-credentials for this check. Run the pytest suite against an isolated Postgres
-database by setting PTS_TEST_DATABASE_URL; each test creates and removes only its
-own uniquely named schema. Never point that variable at production.
+Bootstrap the initial platform `super_admin` once on a fresh or pre-v2 database (only succeeds when zero active `super_admin` accounts exist):
 
-For an approved schema change, pull production values into ignored
-`.env.production`, then run only the migration command with that file. Apply
-backward-compatible changes before promoting the application. Do not automatically
-run destructive migrations from preview builds or unreviewed pull requests.
+```powershell
+python -m dotenv -f .env.local run -- python scripts/bootstrap_admin.py --email admin@example.com
+```
 
-## Data and recovery
+Verify the preview deployment end-to-end before merging:
+- Existing account sign-in, email verification & password reset links (using real sandbox SMTP), and legacy saved-paper opening.
+- Free quota counter, 15/30-day cycle enforcement, zero-credit edit/reopen/download, and manual billing review queue (receipt upload/download isolation, duplicate-approval 409).
+- Paper editor (`409` conflict guard, finalized lock), Pattern Builder (`Attempt any N of M`), and A/B/C multi-version synchronized keys.
+- Custom Premium/Institute branding, sanitized PNG logo, Urdu Nastaliq PDF visual inspection, and optional blank marking table (confirming all 8 numeric cells are strictly empty).
+- Admin Google Drive read-only sync against the textbook folder.
 
-Keep production and preview databases separate. Never test against real user data.
-Back up durable data before a schema change. Keep schema migrations compatible
-with both the old and new application during a rollout. Rolling back application
-code does not roll back the database.
+### Production migration and rollout
 
-For a local installation, back up the configured data directory while writes are
-paused, including studio.sqlite3, the session key and uploaded books.
-For Vercel, export database backups with pg_dump using a protected connection
-configuration. Copy important reference PDFs to a separate backup location.
-Free-plan retention and recovery options can be limited. A restore drill and an
-automated backup schedule still need to be set up for business operation.
+1. **Back up production first** (see *Backup and recovery* below).
+2. Pull production environment values into ignored `.env.production` and run **only** the additive migration:
+   ```powershell
+   python -m dotenv -f .env.production run -- python scripts/migrate.py
+   ```
+3. Promote the reviewed release via Vercel's Git integration once GitHub Actions `Quality gate` passes.
+4. Configure real plan prices and payment instructions in `/admin/billing` **before** enabling paid checkout.
+5. Verify sign-in, saved papers, paper generation, and English + Urdu PDF downloads in production.
 
-For a failed release, select the last known-good deployment in Vercel and roll
-back. Verify sign-in, generation, saving and PDF download afterward. Investigate
-the failure and restore normal promotion only after the fix passes checks.
+## Backup and recovery
 
-## Security and content maintenance
+- **Local installation:** Pause writes and back up `PTS_DATA_DIR` (`studio.sqlite3`, `.session-key`, `books/`, `private_receipts/`, `private_logos/`).
+- **Production (Neon PostgreSQL):** Export logical backups with `pg_dump --format=custom` before every schema migration and on a scheduled cadence, stored in an isolated backup location. Verify restore drills periodically in a non-production database.
+- **Private Blob files:** Periodically back up reference PDFs, private payment receipts, and custom logos from the production Blob store to a separate private archive.
 
-Review Dependabot pull requests, dependency audit failures, and authentication
-failures promptly. Rotate exposed secrets; invalidate affected sessions.
-The product currently has no email verification or self-service password recovery.
-Teacher review of question accuracy and syllabus alignment remains necessary.
-Cloud uploads must be smaller than 4 MB, including multipart overhead. Split
-larger PDFs into chapters. Uploaded books are references; extraction is not automatic.
+## Rollback procedure
+
+> **Important:** Rolling back application code in Vercel **does not** roll back additive database schema changes (`schema_version = 7`). Because all v2–v7 schema changes are strictly additive and preserve v1 columns/tables (`users`, `sessions`, `papers`, `books`, `custom_questions`), rolling back to the previous application deployment remains safe without dropping tables.
+
+1. In Vercel, promote the last known-good deployment to production immediately.
+2. Verify sign-in, existing saved papers, paper generation, and PDF export.
+3. For local git version comparison or phase-level rollback, use the tagged phase checkpoints (`v3.0.0-phase3` through `v3.0.0-phase8-rc1`).
+4. Never run destructive `DROP TABLE` / `DROP COLUMN` statements during an incident; investigate in preview and roll forward with a tested fix.
+
+## Security and operational hygiene
+
+- **Secrets & logs:** Never commit `.env*` files, SMTP passwords, Service Account JSON, or `BLOB_READ_WRITE_TOKEN`. Audit logs automatically scrub sensitive keys; never log raw tokens, receipts, or credentials.
+- **Admin access:** Shared `PTS_ADMIN_PASSWORD` elevation is permanently retired. Use named accounts with least-privilege roles (`super_admin`, `platform_admin`, `billing_reviewer`, `content_reviewer`); the system blocks demoting or suspending the final active platform administrator.
+- **Upload limits:** Cloud multipart requests on Vercel must stay under 4 MB (receipts capped at 3.5 MB; custom logos capped at 2 MB PNG/JPEG/WebP re-encoded via Pillow; SVG and remote URLs rejected).
+- **Content governance:** Uploaded or Drive-synced textbook PDFs are catalogued as `draft` references only; question extraction is not automatic, and structured questions require explicit reviewer sign-off (`reviewed`) before appearing in `reviewed_only` papers.

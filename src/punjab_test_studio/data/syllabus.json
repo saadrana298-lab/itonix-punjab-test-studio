@@ -108,51 +108,59 @@
  },
  "10": {
   "Mathematics": [
-   "Quadratic Equations",
-   "Theory of Quadratic Equations",
-   "Variations",
-   "Partial Fractions",
-   "Sets and Functions",
-   "Basic Statistics",
-   "Introduction to Trigonometry",
-   "Projection of a Side of a Triangle",
-   "Chords of a Circle",
-   "Tangent to a Circle",
-   "Chords and Arcs",
-   "Angle in a Segment",
-   "Practical Geometry"
+   "Complex Numbers",
+   "Quadratic Equations and Inequalities",
+   "Matrices and Determinants",
+   "Functions and Graphs",
+   "Algebraic Fractions",
+   "Vectors in Plane",
+   "Trigonometry",
+   "Chords and Arcs of a Circle",
+   "Tangent and Angles of a Circle",
+   "Practical Geometry of Circles",
+   "Information Handling",
+   "Probability"
   ],
   "Physics": [
-   "Simple Harmonic Motion and Waves",
+   "Thermal Physics",
+   "Transfer of Thermal Energy",
+   "Waves",
    "Sound",
-   "Geometrical Optics",
+   "Light",
    "Electrostatics",
-   "Current Electricity",
+   "Electricity",
    "Electromagnetism",
-   "Basic Electronics",
-   "Information and Communication Technology",
-   "Atomic and Nuclear Physics"
+   "Electromagnetic Induction and Electromagnetic Waves",
+   "Electronics",
+   "Atomic and Nuclear Physics",
+   "Space and Environment"
   ],
   "Chemistry": [
-   "Chemical Equilibrium",
-   "Acids, Bases and Salts",
+   "States of Matter and Phase Changes",
+   "Stoichiometry",
+   "Electrochemistry",
+   "Reaction Kinetics",
+   "Salts",
+   "Nitrogen and Sulphur",
+   "Water",
    "Organic Chemistry",
    "Hydrocarbons",
+   "Monohydroxy Alkanes or Alcohols",
+   "Carboxylic Acids",
    "Biochemistry",
-   "The Atmosphere",
-   "Water",
-   "Chemical Industries"
+   "Polymers"
   ],
   "Biology": [
-   "Gaseous Exchange",
-   "Homeostasis",
-   "Coordination and Control",
-   "Support and Movement",
+   "Human Digestive System",
+   "Human Respiratory System",
+   "Human Blood Circulatory System",
+   "Human Urinary System",
+   "Coordination",
    "Reproduction",
    "Inheritance",
-   "Man and His Environment",
    "Biotechnology",
-   "Pharmacology"
+   "Diseases and Immunity",
+   "Evolution"
   ],
   "English": [
    "Unit 1",
@@ -170,14 +178,14 @@
    "Writing Skills"
   ],
   "Computer Science": [
-   "Introduction to Programming",
-   "User Interaction",
-   "Conditional Logic",
-   "Data Structures",
-   "Functions",
-   "Introduction to Software Development",
-   "Introduction to Python",
-   "Emerging Technologies"
+   "Operating Systems: Structure and Services",
+   "System Recovery and Advanced Maintenance",
+   "Introduction to Python Programming",
+   "Control Structures in Python",
+   "Data Science",
+   "Introduction to Artificial Intelligence (AI) and Machine Learning (ML)",
+   "Applications of AI",
+   "Digital Entrepreneurship"
   ],
   "Urdu": [
    "سبق 1",
@@ -192,72 +200,87 @@
    "تحریر"
   ],
   "Islamiat": [
-   "قرآن و سنت",
-   "ایمان و عبادات",
-   "اخلاقیات",
-   "سیرت النبی ﷺ",
-   "حقوق العباد",
-   "اسلامی معاشرت"
+   "قرآن مجید و حدیث نبوی ﷺ",
+   "ایمانیات و عبادات",
+   "سیرت نبوی ﷺ",
+   "اخلاق و آداب",
+   "حسن معاشرت و معاملات",
+   "ہدایت کے سرچشمے اور مشاہیر اسلام",
+   "اسلامی تعلیمات اور عصر حاضر کے تقاضے"
   ],
   "Pakistan Studies": [
    "Ideological Basis of Pakistan",
    "Pakistan Movement",
-   "Land and Climate",
-   "Population and Society",
-   "Economic Development",
-   "Foreign Relations"
+   "History of Pakistan (1947-Uptill Now) and Constitutional Development in Pakistan",
+   "Geography of Pakistan",
+   "Pakistan and International Affairs",
+   "Resources and Economic Development of Pakistan",
+   "Population, Society and Cultural Diversity in Pakistan",
+   "Women Empowerment in Pakistan"
   ]
  },
  "11": {
   "Mathematics": [
-   "Number Systems",
-   "Sets, Functions and Groups",
+   "Complex Numbers",
+   "Functions and Graphs",
+   "Theory of Quadratic Functions",
    "Matrices and Determinants",
-   "Quadratic Equations",
    "Partial Fractions",
    "Sequences and Series",
-   "Permutation, Combination and Probability",
-   "Mathematical Induction and Binomial Theorem",
-   "Fundamentals of Trigonometry",
+   "Permutations and Combinations",
+   "Mathematical Inductions and Binomial Theorem",
+   "Division of Polynomials",
    "Trigonometric Identities",
-   "Trigonometric Functions and Graphs",
-   "Application of Trigonometry",
-   "Inverse Trigonometric Functions",
-   "Solutions of Trigonometric Equations"
+   "Trigonometric Functions and their Graphs",
+   "Limit and Continuity",
+   "Differentiation",
+   "Vectors in Space"
   ],
   "Physics": [
    "Measurements",
-   "Vectors and Equilibrium",
-   "Motion and Force",
-   "Work and Energy",
-   "Rotational and Circular Motion",
-   "Fluid Dynamics",
-   "Oscillations",
-   "Waves",
-   "Physical Optics",
-   "Thermodynamics"
+   "Force and Motion",
+   "Circular and Rotational Motion",
+   "Work, Energy and Power",
+   "Solids and Fluid Dynamics",
+   "Heat and Thermodynamics",
+   "Waves and Vibrations",
+   "Physical Optics and Gravitational Waves",
+   "Electrostatics and Current Electricity",
+   "Electromagnetism",
+   "Special Theory of Relativity",
+   "Nuclear and Particle Physics"
   ],
   "Chemistry": [
-   "Stoichiometry",
+   "Periodic Table and Periodic Properties",
    "Atomic Structure",
    "Chemical Bonding",
-   "States of Matter: Gases",
-   "States of Matter: Liquids and Solids",
+   "Stoichiometry",
+   "States and Phases of Matter",
    "Chemical Energetics",
+   "Reaction Kinetics",
    "Chemical Equilibrium",
-   "Solutions and Electrochemistry"
+   "Acid-Base Chemistry",
+   "Electrochemistry",
+   "Hydrocarbons",
+   "Nitrogen and Sulfur",
+   "Halogens",
+   "Atmosphere",
+   "Basic Separation Techniques",
+   "Lab Safety and Practical Skills"
   ],
   "Biology": [
-   "Biological Molecules",
+   "Biodiversity and Classification",
+   "Bacteria and Viruses",
+   "Cells and Subcellular Organelles",
+   "Molecular Biology",
    "Enzymes",
-   "Cell Structure and Function",
    "Bioenergetics",
-   "Nutrition in Plants",
-   "Nutrition in Man",
-   "Gaseous Exchange in Man",
-   "Transport in Plants",
-   "Transport in Man",
-   "Homeostasis"
+   "Structural and Computational Biology",
+   "Plant Physiology",
+   "Human Digestive System",
+   "Human Respiratory System",
+   "Human Circulatory System",
+   "Human Skeletal and Muscular Systems"
   ],
   "English": [
    "Unit 1",
@@ -275,15 +298,15 @@
    "Writing Skills"
   ],
   "Computer Science": [
-   "Introduction to Computer Systems",
-   "Computer Memory and Storage",
-   "Data Representation",
-   "Digital Logic and Gates",
-   "Operating Systems",
-   "Data Communication",
-   "Computer Networks",
-   "Problem Solving and Algorithms",
-   "Programming Fundamentals"
+   "Introduction to Software Development",
+   "Python Programming",
+   "Algorithms and Problem Solving",
+   "Computational Structures",
+   "Data Analytics",
+   "Emerging Technologies",
+   "Legal and Ethical Aspects of Computing System",
+   "Online Research and Digital Literacy",
+   "Entrepreneurship in Digital Age"
   ],
   "Urdu": [
    "سبق 1",
@@ -298,53 +321,73 @@
    "تحریر"
   ],
   "Islamiat": [
-   "قرآن و حدیث",
+   "قرآن مجید و حدیث نبوی ﷺ",
    "ایمانیات و عبادات",
-   "سیرت النبی ﷺ",
-   "اخلاق و معاملات",
-   "اسلامی تہذیب و تمدن",
-   "حقوق و فرائض"
+   "سیرت نبوی ﷺ",
+   "اخلاق و آداب",
+   "حسن معاملات و معاشرت",
+   "ہدایت کے سرچشمے اور مشاہیر اسلام",
+   "اسلامی تعلیمات اور عصر حاضر کے تقاضے"
   ]
  },
  "12": {
   "Mathematics": [
-   "Functions and Limits",
-   "Differentiation",
+   "Graphical Representation of Functions",
+   "Further Differentiation",
    "Integration",
-   "Introduction to Analytic Geometry",
-   "Linear Inequalities and Linear Programming",
-   "Conic Sections",
-   "Vectors"
+   "Differential Equations",
+   "Analytical Geometry",
+   "Conics",
+   "Kinematics",
+   "Numerical Solutions of Nonlinear Equations",
+   "Inverse Trigonometric Functions and Their Graphs",
+   "Solution of Trigonometric Equations",
+   "Vector Valued Functions and Their Derivatives"
   ],
   "Physics": [
+   "Thermal Physics",
+   "Simple Harmonic Motion",
+   "Physical Optics",
    "Electrostatics",
-   "Current Electricity",
-   "Electromagnetism",
-   "Electromagnetic Induction",
-   "Electronics",
-   "Dawn of Modern Physics",
-   "Atomic Spectra",
-   "Nuclear Physics"
+   "Alternating Current",
+   "Quantum Physics",
+   "Nuclear and Particle Physics",
+   "Medical Physics",
+   "Space and Environment"
   ],
   "Chemistry": [
-   "Periodic Trends and Transition Elements",
-   "s-Block and p-Block Elements",
-   "Organic Chemistry: Hydrocarbons",
-   "Alkyl Halides and Carbonyl Compounds",
-   "Carboxylic Acids and Macromolecules",
-   "Industrial and Environmental Chemistry",
-   "Analytical Chemistry"
+   "Group 2 Elements",
+   "Transition Metals",
+   "Basics of Organic Chemistry",
+   "Aromatic Hydrocarbons",
+   "Halogenoalkanes",
+   "Hydroxy Compounds",
+   "Carbonyl Compounds and Carboxylic Acids",
+   "Organic Nitrogen Compounds",
+   "Organic Synthesis",
+   "Polymers",
+   "Biochemistry",
+   "Chromatography",
+   "Spectroscopy-1",
+   "Spectroscopy-2 NMR",
+   "Materials and Energy",
+   "Medicine, Agriculture and Industry",
+   "Water"
   ],
   "Biology": [
-   "Homeostasis",
-   "Coordination and Control",
-   "Reproduction",
-   "Development and Ageing",
+   "Thermoregulation and Osmoregulation",
+   "Human Urinary System",
+   "Human Nervous System",
+   "Human Endocrine System",
+   "Human Reproductive Systems",
    "Inheritance",
-   "Chromosomal Theory and DNA",
-   "Evolution",
+   "Chromosome and DNA",
    "Biotechnology",
-   "Ecosystem and Environment"
+   "Immunity",
+   "Biostatistics",
+   "Pharmacology",
+   "Evolution",
+   "Ecology"
   ],
   "English": [
    "Unit 1",
@@ -357,18 +400,23 @@
    "Unit 8",
    "Unit 9",
    "Unit 10",
+   "Unit 11",
+   "Unit 12",
+   "Unit 13",
    "Grammar",
    "Translation",
    "Writing Skills"
   ],
   "Computer Science": [
-   "Data Basics and Databases",
-   "Data Structures",
-   "Object-Oriented Programming",
-   "Operating Systems",
    "Computer Networks",
-   "Web Development",
-   "Programming in Practice"
+   "Computational Thinking and Algorithms",
+   "Object Oriented Programming Using Python",
+   "Development of Graphical User Interface (GUI)",
+   "Code Testing and Debugging",
+   "Data and Analysis",
+   "Hypothesis Testing",
+   "Applications of Computer Science",
+   "Cybersecurity and Safe Digital Collaboration"
   ],
   "Urdu": [
    "سبق 1",
@@ -381,6 +429,14 @@
    "سبق 8",
    "قواعد",
    "تحریر"
+  ],
+  "Pakistan Studies": [
+   "Islam and Pakistan",
+   "Constitutional and Political Development in Pakistan",
+   "Pakistan's Administrative System",
+   "Resources and Economic Development of Pakistan",
+   "Education, Sports and Tourism in Pakistan",
+   "Pakistan and International Affairs"
   ],
   "Islamiat": [
    "قرآن و سنت",
@@ -393,31 +449,31 @@
  },
  "ics1": {
   "Computer Science": [
-   "Overview of Computer Systems",
-   "Computer Memory",
-   "Data Representation",
-   "Digital Logic Design",
-   "Operating Systems",
-   "Data Communication",
-   "Computer Networks",
-   "Problem Solving",
-   "Programming Fundamentals (C Language)"
+   "Introduction to Software Development",
+   "Python Programming",
+   "Algorithms and Problem Solving",
+   "Computational Structures",
+   "Data Analytics",
+   "Emerging Technologies",
+   "Legal and Ethical Aspects of Computing System",
+   "Online Research and Digital Literacy",
+   "Entrepreneurship in Digital Age"
   ],
   "Mathematics": [
-   "Number Systems",
-   "Sets, Functions and Groups",
+   "Complex Numbers",
+   "Functions and Graphs",
+   "Theory of Quadratic Functions",
    "Matrices and Determinants",
-   "Quadratic Equations",
    "Partial Fractions",
    "Sequences and Series",
-   "Permutation, Combination and Probability",
-   "Mathematical Induction and Binomial Theorem",
-   "Fundamentals of Trigonometry",
+   "Permutations and Combinations",
+   "Mathematical Inductions and Binomial Theorem",
+   "Division of Polynomials",
    "Trigonometric Identities",
-   "Trigonometric Functions and Graphs",
-   "Application of Trigonometry",
-   "Inverse Trigonometric Functions",
-   "Solutions of Trigonometric Equations"
+   "Trigonometric Functions and their Graphs",
+   "Limit and Continuity",
+   "Differentiation",
+   "Vectors in Space"
   ],
   "Statistics": [
    "Introduction to Statistics",
@@ -429,15 +485,17 @@
   ],
   "Physics": [
    "Measurements",
-   "Vectors and Equilibrium",
-   "Motion and Force",
-   "Work and Energy",
-   "Rotational and Circular Motion",
-   "Fluid Dynamics",
-   "Oscillations",
-   "Waves",
-   "Physical Optics",
-   "Thermodynamics"
+   "Force and Motion",
+   "Circular and Rotational Motion",
+   "Work, Energy and Power",
+   "Solids and Fluid Dynamics",
+   "Heat and Thermodynamics",
+   "Waves and Vibrations",
+   "Physical Optics and Gravitational Waves",
+   "Electrostatics and Current Electricity",
+   "Electromagnetism",
+   "Special Theory of Relativity",
+   "Nuclear and Particle Physics"
   ],
   "English": [
    "Unit 1",
@@ -467,31 +525,39 @@
    "تحریر"
   ],
   "Islamiat": [
-   "قرآن و حدیث",
+   "قرآن مجید و حدیث نبوی ﷺ",
    "ایمانیات و عبادات",
-   "سیرت النبی ﷺ",
-   "اخلاق و معاملات",
-   "اسلامی تہذیب و تمدن",
-   "حقوق و فرائض"
+   "سیرت نبوی ﷺ",
+   "اخلاق و آداب",
+   "حسن معاملات و معاشرت",
+   "ہدایت کے سرچشمے اور مشاہیر اسلام",
+   "اسلامی تعلیمات اور عصر حاضر کے تقاضے"
   ]
  },
  "ics2": {
   "Computer Science": [
-   "Object-Oriented Programming",
-   "Data Structures",
-   "Database Systems",
-   "Computer Networks (Advanced)",
-   "Web Development",
-   "Software Development"
+   "Computer Networks",
+   "Computational Thinking and Algorithms",
+   "Object Oriented Programming Using Python",
+   "Development of Graphical User Interface (GUI)",
+   "Code Testing and Debugging",
+   "Data and Analysis",
+   "Hypothesis Testing",
+   "Applications of Computer Science",
+   "Cybersecurity and Safe Digital Collaboration"
   ],
   "Mathematics": [
-   "Functions and Limits",
-   "Differentiation",
+   "Graphical Representation of Functions",
+   "Further Differentiation",
    "Integration",
-   "Introduction to Analytic Geometry",
-   "Linear Inequalities and Linear Programming",
-   "Conic Sections",
-   "Vectors"
+   "Differential Equations",
+   "Analytical Geometry",
+   "Conics",
+   "Kinematics",
+   "Numerical Solutions of Nonlinear Equations",
+   "Inverse Trigonometric Functions and Their Graphs",
+   "Solution of Trigonometric Equations",
+   "Vector Valued Functions and Their Derivatives"
   ],
   "Statistics": [
    "Random Variables",
@@ -503,14 +569,15 @@
    "Regression and Correlation"
   ],
   "Physics": [
+   "Thermal Physics",
+   "Simple Harmonic Motion",
+   "Physical Optics",
    "Electrostatics",
-   "Current Electricity",
-   "Electromagnetism",
-   "Electromagnetic Induction",
-   "Electronics",
-   "Dawn of Modern Physics",
-   "Atomic Spectra",
-   "Nuclear Physics"
+   "Alternating Current",
+   "Quantum Physics",
+   "Nuclear and Particle Physics",
+   "Medical Physics",
+   "Space and Environment"
   ],
   "English": [
    "Unit 1",
@@ -523,6 +590,9 @@
    "Unit 8",
    "Unit 9",
    "Unit 10",
+   "Unit 11",
+   "Unit 12",
+   "Unit 13",
    "Grammar",
    "Translation",
    "Writing Skills"
@@ -540,12 +610,12 @@
    "تحریر"
   ],
   "Pakistan Studies": [
-   "Ideological Basis of Pakistan",
-   "Pakistan Movement",
-   "Land and Climate",
-   "Population and Society",
-   "Economic Development",
-   "Foreign Relations"
+   "Islam and Pakistan",
+   "Constitutional and Political Development in Pakistan",
+   "Pakistan's Administrative System",
+   "Resources and Economic Development of Pakistan",
+   "Education, Sports and Tourism in Pakistan",
+   "Pakistan and International Affairs"
   ]
  },
  "olevel": {

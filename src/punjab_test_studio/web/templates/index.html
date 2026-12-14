@@ -1,20 +1,35 @@
 {% extends "base.html" %}
 {% block title %}New paper — ITONIX Test Studio{% endblock %}
 {% block content %}
-<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section><div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">Your workspace</span></div>
-<form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab &amp; Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section>
+{% if entitlement %}
+<div class="quota-strip no-print">
+  <div>
+    <strong>{{ entitlement.plan_name }}</strong>
+    {% if entitlement.unlimited %}
+      <span>Unlimited generation active · Expires {{ entitlement.expires_display }} ({{ entitlement.remaining_days }} day{{ '' if entitlement.remaining_days == 1 else 's' }} remaining)</span>
+    {% else %}
+      <span><strong>{{ entitlement.free_remaining }} / {{ entitlement.free_limit }}</strong> free papers remaining · Resets {{ entitlement.cycle_end_display }}</span>
+    {% endif %}
+    {% if entitlement.expired_notice %}<div class="muted">{{ entitlement.expired_notice }}</div>{% endif %}
+  </div>
+  <a class="button small" href="{{ url_for('billing.dashboard') }}">Manage plan</a>
+</div>
+{% endif %}
+<div class="section-heading"><div><span class="eyebrow dark">PAPER BUILDER</span><h2>Create a new assessment</h2><p>Configure the paper using the options below.</p></div><span class="step-chip">{{ g.workspace.institute.institute_name if g.workspace.mode == 'institute' else 'Personal workspace' }}</span></div>
+<form class="builder-form" method="post" action="{{ url_for('web.generate') }}" id="paper-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
   <div class="grid">
     <label>Level
       <select name="level" id="level">
         {% for level in levels %}
-        <option value="{{ level }}">{{ labels[level] }}</option>
+        <option value="{{ level }}" {% if level == selected_level %}selected{% endif %}>{{ labels[level] }}</option>
         {% endfor %}
       </select>
     </label>
     <label>Subject
       <select name="subject" id="subject">
         {% for subject in subjects %}
-        <option value="{{ subject }}">{{ subject }}</option>
+        <option value="{{ subject }}" {% if subject == selected_subject %}selected{% endif %}>{{ subject }}</option>
         {% endfor %}
       </select>
     </label>
@@ -27,8 +42,9 @@
     </label>
     <label>Medium
       <select name="medium" id="medium">
-        <option>English Medium</option>
-
+        <option value="English Medium" {% if selected_medium == 'English Medium' %}selected{% endif %}>English Medium</option>
+        <option value="Urdu Medium" {% if selected_medium == 'Urdu Medium' %}selected{% endif %}>Urdu Medium (Nastaliq RTL layout — does not translate English questions)</option>
+        <option value="Bilingual" {% if selected_medium == 'Bilingual' %}selected{% endif %}>Bilingual (Urdu + English)</option>
       </select>
     </label>
   </div>
@@ -71,12 +87,20 @@
         <input type="number" name="short_count" id="short_count"
                value="10" min="0" max="100">
       </label>
+      <label>Attempt any (short, blank = all)
+        <input type="number" name="attempt_short" id="attempt_short"
+               placeholder="All" min="1" max="100">
+      </label>
       <label>Marks per short
         <input type="number" name="short_marks" value="2" min="1" max="20">
       </label>
       <label>Long questions (0–40)
         <input type="number" name="long_count" id="long_count"
                value="3" min="0" max="40">
+      </label>
+      <label>Attempt any (long, blank = all)
+        <input type="number" name="attempt_long" id="attempt_long"
+               placeholder="All" min="1" max="40">
       </label>
       <label>Marks per long
         <input type="number" name="long_marks" value="5" min="1" max="40">
@@ -97,8 +121,42 @@
     <label>Passing marks (%)
       <input type="number" name="passing" value="40" min="1" max="100">
     </label>
+    <label>Question source
+      <select name="generation_mode" id="generation_mode">
+        {% if not config.CURRENT_TEXTBOOKS_ONLY %}<option value="legacy_practice">Legacy practice bank (may include generated fallback)</option>{% endif %}
+        <option value="reviewed_only">Reviewed textbook questions only (current editions when required)</option>
+      </select>
+    </label>
+    <label>Textbook edition filter (optional, for reviewed bank)
+      <input type="text" name="edition" placeholder="e.g. New SNC 2023" maxlength="120">
+    </label>
+    {% if saved_patterns %}
+    <label>Use saved pattern template (optional)
+      <select name="pattern_id" id="pattern_id">
+        <option value="">— Custom settings above —</option>
+        {% for pat in saved_patterns %}
+          <option value="{{ pat.id }}">{{ pat.name }} ({{ labels.get(pat.level, pat.level) }} · {{ pat.subject }} · {{ pat.total_marks }} marks)</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Paper versions (A / B / C)
+      <select name="version_count" id="version_count">
+        <option value="1">1 version (Single paper · 1 credit)</option>
+        <option value="2">2 versions (Version A &amp; B · 2 credits)</option>
+        <option value="3">3 versions (Version A, B &amp; C · 3 credits)</option>
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="use_alternate_questions" value="1">
+      Use alternate questions across versions (when enough reviewed material exists)
+    </label>
+    <label class="check">
+      <input type="checkbox" name="show_marking_table" value="1" id="show_marking_table">
+      Show marking table in paper header
+    </label>
   </div>
 
-  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small>Your selection will be used to generate a new question paper.</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
+  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small id="credit-cost-note">{% if entitlement and not entitlement.unlimited %}Cost: <strong id="credit-cost-count">1</strong> free credit (<span id="credit-remaining">{{ entitlement.free_remaining }}</span> of {{ entitlement.free_limit }} remaining). Each version (A/B/C) uses 1 credit; reopening, editing or downloading never uses credits.{% else %}Included in your active {{ entitlement.plan_name if entitlement else 'plan' }} (unlimited generation).{% endif %}</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
 </form>
 {% endblock %}

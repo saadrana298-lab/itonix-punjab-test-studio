@@ -3,45 +3,77 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <span class="eyebrow dark">LIBRARY</span>
-    <h1>Saved tests</h1>
-    <p>Papers you saved from the generator.</p>
+    <span class="eyebrow dark">{{ 'INSTITUTE LIBRARY' if g.workspace.mode == 'institute' else 'PERSONAL LIBRARY' }}</span>
+    <h1>Saved tests &amp; drafts</h1>
+    <p>Reopening, editing drafts, printing, or re-downloading any paper never consumes a credit.</p>
   </div>
   <a class="button primary" href="{{ url_for('web.index') }}">✦ New paper</a>
 </div>
 
+{% if documents %}
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Paper Drafts &amp; Finalized Snapshots</h2></div>
+  <table class="saved">
+    <thead>
+      <tr><th>Level</th><th>Subject</th><th>Title</th><th>Status</th><th>Marks</th><th>Updated (PKT)</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td>{{ d.clsLabel }}</td>
+        <td>{{ d.subject }}</td>
+        <td><strong>{{ d.title }}</strong><br><small class="muted">{{ d.mcq_count }} MCQ · {{ d.short_count }} short · {{ d.long_count }} long</small></td>
+        <td><span class="badge {{ 'ok' if d.status == 'finalized' else 'warn' }}">{{ d.status|capitalize }} · v{{ d.revision }}</span></td>
+        <td>{{ d.total_marks }}</td>
+        <td class="nowrap">{{ d.updated_display }}</td>
+        <td class="row-actions">
+          <a class="button small" href="{{ url_for('web.paper', token=d.public_id) }}">Open</a>
+          {% if d.status == 'draft' %}
+            <a class="button small primary" href="{{ url_for('web.paper_edit_page', public_id=d.public_id) }}">Edit</a>
+          {% endif %}
+          <form method="post" data-confirm="Delete this paper document?" action="{{ url_for('web.document_delete', public_id=d.public_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="danger small">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
 {% if saved %}
-<div class="card table-wrap">
-<table class="saved">
-  <thead>
-    <tr><th>#</th><th>Level</th><th>Subject</th><th>Title</th>
-        <th>Marks</th><th>Questions</th><th></th></tr>
-  </thead>
-  <tbody>
-    {% for item in saved %}
-    <tr>
-      <td>{{ loop.index }}</td>
-      <td>{{ item.clsLabel }}</td>
-      <td>{{ item.subject }}</td>
-      <td>{{ item.title }}</td>
-      <td>{{ item.marks }}</td>
-      <td class="nowrap">{{ item.mcqs|length }} MCQ · {{ item.shorts|length }} short ·
-          {{ item.longs|length }} long</td>
-      <td class="row-actions"><a class="button small" href="{{ url_for('web.saved_open', index=loop.index0) }}">Open</a>
-        <form method="post" data-confirm="Delete this saved test?"
-              action="{{ url_for('web.saved_delete', index=loop.index0) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="danger small">Delete</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Saved Snapshots Library</h2></div>
+  <table class="saved">
+    <thead>
+      <tr><th>#</th><th>Level</th><th>Subject</th><th>Title</th><th>Marks</th><th>Questions</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in saved %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item.clsLabel }}</td>
+        <td>{{ item.subject }}</td>
+        <td>{{ item.title }}</td>
+        <td>{{ item.marks }}</td>
+        <td class="nowrap">{{ item.mcqs|length }} MCQ · {{ item.shorts|length }} short · {{ item.longs|length }} long</td>
+        <td class="row-actions">
+          <a class="button small" href="{{ url_for('web.saved_open', index=loop.index0) }}">Open</a>
+          <form method="post" data-confirm="Delete this saved test?" action="{{ url_for('web.saved_delete', index=loop.index0) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="danger small">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
 {% else %}
 <div class="card empty">
-  <p>No saved tests yet. Generate a paper and choose
-  <strong>Save to library</strong>.</p>
+  <p>No saved tests yet. Open any paper and choose <strong>Save to library</strong>.</p>
 </div>
 {% endif %}
 {% endblock %}

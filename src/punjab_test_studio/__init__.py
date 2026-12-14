@@ -14,7 +14,7 @@ Papers contain questions only; no answer space is left. The answer key
 is produced separately.
 """
 
-__version__ = "2.5.0"
+__version__ = "3.0.0rc1"
 
 from .core import generate_paper, key_text, paper_text  # noqa: E402
 

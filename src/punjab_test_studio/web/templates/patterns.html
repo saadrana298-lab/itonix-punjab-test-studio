@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Paper Patterns — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">PAPER PATTERN BUILDER</span>
+    <h1>Saved Paper Patterns</h1>
+    <p>Configure reusable compulsory and "Attempt any N out of M" templates for your {{ g.workspace.institute.institute_name if g.workspace.mode == 'institute' else 'personal' }} workspace. Marks are calculated strictly from required attempts.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('web.index') }}">Paper builder</a>
+</div>
+
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="card">
+  <h2>Create a pattern template</h2>
+  <form method="post" action="{{ url_for('web.patterns_create_page') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid">
+      <label>Template name<input type="text" name="name" required minlength="2" maxlength="120" placeholder="Class 9 Physics Full Book"></label>
+      <label>Level
+        <select name="level" required>
+          {% for lvl in levels %}<option value="{{ lvl }}">{{ labels[lvl] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Subject<input type="text" name="subject" required value="Physics"></label>
+      <label>Exam year (optional)<input type="text" name="exam_year" placeholder="2026" maxlength="32"></label>
+      <label>Time allowed (min)<input type="number" name="time_allowed" value="120" min="1" max="600"></label>
+      <label>Passing %<input type="number" name="passing_percent" value="40" min="1" max="100"></label>
+    </div>
+    <div class="grid">
+      <label>MCQs (compulsory)<input type="number" name="mcq_count" value="12" min="0" max="100"></label>
+      <label>Marks per MCQ<input type="number" name="mcq_marks" value="1" min="1" max="100"></label>
+      <label>Short printed (M)<input type="number" name="short_count" value="8" min="0" max="100"></label>
+      <label>Short attempt any (N)<input type="number" name="attempt_short" value="5" min="1" max="100"></label>
+      <label>Marks per short<input type="number" name="short_marks" value="2" min="1" max="100"></label>
+      <label>Long printed (M)<input type="number" name="long_count" value="3" min="0" max="40"></label>
+      <label>Long attempt any (N)<input type="number" name="attempt_long" value="2" min="1" max="40"></label>
+      <label>Marks per long<input type="number" name="long_marks" value="9" min="1" max="100"></label>
+    </div>
+    <button type="submit" class="primary">Save pattern template</button>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <table class="saved">
+    <thead><tr><th>Name</th><th>Level &amp; Subject</th><th>Sections &amp; Required Marks</th><th>Scope</th><th></th></tr></thead>
+    <tbody>
+      {% for pat in patterns %}
+      <tr>
+        <td><strong>{{ pat.name }}</strong>{% if pat.exam_year %}<br><small class="muted">Year: {{ pat.exam_year }}</small>{% endif %}</td>
+        <td>{{ labels.get(pat.level, pat.level) }} · {{ pat.subject }}<br><small class="muted">{{ pat.time_allowed }} min</small></td>
+        <td>
+          <strong>{{ pat.total_marks }} total marks</strong><br>
+          <small class="muted">
+            {% for s in pat.definition.sections %}
+              {{ s.kind|upper }}: {{ s.attempt_count }}/{{ s.print_count }} × {{ s.marks_each }} = {{ s.section_marks }}{% if not loop.last %} · {% endif %}
+            {% endfor %}
+          </small>
+        </td>
+        <td><span class="badge">{{ pat.scope }}</span></td>
+        <td class="row-actions">
+          <form method="post" action="{{ url_for('web.patterns_delete_page', pattern_id=pat.id) }}" data-confirm="Delete this saved pattern?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="danger small">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No saved pattern templates yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

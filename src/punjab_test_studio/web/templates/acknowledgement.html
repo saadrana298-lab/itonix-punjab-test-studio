@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Payment Acknowledgement {{ payment.acknowledgement_no }} — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="actions no-print toolbar">
+  <a class="button" href="{{ url_for('billing.dashboard') }}">← Back to billing</a>
+  <button type="button" class="primary" data-print>Print acknowledgement</button>
+</div>
+<article class="card auth-flow-card">
+  <span class="eyebrow dark">PAYMENT ACKNOWLEDGEMENT</span>
+  <h1>{{ payment.acknowledgement_no }}</h1>
+  <p class="muted">ITONIX Test Studio · By Itonix Solutions</p>
+  <table class="saved">
+    <tbody>
+      <tr><th>Account</th><td>{{ payment.payer_name }} ({{ payment.payer_email }})</td></tr>
+      {% if payment.institute_name %}<tr><th>Institute</th><td>{{ payment.institute_name }}</td></tr>{% endif %}
+      <tr><th>Plan</th><td>{{ payment.snapshot_plan_name }}</td></tr>
+      <tr><th>Plan price (at submission)</th><td>{{ payment.snapshot_price_display }}</td></tr>
+      <tr><th>Amount reported</th><td>{{ payment.paid_amount_display }}</td></tr>
+      <tr><th>Transaction reference</th><td><code>{{ payment.transaction_reference }}</code></td></tr>
+      <tr><th>Payment date</th><td>{{ payment.payment_date }}</td></tr>
+      <tr><th>Verified &amp; approved (PKT)</th><td>{{ payment.reviewed_display }}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted"><strong>Notice:</strong> This document is a payment acknowledgement confirming manual verification of a bank/wallet transfer for ITONIX Test Studio membership activation. It is not a tax invoice.</p>
+</article>
+{% endblock %}

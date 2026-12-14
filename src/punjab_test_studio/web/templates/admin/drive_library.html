@@ -1,0 +1,88 @@
+{% extends "admin/layout.html" %}
+{% block title %}Google Drive Library Sync — Admin Panel{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">GOOGLE DRIVE INTEGRATION</span>
+    <h1>Drive Library Synchronization</h1>
+    <p>Discover and review metadata from the configured private Google Drive textbook folder using read-only Service Account credentials.</p>
+  </div>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<aside class="review-note">
+  <strong>Important:</strong> Synchronizing the Google Drive library imports book metadata and Drive file references only. It does <strong>not</strong> copy 7.37 GB of PDFs into Git/Blob, and it does <strong>not</strong> run OCR or automatically extract questions. Missing books are flagged rather than deleted so existing paper provenance remains intact.
+</aside>
+
+<section class="card">
+  <h2>Sync Control</h2>
+  <p>Configured root folder ID: <code>{{ folder_id or 'Not configured (set PTS_GOOGLE_DRIVE_FOLDER_ID)' }}</code> · Service Account credentials: <span class="badge {{ 'ok' if has_credentials else 'warn' }}">{{ 'Configured server-side' if has_credentials else 'Not configured' }}</span></p>
+  <form method="post" action="{{ url_for('admin.drive_sync_trigger') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="primary" {% if not folder_id or not has_credentials %}disabled{% endif %}>↻ Sync / Resume Batch</button>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Recent Sync Runs</h2></div>
+  <table class="saved">
+    <thead><tr><th>Run</th><th>Status</th><th>Discovered</th><th>Added / Updated / Missing</th><th>Started (PKT)</th><th>Error</th></tr></thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td>#{{ r.id }}<br><small class="muted">{{ r.actor_email or 'System' }}</small></td>
+        <td><span class="badge {{ 'ok' if r.status == 'completed' else 'warn' }}">{{ r.status }}</span></td>
+        <td>{{ r.files_discovered }}</td>
+        <td>+{{ r.files_added }} / ~{{ r.files_updated }} / -{{ r.files_marked_missing }}</td>
+        <td class="nowrap">{{ r.started_display }}</td>
+        <td>{{ r.error_summary or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No Drive sync runs recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Synced Library Entries (Review Before Publishing)</h2></div>
+  <table class="saved">
+    <thead><tr><th>Book &amp; Drive Path</th><th>Sync / Publication</th><th>Metadata Review &amp; Publish</th></tr></thead>
+    <tbody>
+      {% for b in books %}
+      <tr>
+        <td><strong>{{ b.title }}</strong><br><code class="path">{{ b.drive_path or b.drive_file_id }}</code><br><small class="muted">Last seen: {{ b.last_seen_display }}</small></td>
+        <td><span class="badge {{ 'warn' if b.sync_status == 'missing' else 'ok' }}">{{ b.sync_status }}</span><br><span class="badge">{{ b.publication_status }}</span></td>
+        <td>
+          <form method="post" action="{{ url_for('admin.drive_book_review_page', book_id=b.id) }}" class="actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="title" class="inline-input" value="{{ b.title }}" required>
+            <input type="text" name="level" class="inline-num" value="{{ b.level }}" placeholder="Level">
+            <input type="text" name="subject" class="inline-input" value="{{ b.subject }}" placeholder="Subject">
+            <input type="text" name="edition" class="inline-input" value="{{ b.edition }}" placeholder="Edition">
+            <input type="text" name="medium" class="inline-input" value="{{ b.medium }}" placeholder="English Medium / Urdu Medium" aria-label="Medium">
+            <input type="url" name="edition_source_url" class="inline-input" value="{{ b.edition_source_url }}" placeholder="Official PECTAA/PCTB source URL" aria-label="Official edition source">
+            <label>Edition review
+              <select name="approve_current_edition">
+                <option value="0" {% if not b.current_edition_approved %}selected{% endif %}>Not approved as current</option>
+                <option value="1" {% if b.current_edition_approved %}selected{% endif %}>Verified current edition</option>
+              </select>
+            </label>
+            <select name="publication_status" class="inline-select">
+              <option value="draft" {% if b.publication_status == 'draft' %}selected{% endif %}>Draft</option>
+              <option value="published" {% if b.publication_status == 'published' %}selected{% endif %}>Published</option>
+              <option value="archived" {% if b.publication_status == 'archived' %}selected{% endif %}>Archived</option>
+            </select>
+            <button type="submit" class="small primary">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">No synced Drive books yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

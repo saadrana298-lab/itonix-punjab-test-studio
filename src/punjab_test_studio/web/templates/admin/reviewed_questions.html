@@ -1,0 +1,122 @@
+{% extends "admin/layout.html" %}
+{% block title %}Reviewed Question Bank — Admin Panel{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">TEXTBOOK QUALITY &amp; REVIEW</span>
+    <h1>Reviewed Question Bank</h1>
+    <p>Author structured questions with chapter, medium, edition, and source-book page references. Questions start as <strong>draft</strong> and enter reviewed-only generation only after explicit reviewer approval.</p>
+  </div>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="card">
+  <h2>Add structured textbook question (draft)</h2>
+  <form method="post" action="{{ url_for('admin.reviewed_questions_add') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid">
+      <label>Level
+        <select name="level" required>
+          {% for lvl in levels %}<option value="{{ lvl }}">{{ labels[lvl] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Subject<input type="text" name="subject" required placeholder="e.g. Physics"></label>
+      <label>Chapter (exact syllabus chapter)<input type="text" name="chapter" required placeholder="e.g. Kinematics"></label>
+      <label>Medium
+        <select name="medium">
+          <option>English Medium</option>
+          <option>Urdu Medium</option>
+          <option>Bilingual</option>
+        </select>
+      </label>
+      <label>Textbook edition<input type="text" name="textbook_edition" placeholder="e.g. New SNC 2023"></label>
+      <label>Source book (optional)
+        <select name="source_book_id">
+          <option value="">— None —</option>
+          {% for b in books %}<option value="{{ b.id }}">{{ b.title }} ({{ b.level or '?' }})</option>{% endfor %}
+        </select>
+      </label>
+      <label>Source page reference<input type="text" name="source_page_ref" placeholder="e.g. p. 42, Q3"></label>
+      <label>Kind
+        <select name="kind" id="q-kind">
+          <option value="mcq">MCQ</option>
+          <option value="short">Short</option>
+          <option value="long">Long</option>
+        </select>
+      </label>
+      <label>Default marks<input type="number" name="default_marks" value="1" min="1" max="100"></label>
+      <label>Difficulty
+        <select name="difficulty">
+          <option value="">Unspecified</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+    </div>
+    <label>Question wording<textarea name="prompt_text" rows="2" required></textarea></label>
+    <div id="add-question">
+      <div class="mcq-only grid">
+        <label>Option A<input type="text" name="option1"></label>
+        <label>Option B<input type="text" name="option2"></label>
+        <label>Option C<input type="text" name="option3"></label>
+        <label>Option D<input type="text" name="option4"></label>
+        <label>Exact correct answer text<input type="text" name="correct_answer"></label>
+      </div>
+    </div>
+    <button type="submit" class="primary">Save as draft</button>
+  </form>
+</section>
+
+<form method="get" class="card filter-bar">
+  <label>Level
+    <select name="level">
+      <option value="">All levels</option>
+      {% for lvl in levels %}<option value="{{ lvl }}" {% if level_filter == lvl %}selected{% endif %}>{{ labels[lvl] }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Subject<input type="text" name="subject" value="{{ subject_filter }}" placeholder="Physics"></label>
+  <label>Review status
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for st in ('draft', 'reviewed', 'rejected') %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="primary">Filter</button>
+</form>
+
+<section class="card table-wrap">
+  <table class="saved">
+    <thead>
+      <tr><th>Class / Subject / Chapter</th><th>Question &amp; Metadata</th><th>Status</th><th>Review Action</th></tr>
+    </thead>
+    <tbody>
+      {% for q in questions %}
+      <tr>
+        <td><strong>{{ labels.get(q.level, q.level) }} · {{ q.subject }}</strong><br><small class="muted">{{ q.chapter or 'No chapter' }}</small><br><span class="badge">{{ q.kind|upper }} · {{ q.medium }}</span></td>
+        <td>{{ q.prompt_text }}<br><small class="muted">Edition: {{ q.textbook_edition or '—' }} · Page: {{ q.source_page_ref or '—' }}{% if q.source_book_title %} · Book: {{ q.source_book_title }}{% endif %}</small></td>
+        <td><span class="badge {{ 'ok' if q.review_status == 'reviewed' else ('warn' if q.review_status == 'draft' else '') }}">{{ q.review_status }}</span>{% if q.reviewer_email %}<br><small class="muted">{{ q.reviewer_email }}<br>{{ q.reviewed_display }}</small>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.reviewed_questions_review', qid=q.id) }}" class="actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="decision" class="inline-select">
+              <option value="reviewed" {% if q.review_status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+              <option value="rejected" {% if q.review_status == 'rejected' %}selected{% endif %}>Rejected</option>
+              <option value="draft" {% if q.review_status == 'draft' %}selected{% endif %}>Draft</option>
+            </select>
+            <input type="text" name="note" class="inline-input" placeholder="Review note" value="{{ q.review_note }}">
+            <button type="submit" class="small primary">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No structured questions match this filter yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "admin/layout.html" %}
+{% block title %}Billing &amp; Plans — Admin Panel{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">MANUAL BILLING &amp; MEMBERSHIPS</span>
+    <h1>Billing &amp; Plans</h1>
+    <p>Verify manual payment submissions against bank/wallet records, manage 30-day memberships, and configure pricing.</p>
+  </div>
+</div>
+
+{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="card table-wrap">
+  <div class="card-pad actions">
+    <h2>Payment Review Queue</h2>
+    <a class="button small" href="{{ url_for('admin.billing_page') }}">All</a>
+    <a class="button small" href="{{ url_for('admin.billing_page', status='pending_review') }}">Pending</a>
+    <a class="button small" href="{{ url_for('admin.billing_page', status='needs_clarification') }}">Needs clarification</a>
+    <a class="button small" href="{{ url_for('admin.billing_page', status='approved') }}">Approved</a>
+  </div>
+  <table class="saved">
+    <thead>
+      <tr>
+        <th># / Submitted</th>
+        <th>User / Institute</th>
+        <th>Plan &amp; Price</th>
+        <th>Reference &amp; Paid</th>
+        <th>Status</th>
+        <th>Review Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td class="nowrap"><strong>#{{ p.id }}</strong><br><small class="muted">{{ p.created_display }}</small></td>
+        <td>{{ p.user_name }}<br><small class="muted">{{ p.user_email }}</small>{% if p.institute_name %}<br><span class="badge">{{ p.institute_name }}</span>{% endif %}</td>
+        <td>{{ p.snapshot_plan_name }}<br><small class="muted">{{ p.snapshot_price_display }}</small>{% if p.requested_seat_limit %}<br><span class="badge warn">Requested seats: {{ p.requested_seat_limit }}</span>{% endif %}</td>
+        <td><code>{{ p.transaction_reference }}</code><br>{{ p.paid_amount_display }} · {{ p.payment_date }}<br><a href="{{ url_for('billing.download_receipt', submission_id=p.id) }}">Download receipt</a></td>
+        <td>
+          <span class="badge {{ 'ok' if p.status == 'approved' else ('warn' if p.status in ('pending_review', 'needs_clarification') else '') }}">{{ p.status|replace('_', ' ') }}</span>
+          {% if p.acknowledgement_no %}<br><code>{{ p.acknowledgement_no }}</code>{% endif %}
+          {% if p.decision_reason %}<br><small class="muted">{{ p.decision_reason }}</small>{% endif %}
+        </td>
+        <td>
+          {% if p.status == 'pending_review' %}
+          <div class="stack">
+            <form method="post" action="{{ url_for('admin.billing_approve_page', submission_id=p.id) }}" class="actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="reason" class="inline-input" placeholder="Verification note" value="Verified in bank record">
+              <button type="submit" class="small primary">Approve</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.billing_decision_page', submission_id=p.id) }}" class="actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="decision" class="inline-select">
+                <option value="needs_clarification">Needs clarification</option>
+                <option value="rejected">Reject</option>
+              </select>
+              <input type="text" name="reason" class="inline-input" placeholder="Mandatory reason" required minlength="3">
+              <button type="submit" class="small danger">Submit</button>
+            </form>
+          </div>
+          {% else %}
+            <span class="muted">Processed {{ p.reviewed_display }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No payment submissions match this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-wrap">
+  <div class="card-pad"><h2>Active Subscriptions</h2></div>
+  <table class="saved">
+    <thead>
+      <tr>
+        <th>Scope</th>
+        <th>Account / Institute</th>
+        <th>Plan &amp; Source</th>
+        <th>Expires (PKT)</th>
+        <th>Remaining</th>
+        {% if can_configure_billing %}<th>Revoke</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in subscriptions %}
+      <tr>
+        <td><span class="badge">{{ s.scope_type }}</span></td>
+        <td>{{ s.institute_name if s.scope_type == 'institute' else s.user_email }}</td>
+        <td>{{ s.plan_code }} · <small class="muted">{{ s.source }}</small></td>
+        <td class="nowrap">{{ s.expires_display }}</td>
+        <td><span class="badge {{ 'warn' if s.is_expired_now else 'ok' }}">{{ 'Expired' if s.is_expired_now else (s.remaining_days|string + ' days') }}</span></td>
+        {% if can_configure_billing %}
+        <td>
+          <form method="post" action="{{ url_for('admin.billing_revoke_page', sub_id=s.id) }}" class="actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="reason" class="inline-input" placeholder="Revoke reason" required minlength="3">
+            <button type="submit" class="small danger">Revoke</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No active subscriptions.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if can_configure_billing %}
+<section class="card">
+  <h2>Grant Complimentary Membership (Audited)</h2>
+  <p class="muted">Grants a complimentary membership directly without creating a fabricated payment record.</p>
+  <form method="post" action="{{ url_for('admin.billing_complimentary_page') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Scope
+      <select name="scope_type">
+        <option value="user">Personal (Premium Teacher)</option>
+        <option value="institute">Institute Plan</option>
+      </select>
+    </label>
+    <label>User email (for Personal)
+      <input type="email" name="target_email" placeholder="teacher@school.pk">
+    </label>
+    <label>Institute (for Institute Plan)
+      <select name="institute_id">
+        <option value="0">— Select institute —</option>
+        {% for inst in institutes %}
+          <option value="{{ inst.id }}">{{ inst.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Days<input type="number" name="duration_days" value="30" min="1" max="365"></label>
+    <label>Mandatory reason<input type="text" name="reason" required minlength="3" placeholder="e.g. Partner school pilot"></label>
+    <button type="submit" class="primary">Grant complimentary</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Plan Pricing &amp; Payment Instructions</h2>
+  <p class="muted">Checkout stays disabled until real prices and real bank/wallet instructions are saved and enabled.</p>
+  <form method="post" action="{{ url_for('admin.billing_settings_page') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Manual Payment Instructions (Bank / IBAN / JazzCash / EasyPaisa)
+      <textarea name="payment_instructions" rows="4" placeholder="Enter your real bank or mobile wallet transfer instructions...">{{ settings.payment_instructions }}</textarea>
+    </label>
+    <div class="grid">
+      <label>Billing support contact<input type="text" name="support_contact" value="{{ settings.support_contact }}" placeholder="WhatsApp / email"></label>
+      <label>Checkout status
+        <select name="checkout_enabled">
+          <option value="0" {% if not settings.checkout_enabled %}selected{% endif %}>Disabled</option>
+          <option value="1" {% if settings.checkout_enabled %}selected{% endif %}>Enabled</option>
+        </select>
+      </label>
+      <label>Audit reason<input type="text" name="reason" placeholder="Updated payment details"></label>
+    </div>
+    <button type="submit" class="primary">Save billing settings</button>
+  </form>
+  <hr>
+  <div class="grid">
+    {% for plan in plans if plan.code != 'free' %}
+    <form method="post" action="{{ url_for('admin.billing_plan_page', code_name=plan.code) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>{{ plan.name }}</h3>
+      <label>Price ({{ plan.currency }})<input type="text" name="price_major" value="{{ (plan.price_minor // 100) if plan.price_minor is not none else '' }}" placeholder="Enter real price"></label>
+      <label>Currency<input type="text" name="currency" value="{{ plan.currency }}" maxlength="6"></label>
+      {% if plan.code == 'institute' %}
+        <label>Default teacher seats<input type="number" name="default_seat_limit" value="{{ plan.default_seat_limit or 10 }}" min="1" max="500"></label>
+      {% endif %}
+      <label>Enable for checkout
+        <select name="billing_enabled">
+          <option value="0" {% if not plan.billing_enabled %}selected{% endif %}>Disabled</option>
+          <option value="1" {% if plan.billing_enabled %}selected{% endif %}>Enabled</option>
+        </select>
+      </label>
+      <button type="submit" class="small primary">Update {{ plan.name }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

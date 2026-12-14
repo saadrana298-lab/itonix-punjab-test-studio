@@ -38,6 +38,16 @@
     btn.addEventListener("click", function () { window.print(); });
   });
 
+  document.querySelectorAll("[data-back]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = "/";
+      }
+    });
+  });
+
   // Admin "add question": option fields only matter for MCQs.
   var kindEl = document.getElementById("q-kind");
   if (kindEl) {
@@ -168,6 +178,17 @@
   counts.forEach(function (el) { el.addEventListener("input", markPreset); });
   markPreset();
 
+  // Show live credit cost when choosing 1/2/3 paper versions (A/B/C).
+  var versionEl = document.getElementById("version_count");
+  var creditCountEl = document.getElementById("credit-cost-count");
+  if (versionEl && creditCountEl) {
+    var syncVersionCost = function () {
+      creditCountEl.textContent = versionEl.value || "1";
+    };
+    versionEl.addEventListener("change", syncVersionCost);
+    syncVersionCost();
+  }
+
   // Prevent double submits and show progress.
   if (formEl) {
     formEl.addEventListener("submit", function () {
@@ -177,12 +198,20 @@
         btn.textContent = "Generating…";
       }
     });
-    // Re-enable when the user comes back with the browser Back button.
+    // Re-enable and refresh idempotency key when the user returns via browser Back.
     window.addEventListener("pageshow", function () {
       var btn = formEl.querySelector("button[type=submit]");
       if (btn) {
         btn.disabled = false;
         btn.textContent = "Generate Test Paper";
+      }
+      var idemEl = formEl.querySelector("input[name='idempotency_key']");
+      if (idemEl) {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          idemEl.value = window.crypto.randomUUID();
+        } else {
+          idemEl.value = "retry-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+        }
       }
     });
   }
