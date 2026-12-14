@@ -1,10 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Please check the form — ITONIX Test Studio{% endblock %}
+{% block title %}{{ heading or 'Please check the form' }} — ITONIX Test Studio{% endblock %}
 {% block content %}
 <div class="card error-card">
-  <span class="error-code">400</span>
-  <h1>Something in the form needs fixing</h1>
+  <span class="error-code">{{ code or 400 }}</span>
+  <h1>{{ heading or 'Something in the form needs fixing' }}</h1>
   <p>{{ message }}</p>
-  <button type="button" class="primary" onclick="history.back()">← Go back and fix it</button>
+  {% if hint %}<p class="muted">{{ hint }}</p>{% endif %}
+  <div class="actions error-actions">
+    <button type="button" class="primary" data-back>← Go back and fix it</button>
+    <a class="button" href="{{ url_for('web.index') }}">Open Paper Builder</a>
+    {% if action_url and action_label %}
+      <a class="button" href="{{ action_url }}">{{ action_label }}</a>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

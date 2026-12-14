@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Textbook Library — ITONIX Test Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow dark">PECTAA NCP-2023 V2 &amp; CAMBRIDGE CATALOG</span>
+    <h1>Textbook library</h1>
+    <p>Browse verified current-curriculum Punjab (PECTAA NCP-2023) and Cambridge reference textbooks, download published Drive PDFs, or launch the Paper Builder pre-configured for any subject.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('web.index') }}">✦ Paper builder</a>
+</div>
+
+<form method="get" action="{{ url_for('web.textbook_library') }}" class="card filter-bar">
+  <label>Class / Level
+    <select name="level">
+      <option value="">All levels</option>
+      {% for lv in levels %}
+        <option value="{{ lv }}" {% if lv == level_filter %}selected{% endif %}>{{ labels[lv] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Medium
+    <select name="medium">
+      <option value="">All mediums</option>
+      <option value="English Medium" {% if medium_filter == 'English Medium' %}selected{% endif %}>English Medium</option>
+      <option value="Urdu Medium" {% if medium_filter == 'Urdu Medium' %}selected{% endif %}>Urdu Medium</option>
+      <option value="Bilingual" {% if medium_filter == 'Bilingual' %}selected{% endif %}>Bilingual</option>
+    </select>
+  </label>
+  <label>Search subject / title / edition
+    <input type="text" name="q" value="{{ query }}" placeholder="e.g. Physics, NCP-2023, 2026-27">
+  </label>
+  <button type="submit" class="primary">Filter</button>
+</form>
+
+{% if published_books %}
+<section class="card table-wrap">
+  <div class="card-pad">
+    <h2>Published Google Drive Textbooks</h2>
+    <p class="muted">Authorized server-proxied PDF downloads reviewed and published by platform content administrators.</p>
+  </div>
+  <table class="saved">
+    <thead>
+      <tr><th>Textbook</th><th>Class &amp; Subject</th><th>Medium &amp; Edition</th><th>Verification</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in published_books %}
+      <tr>
+        <td>
+          <strong>{{ b.title }}</strong>
+          {% if b.size_bytes %}<br><small class="muted">{{ "%.1f"|format(b.size_bytes / 1048576) }} MB</small>{% endif %}
+        </td>
+        <td class="nowrap">{{ labels.get(b.level, b.level or '—') }}{% if b.subject %} · {{ b.subject }}{% endif %}</td>
+        <td>{{ b.medium or '—' }}<br><small class="muted">{{ b.edition or '—' }}</small></td>
+        <td>
+          {% if b.current_edition_approved %}
+            <span class="badge ok">Verified current edition</span>
+          {% else %}
+            <span class="badge">Published reference</span>
+          {% endif %}
+        </td>
+        <td class="row-actions">
+          <a class="button small primary" href="{{ url_for('web.library_book_download', book_id=b.id) }}">Download PDF</a>
+          {% if b.can_build %}
+            <a class="button small" href="{{ url_for('web.index', level=b.level, subject=b.subject, medium=b.medium or 'English Medium') }}">Build paper</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card table-wrap">
+  <div class="card-pad">
+    <h2>Curriculum Reference Catalog ({{ catalog_books|length }})</h2>
+    <p class="muted">Aligned with the V2 PECTAA National Curriculum of Pakistan (NCP-2023) 2025-26 / 2026-27 editions and Cambridge syllabi.</p>
+  </div>
+  <table class="saved">
+    <thead>
+      <tr><th>Textbook</th><th>Level</th><th>Subject &amp; Medium</th><th>Edition</th><th>Syllabus Chapters</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in catalog_books %}
+      <tr>
+        <td>
+          <strong>{{ b.title }}</strong>
+          <br><small class="muted">{% if b.pages %}{{ b.pages }} pages · {% endif %}{% if b.size_bytes %}{{ "%.1f"|format(b.size_bytes / 1048576) }} MB{% endif %}</small>
+        </td>
+        <td class="nowrap">{{ labels.get(b.level, b.level or 'Cambridge') }}</td>
+        <td>{{ b.subject or '—' }}{% if b.medium %}<br><small class="muted">{{ b.medium }}</small>{% endif %}</td>
+        <td><span class="badge {{ 'ok' if 'NCP-2023' in (b.edition or '') else '' }}">{{ b.edition or (b.group|upper) }}</span></td>
+        <td class="nowrap">{{ b.chapters|length ~ ' chapters' if b.chapters else 'Reference' }}</td>
+        <td class="row-actions">
+          {% if b.can_build %}
+            <a class="button small primary" href="{{ url_for('web.index', level=b.level, subject=b.subject, medium=b.medium or 'English Medium') }}">Build paper</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No textbooks match this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

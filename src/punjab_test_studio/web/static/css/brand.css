@@ -52,3 +52,4 @@ body{font-size:16px}.brand-logo{width:145px;height:auto}.brand>span{border-left:
 .marking-table thead th{background:#edf2f0;font-weight:700;height:32px;color:#102f2d}
 .marking-table tbody th{background:#f7faf8;text-align:left;font-weight:700;width:22%;color:#102f2d}
 @media print{.marking-table th,.marking-table td{height:10mm;border:1pt solid #102f2d}}
+.error-actions{justify-content:center;margin-top:16px}

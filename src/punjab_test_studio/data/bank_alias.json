@@ -1,12 +1,17 @@
 {
+ "ics1|Computer Science": "11|Computer Science",
+ "ics2|Computer Science": "12|Computer Science",
  "ics1|Mathematics": "11|Mathematics",
  "ics2|Mathematics": "12|Mathematics",
  "ics1|Physics": "11|Physics",
  "ics2|Physics": "12|Physics",
+ "ics1|English": "11|English",
+ "ics2|English": "12|English",
  "igcse|Physics": "olevel|Physics",
  "igcse|Chemistry": "olevel|Chemistry",
  "igcse|Biology": "olevel|Biology",
  "igcse|Computer Science": "olevel|Computer Science",
  "olevel|English Language": "English",
- "olevel|Islamiyat": "Islamiat"
+ "olevel|Islamiyat": "Islamiat",
+ "ics2|Pakistan Studies": "12|Pakistan Studies"
 }

@@ -4,6 +4,7 @@ from copy import deepcopy
 import hashlib
 import json
 import secrets
+from flask import current_app
 
 from ..core.engine import fill_pool
 from ..core.generators import get_questions
@@ -623,6 +624,9 @@ def replace_draft_question(
         }
         old_item = snap[list_key][index]
 
+        if current_app.config.get('CURRENT_TEXTBOOKS_ONLY') and snap.get('generation_mode') != 'reviewed_only':
+            raise ValueError('Create a new paper from current reviewed textbooks before replacing questions. Existing papers can still be edited and downloaded.')
+
         if snap.get("generation_mode") == "reviewed_only":
             from .questions_bank import query_reviewed_pool
 
@@ -651,6 +655,9 @@ def replace_draft_question(
                     "source_id": f"q:{picked['id']}",
                     "provenance": "reviewed_bank",
                     "chapter": picked.get("chapter", ""),
+                    "textbook_edition": picked["textbook_edition"],
+                    "source_book_id": picked["source_book_id"],
+                    "source_page_ref": picked["source_page_ref"],
                     "modified": False,
                     "verified": True,
                 }
@@ -662,6 +669,9 @@ def replace_draft_question(
                     "source_id": f"q:{picked['id']}",
                     "provenance": "reviewed_bank",
                     "chapter": picked.get("chapter", ""),
+                    "textbook_edition": picked["textbook_edition"],
+                    "source_book_id": picked["source_book_id"],
+                    "source_page_ref": picked["source_page_ref"],
                     "modified": False,
                     "verified": True,
                 }

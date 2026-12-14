@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}New paper — ITONIX Test Studio{% endblock %}
 {% block content %}
-<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab & Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section>
+<section class="hero"><div><span class="eyebrow">ITONIX TEST STUDIO · TEACHER WORKSPACE</span><h1>A better assessment.<br><em>A little more possibility.</em></h1><p>Select your class, subject and chapters. Customize questions and marks, then print a clean paper with a separate answer key.</p><div class="hero-pills"><span>✓ Punjab &amp; Cambridge</span><span>✓ Chapter-wise</span><span>✓ Separate answer keys</span></div></div><div class="hero-art" aria-hidden="true"><div class="mock-paper"><div class="mock-head">ITONIX TEST STUDIO</div><div class="mock-line wide"></div><div class="mock-line"></div><div class="mock-rule"></div><div class="mock-item">A <i></i><i></i><i></i></div><div class="mock-item">B <i></i><i></i><i></i></div><div class="mock-item">C <i></i><i></i><i></i></div><div class="mock-check">✓</div></div></div></section>
 {% if entitlement %}
 <div class="quota-strip no-print">
   <div>
@@ -22,14 +22,14 @@
     <label>Level
       <select name="level" id="level">
         {% for level in levels %}
-        <option value="{{ level }}">{{ labels[level] }}</option>
+        <option value="{{ level }}" {% if level == selected_level %}selected{% endif %}>{{ labels[level] }}</option>
         {% endfor %}
       </select>
     </label>
     <label>Subject
       <select name="subject" id="subject">
         {% for subject in subjects %}
-        <option value="{{ subject }}">{{ subject }}</option>
+        <option value="{{ subject }}" {% if subject == selected_subject %}selected{% endif %}>{{ subject }}</option>
         {% endfor %}
       </select>
     </label>
@@ -42,9 +42,9 @@
     </label>
     <label>Medium
       <select name="medium" id="medium">
-        <option value="English Medium">English Medium</option>
-        <option value="Urdu Medium">Urdu Medium (Nastaliq RTL layout — does not translate English questions)</option>
-        <option value="Bilingual">Bilingual (Urdu + English)</option>
+        <option value="English Medium" {% if selected_medium == 'English Medium' %}selected{% endif %}>English Medium</option>
+        <option value="Urdu Medium" {% if selected_medium == 'Urdu Medium' %}selected{% endif %}>Urdu Medium (Nastaliq RTL layout — does not translate English questions)</option>
+        <option value="Bilingual" {% if selected_medium == 'Bilingual' %}selected{% endif %}>Bilingual (Urdu + English)</option>
       </select>
     </label>
   </div>
@@ -123,8 +123,8 @@
     </label>
     <label>Question source
       <select name="generation_mode" id="generation_mode">
-        <option value="legacy_practice">Legacy practice bank (may include generated fallback)</option>
-        <option value="reviewed_only">Reviewed textbook questions only (strict, reports shortages)</option>
+        {% if not config.CURRENT_TEXTBOOKS_ONLY %}<option value="legacy_practice">Legacy practice bank (may include generated fallback)</option>{% endif %}
+        <option value="reviewed_only">Reviewed textbook questions only (current editions when required)</option>
       </select>
     </label>
     <label>Textbook edition filter (optional, for reviewed bank)

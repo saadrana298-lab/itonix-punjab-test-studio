@@ -14,6 +14,13 @@ VALID_SECTION_KINDS = ("mcq", "short", "long")
 MAX_SECTION_PRINT = {"mcq": 100, "short": 100, "long": 40}
 
 
+def whole_number(value):
+    """Reject JSON booleans/fractions instead of silently truncating marks."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ValueError("Counts and marks must be whole numbers.")
+    return int(value)
+
+
 def validate_pattern_definition(level: str, subject: str, definition: dict) -> dict:
     """Validate sections, attempt-any rules, marks calculation, and chapter allocations."""
     if level not in LEVEL_ORDER or subject not in subjects_of(level):
@@ -41,9 +48,9 @@ def validate_pattern_definition(level: str, subject: str, definition: dict) -> d
         seen_kinds.add(kind)
 
         try:
-            print_count = int(sec.get("print_count", 0))
-            attempt_count = int(sec.get("attempt_count", print_count))
-            marks_each = int(sec.get("marks_each", 1 if kind == "mcq" else (2 if kind == "short" else 5)))
+            print_count = whole_number(sec.get("print_count", 0))
+            attempt_count = whole_number(sec.get("attempt_count", print_count))
+            marks_each = whole_number(sec.get("marks_each", 1 if kind == "mcq" else (2 if kind == "short" else 5)))
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Section {kind} counts and marks must be whole numbers.") from exc
 
@@ -66,11 +73,8 @@ def validate_pattern_definition(level: str, subject: str, definition: dict) -> d
         if item_marks is not None:
             if not isinstance(item_marks, list) or len(item_marks) != print_count:
                 raise ValueError(f"Section {kind}: item_marks length must equal print_count.")
-            if attempt_count < print_count and len(set(item_marks)) > 1 and not marking_rule:
-                raise ValueError(
-                    f"Section {kind}: optional questions ('Attempt {attempt_count} out of {print_count}') "
-                    "cannot have unequal marks unless an explicit marking_rule is defined."
-                )
+            if any(whole_number(mark) != marks_each for mark in item_marks):
+                raise ValueError("Pattern questions must use marks_each uniformly; custom per-question scoring is not supported.")
 
         # Validate chapter allocations if supplied.
         raw_alloc = sec.get("chapter_allocations") or {}
@@ -82,7 +86,7 @@ def validate_pattern_definition(level: str, subject: str, definition: dict) -> d
             if ch not in valid_chapters:
                 raise ValueError(f"Section {kind}: chapter {ch!r} is not in {subject} syllabus.")
             try:
-                c_int = int(cnt)
+                c_int = whole_number(cnt)
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Chapter allocation for {ch!r} must be a whole number.") from exc
             if c_int < 0:

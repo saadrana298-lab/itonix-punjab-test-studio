@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import random
 import secrets
+from flask import current_app
 
 from ..core.catalog import boards_for, chapters_of, level_label
 from ..core.engine import generate_paper
@@ -160,6 +161,9 @@ def _build_reviewed_with_allocations(
                 "source_id": f"q:{q['id']}",
                 "provenance": "reviewed_bank",
                 "chapter": q["chapter"],
+                "textbook_edition": q["textbook_edition"],
+                "source_book_id": q["source_book_id"],
+                "source_page_ref": q["source_page_ref"],
                 "modified": False,
                 "verified": True,
             })
@@ -171,6 +175,9 @@ def _build_reviewed_with_allocations(
                 "source_id": f"q:{q['id']}",
                 "provenance": "reviewed_bank",
                 "chapter": q["chapter"],
+                "textbook_edition": q["textbook_edition"],
+                "source_book_id": q["source_book_id"],
+                "source_page_ref": q["source_page_ref"],
                 "modified": False,
                 "verified": True,
             }
@@ -184,6 +191,9 @@ def _build_reviewed_with_allocations(
                 "source_id": f"q:{q['id']}",
                 "provenance": "reviewed_bank",
                 "chapter": q["chapter"],
+                "textbook_edition": q["textbook_edition"],
+                "source_book_id": q["source_book_id"],
+                "source_page_ref": q["source_page_ref"],
                 "modified": False,
                 "verified": True,
             }
@@ -312,6 +322,10 @@ def generate_paper_set(
     branding: dict | None = None,
 ) -> dict:
     """Generate and persist 1..3 immutable paper versions (A/B/C) inside a paper_set."""
+    if generation_mode not in ('reviewed_only', 'legacy_practice'):
+        raise ValueError('Select a valid generation mode.')
+    if current_app.config.get('CURRENT_TEXTBOOKS_ONLY') and generation_mode != 'reviewed_only':
+        raise ValueError('Only reviewed questions from approved current textbooks are enabled. Select reviewed-only mode.')
     if not isinstance(version_count, int) or not 1 <= version_count <= 3:
         raise ValueError("version_count must be 1, 2, or 3 (Versions A, B, C).")
     if not isinstance(time_allowed, int) or not 1 <= time_allowed <= 600:

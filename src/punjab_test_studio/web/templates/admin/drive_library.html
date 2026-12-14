@@ -62,6 +62,14 @@
             <input type="text" name="level" class="inline-num" value="{{ b.level }}" placeholder="Level">
             <input type="text" name="subject" class="inline-input" value="{{ b.subject }}" placeholder="Subject">
             <input type="text" name="edition" class="inline-input" value="{{ b.edition }}" placeholder="Edition">
+            <input type="text" name="medium" class="inline-input" value="{{ b.medium }}" placeholder="English Medium / Urdu Medium" aria-label="Medium">
+            <input type="url" name="edition_source_url" class="inline-input" value="{{ b.edition_source_url }}" placeholder="Official PECTAA/PCTB source URL" aria-label="Official edition source">
+            <label>Edition review
+              <select name="approve_current_edition">
+                <option value="0" {% if not b.current_edition_approved %}selected{% endif %}>Not approved as current</option>
+                <option value="1" {% if b.current_edition_approved %}selected{% endif %}>Verified current edition</option>
+              </select>
+            </label>
             <select name="publication_status" class="inline-select">
               <option value="draft" {% if b.publication_status == 'draft' %}selected{% endif %}>Draft</option>
               <option value="published" {% if b.publication_status == 'published' %}selected{% endif %}>Published</option>

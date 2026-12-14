@@ -75,6 +75,7 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get("PTS_HTTPS", "0") == "1"
     ALLOW_LOCAL_IMPORT = False
     DEFAULT_TIMEZONE = "Asia/Karachi"
+    CURRENT_TEXTBOOKS_ONLY = os.environ.get('PTS_CURRENT_TEXTBOOKS_ONLY', '1') == '1'
 
 
 class DevelopmentConfig(Config):
@@ -89,6 +90,7 @@ class ProductionConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    CURRENT_TEXTBOOKS_ONLY = False  # Legacy fixtures; policy tests enable explicitly.
     DEBUG = False
     ENV_NAME = "testing"
     SECRET_KEY = "testing"

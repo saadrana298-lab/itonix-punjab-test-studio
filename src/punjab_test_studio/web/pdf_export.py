@@ -338,6 +338,8 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .hdr {{ border-bottom: 1.5pt solid #102f2d; padding-bottom: 6pt; margin-bottom: 10pt; text-align: center; }}
     .school {{ font-weight: 700; font-size: 13pt; color: #102f2d; margin: 0; }}
     .subline {{ font-family: "NotoSans", "NotoNastaliqUrdu", sans-serif; font-size: 8.5pt; color: #445550; line-height: 1.5; margin: 2pt 0; }}
+    .subline-ltr {{ direction: ltr; unicode-bidi: isolate; font-family: "NotoSans", sans-serif; font-size: 8.5pt; color: #445550; line-height: 1.5; margin: 2pt 0; text-align: center; }}
+    .inst-ltr {{ direction: ltr; unicode-bidi: isolate; font-family: "NotoSans", sans-serif; font-size: 8.5pt; color: #445550; line-height: 1.5; margin: 2pt 0; text-align: left; }}
     .subject {{ font-weight: 700; font-size: 15pt; margin: 4pt 0; }}
     .meta-table {{ width: 100%; border-collapse: collapse; border-top: 0.8pt solid #222; border-bottom: 0.8pt solid #222; margin: 8pt 0; direction: ltr; font-family: "NotoSans", "NotoNastaliqUrdu", sans-serif; font-size: 9pt; line-height: 1.6; }}
     .meta-table td {{ padding: 4pt 6pt; }}
@@ -347,14 +349,17 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .mark-table td.row-lbl {{ background-color: #f7faf8; font-weight: 700; text-align: left; }}
     .student-row {{ direction: ltr; text-align: left; font-family: "NotoSans", sans-serif; font-size: 8.5pt; line-height: 1.8; margin: 6pt 0; }}
     .sec-head {{ background-color: #eef2f0; border-top: 0.8pt solid #102f2d; border-bottom: 0.6pt solid #88a09a; padding: 5pt 8pt; font-weight: 700; margin: 12pt 0 6pt 0; line-height: 1.9; }}
-    .q-item {{ margin: 4pt 0 8pt 0; }}
+    .q-block {{ break-inside: avoid; page-break-inside: avoid; margin-bottom: 4pt; }}
+    .q-item {{ margin: 4pt 0 6pt 0; }}
     .opt-table {{ width: 100%; border-collapse: collapse; margin: 2pt 0 6pt 0; }}
     .opt-table td {{ width: 50%; padding: 2pt 8pt; vertical-align: top; }}
     """
 
     ver_tag = f' · <span class="ltr">VERSION {html_escape(paper["version_label"])}</span>' if paper.get('version_label') else ''
     contact_parts = [x for x in (branding['address'], branding['contact_details']) if x]
-    contact_html = f'<div class="subline">{format_bidi_html(" · ".join(contact_parts))}</div>' if contact_parts else ''
+    contact_joined = " · ".join(contact_parts)
+    contact_cls = 'subline' if contains_urdu(contact_joined) else 'subline-ltr'
+    contact_html = f'<div class="{contact_cls}">{format_bidi_html(contact_joined)}</div>' if contact_parts else ''
 
     # Exact horizontal blank marking table (ALL numeric cells strictly empty!).
     marking_html = ''
@@ -384,14 +389,16 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         blocks = [f'<div class="sec-head">{sec_title}</div>']
         for idx, q in enumerate(paper['mcqs'], 1):
             opts = q['options']
-            blocks.append(f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q["text"])}</div>')
             blocks.append(
+                '<div class="q-block">'
+                f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q["text"])}</div>'
                 '<table class="opt-table">'
                 f'<tr><td><span class="ltr">(A)</span> {format_bidi_html(opts[0])}</td>'
                 f'<td><span class="ltr">(B)</span> {format_bidi_html(opts[1])}</td></tr>'
                 f'<tr><td><span class="ltr">(C)</span> {format_bidi_html(opts[2])}</td>'
                 f'<td><span class="ltr">(D)</span> {format_bidi_html(opts[3])}</td></tr>'
                 '</table>'
+                '</div>'
             )
         sections_html.append(''.join(blocks))
 
@@ -411,20 +418,21 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
             blocks.append(f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q_text)}</div>')
         sections_html.append(''.join(blocks))
 
+    inst_cls = 'subline' if contains_urdu(instructions) else 'inst-ltr'
     body_html = (
         '<div class="hdr">'
-        f'<div class="school">{format_bidi_html(branding["display_name"])}</div>'
+        f'<div class="school" dir="{"rtl" if contains_urdu(branding["display_name"]) else "ltr"}">{format_bidi_html(branding["display_name"])}</div>'
         f'{contact_html}'
         f'<div class="subject">{format_bidi_html(paper["subject"])}{ver_tag}</div>'
-        f'<div class="subline">{format_bidi_html(paper["title"])} · <span class="ltr">{html_escape(paper["clsLabel"])} · {html_escape(paper["board"])} · {html_escape(paper["medium"])}</span></div>'
+        f'<div class="subline-ltr">{format_bidi_html(paper["title"])} · <span class="ltr">{html_escape(paper["clsLabel"])} · {html_escape(paper["board"])} · {html_escape(paper["medium"])}</span></div>'
         '</div>'
-        '<table class="meta-table"><tr>'
+        '<table class="meta-table" dir="ltr"><tr>'
         f'<td><span class="ltr">Time: {int(paper["time"])} minutes</span></td>'
         f'<td style="text-align:right;"><span class="ltr">Total marks: {int(paper["marks"])}</span></td>'
         '</tr></table>'
         f'{marking_html}'
-        '<div class="student-row"><span class="ltr">Name: _____________________ &nbsp;&nbsp; Roll No.: _____________ &nbsp;&nbsp; Date: __________</span></div>'
-        f'<div class="subline"><strong>Instructions:</strong> {format_bidi_html(instructions)}</div>'
+        '<div class="student-row" dir="ltr">Name: _____________________ &nbsp;&nbsp; Roll No.: _____________ &nbsp;&nbsp; Date: __________</div>'
+        f'<div class="{inst_cls}"><strong>Instructions:</strong> {format_bidi_html(instructions)}</div>'
         + ''.join(sections_html)
     )
 

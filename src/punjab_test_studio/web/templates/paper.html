@@ -76,7 +76,7 @@
   <div class="exam-title">
     <p>{{ (brand.get('display_name') if custom_brand and brand.get('display_name') else paper.school)|upper }}</p>
     {% if custom_brand and (brand.get('address') or brand.get('contact_details')) %}
-      <div class="exam-contact">{{ brand.get('address') }}{% if brand.get('address') and brand.get('contact_details') %} · {% endif %}{{ brand.get('contact_details') }}</div>
+      <div class="exam-contact" dir="auto">{{ brand.get('address') }}{% if brand.get('address') and brand.get('contact_details') %} · {% endif %}{{ brand.get('contact_details') }}</div>
     {% endif %}
     <h1>{{ paper.subject|upper }}{% if paper.version_label %} · VERSION {{ paper.version_label }}{% endif %}</h1>
     <h2>{{ paper.title }} · {{ paper.clsLabel }}{% if paper.exam_year %} ({{ paper.exam_year }}){% endif %}</h2>
@@ -113,13 +113,13 @@
   </table>
   {% endif %}
   <div class="exam-student" dir="ltr"><span>Name: ________________________</span><span>Roll no.: ______________</span><span>Date: ______________</span></div>
-  <p class="exam-instructions"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
+  <p class="exam-instructions" dir="auto"><strong>Instructions:</strong> {{ paper.instructions or 'Attempt all questions. Select one correct option for each MCQ. Write legible answers on a separate answer sheet. Marks are shown against each section.' }}</p>
 
   {% if paper.mcqs %}
   {% set m_rule = rules.get('mcq') if rules else none %}
   <section>
-    <h3 class="exam-section">SECTION A · OBJECTIVE <span>{{ mcq_total }} marks</span></h3>
-    <p><strong>Q.1</strong> Choose the correct answer.{% if m_rule and not m_rule.compulsory %} <strong>(Attempt any {{ m_rule.attempt_count }} of {{ paper.mcqs|length }})</strong>{% endif %}</p>
+    <h3 class="exam-section" dir="ltr">SECTION A · OBJECTIVE <span>{{ mcq_total }} marks</span></h3>
+    <p dir="ltr"><strong>Q.1</strong> Choose the correct answer.{% if m_rule and not m_rule.compulsory %} <strong>(Attempt any {{ m_rule.attempt_count }} of {{ paper.mcqs|length }})</strong>{% endif %}</p>
     <ol class="exam-questions">
       {% for q in paper.mcqs %}
       <li>
@@ -135,8 +135,8 @@
   {% set s_items = paper.short_items if paper.short_items is defined else [] %}
   {% set s_rule = rules.get('short') if rules else none %}
   <section>
-    <h3 class="exam-section">SECTION B · SHORT ANSWERS <span>{% if s_rule and not s_rule.compulsory %}Attempt {{ s_rule.attempt_count }} of {{ paper.shorts|length }} · {% endif %}{{ short_total }} marks</span></h3>
-    <p><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> {% if s_rule and not s_rule.compulsory %}Attempt any <strong>{{ s_rule.attempt_count }}</strong> out of {{ paper.shorts|length }} questions.{% else %}Give brief answers to all the following.{% endif %}</p>
+    <h3 class="exam-section" dir="ltr">SECTION B · SHORT ANSWERS <span>{% if s_rule and not s_rule.compulsory %}Attempt {{ s_rule.attempt_count }} of {{ paper.shorts|length }} · {% endif %}{{ short_total }} marks</span></h3>
+    <p dir="ltr"><strong>Q.{{ 2 if paper.mcqs else 1 }}</strong> {% if s_rule and not s_rule.compulsory %}Attempt any <strong>{{ s_rule.attempt_count }}</strong> out of {{ paper.shorts|length }} questions.{% else %}Give brief answers to all the following.{% endif %}</p>
     <ol class="exam-questions">
       {% for q in paper.shorts %}
       {% set it = s_items[loop.index0] if loop.index0 < s_items|length else none %}
@@ -150,8 +150,8 @@
   {% set l_items = paper.long_items if paper.long_items is defined else [] %}
   {% set l_rule = rules.get('long') if rules else none %}
   <section>
-    <h3 class="exam-section">SECTION C · EXTENDED ANSWERS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
-    <p>{% if l_rule and not l_rule.compulsory %}Attempt any <strong>{{ l_rule.attempt_count }}</strong> out of {{ paper.longs|length }} questions in detail.{% else %}Answer all questions in detail. Include diagrams or working where appropriate.{% endif %}</p>
+    <h3 class="exam-section" dir="ltr">SECTION C · EXTENDED ANSWERS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
+    <p dir="ltr">{% if l_rule and not l_rule.compulsory %}Attempt any <strong>{{ l_rule.attempt_count }}</strong> out of {{ paper.longs|length }} questions in detail.{% else %}Answer all questions in detail. Include diagrams or working where appropriate.{% endif %}</p>
     <ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">
       {% for q in paper.longs %}
       {% set it = l_items[loop.index0] if loop.index0 < l_items|length else none %}

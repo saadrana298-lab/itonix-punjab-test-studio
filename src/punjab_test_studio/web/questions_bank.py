@@ -2,6 +2,7 @@
 
 import json
 import secrets
+from flask import current_app
 
 from ..core.catalog import boards_for, chapters_of, level_label, subjects_of
 from ..core.constants import LEVEL_ORDER
@@ -298,8 +299,18 @@ def query_reviewed_pool(
         ).fetchall()
 
     pool = {"mcq": [], "short": [], "long": []}
+    approved_ids = None
+    if current_app.config.get('CURRENT_TEXTBOOKS_ONLY'):
+        from .edition_policy import current_book_ids
+        approved_ids = current_book_ids(l_f, s_f, m_f, e_f)
     for r in rows:
         q = _hydrate_question(r)
+        if approved_ids is not None:
+            if q['source_book_id'] not in approved_ids or not q['source_page_ref']:
+                continue
+            book = db().execute('SELECT edition FROM library_books WHERE id=?', (q['source_book_id'],)).fetchone()
+            if q['textbook_edition'] != book['edition']:
+                continue
         if selected is not None and q["chapter"] not in selected:
             continue
         pool[q["kind"]].append(q)

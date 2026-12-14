@@ -10,6 +10,7 @@
   <a class="button" href="{{ url_for('billing.dashboard') }}">Plan &amp; billing</a>
 </div>
 
+{% if notice %}<div class="notice success" role="status">{{ notice }}</div>{% endif %}
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 {% if not entitlement.has_custom_branding %}

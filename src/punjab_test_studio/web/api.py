@@ -182,6 +182,16 @@ def _int_field(body, name, default):
 @api_bp.post("/papers")
 def create_paper():
     body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _error("Request body must be a JSON object.")
+    for flag in ("show_marking_table", "use_alternate_questions"):
+        if flag in body and type(body[flag]) is not bool:
+            return _error(flag + " must be a boolean.")
+    if "pattern_id" in body and body["pattern_id"] is not None:
+        if type(body["pattern_id"]) is not int or body["pattern_id"] < 1:
+            return _error("pattern_id must be a positive integer.")
+    if "idempotency_key" in body and not isinstance(body["idempotency_key"], str):
+        return _error("idempotency_key must be text.")
     inst_id = resolve_requested_institute_id(body.get("institute_id"))
     if not _check_rate_limit("gen-rate", str(g.user["id"]), limit=60, window_seconds=3600):
         return _error("Generation rate limit reached. Please wait before creating more papers.", 429)
@@ -216,7 +226,7 @@ def create_paper():
         return resp
 
     req_id = reservation["request_id"]
-    generation_mode = str(body.get("generation_mode") or "legacy_practice").strip()
+    generation_mode = str(body.get("generation_mode") or ("reviewed_only" if current_app.config.get("CURRENT_TEXTBOOKS_ONLY") else "legacy_practice")).strip()
     edition = str(body.get("edition") or "").strip()
     exam_year = str(body.get("exam_year") or "").strip()
     use_alt = bool(body.get("use_alternate_questions", False))

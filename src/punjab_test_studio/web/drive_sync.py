@@ -54,14 +54,18 @@ def _infer_book_metadata(name: str, rel_path: str) -> dict:
     combined = (rel_path + "/" + name).lower()
     level = ""
     for pat, lvl in (
-        (r"class[\s_-]*9\b", "9"), (r"class[\s_-]*10\b", "10"),
+        (r"class[\s_-]*0?9\b", "9"), (r"class[\s_-]*10\b", "10"),
         (r"class[\s_-]*11\b", "11"), (r"class[\s_-]*12\b", "12"),
         (r"o[\s_-]*level", "olevel"), (r"igcse", "igcse"), (r"a[\s_-]*level", "alevel"),
     ):
         if re.search(pat, combined):
             level = lvl
             break
-    medium = "Urdu Medium" if ("urdu" in combined or "um" in combined.split("-")) else "English Medium"
+    medium = ""
+    if re.search(r"urdu[\s_-]*medium|\bum\b", combined):
+        medium = "Urdu Medium"
+    elif re.search(r"english[\s_-]*medium|\bem\b", combined):
+        medium = "English Medium"
     stem = Path(name).stem.replace("-", " ").replace("_", " ").strip()
     return {
         "title": _sanitize_untrusted_text(stem.title() or name, 280),
@@ -71,47 +75,65 @@ def _infer_book_metadata(name: str, rel_path: str) -> dict:
 
 
 def parse_untrusted_catalogue(raw_bytes: bytes, filename: str) -> dict[str, dict]:
-    """Parse JSON or CSV catalogue metadata strictly as inert data keyed by filename/drive_id."""
+    """Parse JSON or CSV catalogue metadata strictly as inert data keyed by drive_id, path, and unique filename."""
     if not raw_bytes or len(raw_bytes) > 2 * 1024 * 1024:
         return {}
-    text = raw_bytes.decode("utf-8", errors="replace")
+    text = raw_bytes.decode("utf-8-sig", errors="replace")
     entries = {}
+    bare_counts: dict[str, int] = {}
+    bare_entries: dict[str, dict] = {}
     lower = filename.lower()
+
+    def _register_row(row: dict) -> None:
+        meta = {
+            "title": _sanitize_untrusted_text(row.get("title", ""), 280),
+            "level": _sanitize_untrusted_text(row.get("level", ""), 32),
+            "subject": _sanitize_untrusted_text(row.get("subject", ""), 120),
+            "medium": _sanitize_untrusted_text(row.get("medium", ""), 64),
+            "edition": _sanitize_untrusted_text(row.get("edition", ""), 120),
+            "year": _sanitize_untrusted_text(row.get("year", ""), 32),
+        }
+        if row.get("source_url"):
+            meta["source_url"] = _sanitize_untrusted_text(row.get("source_url", ""), 300)
+        if row.get("sha256"):
+            meta["sha256"] = _sanitize_untrusted_text(row.get("sha256", ""), 80)
+        if row.get("pages"):
+            meta["pages"] = _sanitize_untrusted_text(row.get("pages", ""), 16)
+
+        did = str(row.get("drive_file_id") or "").strip().lower()
+        rel = str(row.get("relative_path") or "").replace("\\", "/").strip().strip("/").lower()
+        fpath = str(row.get("file") or "").replace("\\", "/").strip().strip("/").lower()
+        fname = str(row.get("filename") or Path(rel or fpath).name).strip().lower()
+
+        if did:
+            entries[did] = meta
+        if rel:
+            entries[rel] = meta
+        if fpath:
+            entries[fpath] = meta
+        if fname:
+            bare_counts[fname] = bare_counts.get(fname, 0) + 1
+            bare_entries[fname] = meta
+
     try:
         if lower.endswith(".json"):
             parsed = json.loads(text)
             rows = parsed if isinstance(parsed, list) else (parsed.get("books") if isinstance(parsed, dict) else [])
             if isinstance(rows, list):
                 for row in rows:
-                    if not isinstance(row, dict):
-                        continue
-                    key = str(row.get("drive_file_id") or row.get("filename") or row.get("file") or "").strip().lower()
-                    if key:
-                        entries[key] = {
-                            "title": _sanitize_untrusted_text(row.get("title", ""), 280),
-                            "level": _sanitize_untrusted_text(row.get("level", ""), 32),
-                            "subject": _sanitize_untrusted_text(row.get("subject", ""), 120),
-                            "medium": _sanitize_untrusted_text(row.get("medium", ""), 64),
-                            "edition": _sanitize_untrusted_text(row.get("edition", ""), 120),
-                            "year": _sanitize_untrusted_text(row.get("year", ""), 32),
-                        }
+                    if isinstance(row, dict):
+                        _register_row(row)
         elif lower.endswith(".csv"):
             reader = csv.DictReader(StringIO(text))
             for row in reader:
-                if not isinstance(row, dict):
-                    continue
-                key = str(row.get("drive_file_id") or row.get("filename") or row.get("file") or "").strip().lower()
-                if key:
-                    entries[key] = {
-                        "title": _sanitize_untrusted_text(row.get("title", ""), 280),
-                        "level": _sanitize_untrusted_text(row.get("level", ""), 32),
-                        "subject": _sanitize_untrusted_text(row.get("subject", ""), 120),
-                        "medium": _sanitize_untrusted_text(row.get("medium", ""), 64),
-                        "edition": _sanitize_untrusted_text(row.get("edition", ""), 120),
-                        "year": _sanitize_untrusted_text(row.get("year", ""), 32),
-                    }
+                if isinstance(row, dict):
+                    _register_row(row)
     except (ValueError, csv.Error):
         return {}
+
+    for fname, count in bare_counts.items():
+        if count == 1 and fname not in entries:
+            entries[fname] = bare_entries[fname]
     return entries
 
 
@@ -342,7 +364,7 @@ def run_sync_step(run_id: int, *, actor, max_pages: int = 3, client=None) -> dic
                     md5 = _sanitize_untrusted_text(f.get("md5Checksum") or "", 64)
                     mod_dt = parse_utc(f.get("modifiedTime"))
                     hints = _infer_book_metadata(fname, rel_path)
-                    cat_hint = catalogue_map.get(fid.lower()) or catalogue_map.get(fname.lower()) or catalogue_map.get(item_path.lower()) or {}
+                    cat_hint = catalogue_map.get(fid.lower()) or catalogue_map.get(item_path.lower()) or catalogue_map.get(fname.lower()) or {}
 
                     title = cat_hint.get("title") or hints["title"]
                     level = cat_hint.get("level") or hints["level"]
@@ -502,6 +524,9 @@ def review_library_book(book_id: int, *, actor, updates: dict) -> dict:
         medium = _sanitize_untrusted_text(updates.get("medium", book["medium"]), 64)
         edition = _sanitize_untrusted_text(updates.get("edition", book["edition"]), 120)
         year = _sanitize_untrusted_text(updates.get("year", book["year"]), 32)
+        from .edition_policy import approve_edition_metadata
+        metadata = approve_edition_metadata(book, dict(updates, edition=edition, level=level, subject=subject, medium=medium), actor['id'])
+        db().execute('UPDATE library_books SET catalogue_meta_json=? WHERE id=?', (json.dumps(metadata), book_id))
         sync_status = "active" if (pub == "published" and book["sync_status"] == "pending_review") else book["sync_status"]
 
         db().execute(
@@ -543,6 +568,9 @@ def list_library_books(*, include_unpublished: bool = False, sync_status: str = 
     for r in rows:
         item = dict(r)
         item["last_seen_display"] = format_display_time(item.get("last_seen_at"))
+        from .edition_policy import current_approval
+        item['current_edition_approved'] = current_approval(item)
+        item['edition_source_url'] = json.loads(item['catalogue_meta_json'] or '{}').get('current_edition_review', {}).get('source_url', '')
         out.append(item)
     return out
 
@@ -573,11 +601,23 @@ def download_authorized_library_book(book_id: int, *, user, client=None) -> tupl
         raise PermissionError("This document is not published for teacher download.")
     if book["sync_status"] == "missing":
         raise FileNotFoundError("This book is currently flagged as missing in Google Drive.")
+    if book["source_type"] == "local_catalog" and not current_app.config.get("CLOUD_STORAGE"):
+        from ..core.books import books_dir
+        meta = json.loads(book["catalogue_meta_json"] or "{}")
+        rel = str(meta.get("local_file") or book["drive_path"] or "").replace("\\", "/").lstrip("/")
+        base_resolved = books_dir().resolve()
+        candidate = (base_resolved / rel).resolve()
+        if not rel or not candidate.is_relative_to(base_resolved) or not candidate.is_file():
+            raise FileNotFoundError("Local catalog PDF is not present in the books folder.")
+        safe_local = re.sub(r"[^A-Za-z0-9._-]+", "-", candidate.name).strip("-.") or f"book-{book_id}.pdf"
+        if not safe_local.lower().endswith(".pdf"):
+            safe_local += ".pdf"
+        return candidate.read_bytes(), safe_local
     if book["source_type"] != "google_drive" or not book["drive_file_id"]:
         raise FileNotFoundError("No Drive reference is attached to this book.")
 
     drive = client or GoogleDriveClient(current_app.config.get("GOOGLE_DRIVE_CREDENTIALS_JSON") or "")
-    data = drive.download_file_bytes(book["drive_file_id"])
+    data = drive.download_file_bytes(book["drive_file_id"], max_bytes=150 * 1024 * 1024)
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(book["drive_path"] or (book["title"] + ".pdf")).name).strip("-.")
     if not safe_name:
         safe_name = f"book-{book_id}.pdf"

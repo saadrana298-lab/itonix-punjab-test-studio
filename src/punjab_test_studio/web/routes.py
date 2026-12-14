@@ -29,9 +29,10 @@ from .branding import (
     resolve_paper_branding_snapshot,
     save_branding_profile,
 )
-from .drive_sync import DriveSyncError, download_authorized_library_book
+from .drive_sync import DriveSyncError, download_authorized_library_book, list_library_books
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
 from .pdf_export import is_rtl_or_urdu_paper
+from .permissions import CONTENT_ADMIN_ROLES, has_platform_role
 from .questions_bank import ReviewedShortageError
 from .versions import generate_paper_set, get_paper_set_versions
 from .papers import (
@@ -128,14 +129,21 @@ def _active_inst_id():
 
 @web_bp.get("/")
 def index():
-    level = LEVEL_ORDER[0]
+    req_level = (request.args.get("level") or "").strip()
+    level = req_level if req_level in LEVEL_ORDER else LEVEL_ORDER[0]
+    subjects = subjects_of(level)
+    req_subject = (request.args.get("subject") or "").strip()
+    selected_subject = req_subject if req_subject in subjects else subjects[0]
+    req_medium = (request.args.get("medium") or "").strip()
+    selected_medium = req_medium if req_medium in ("English Medium", "Urdu Medium", "Bilingual") else "English Medium"
     inst_id = _active_inst_id()
     entitlement = get_entitlement_status(g.user, institute_id=inst_id)
     saved_patterns = list_patterns(user=g.user, institute_id=inst_id)
     return render_template(
         "index.html", levels=LEVEL_ORDER, labels=LEVEL_LABELS,
-        subjects=subjects_of(level), boards=boards_for(level),
-        chapters=chapters_of(level, subjects_of(level)[0]),
+        selected_level=level, selected_subject=selected_subject, selected_medium=selected_medium,
+        subjects=subjects, boards=boards_for(level),
+        chapters=chapters_of(level, selected_subject),
         presets=PRESETS, entitlement=entitlement,
         saved_patterns=saved_patterns,
         idempotency_key=secrets.token_urlsafe(24),
@@ -184,16 +192,30 @@ def generate():
             institute_id=inst_id,
         )
     except QuotaExceededError as exc:
-        return render_template("errors/400.html", message=str(exc)), 402
+        return render_template(
+            "errors/400.html",
+            code=402,
+            heading="Free plan limit reached",
+            message=str(exc),
+            hint="No credit was deducted. Reopening, editing, printing, or downloading your existing papers is always free.",
+            action_url=url_for("billing.dashboard"),
+            action_label="View plan & upgrade",
+        ), 402
     except DuplicateGenerationError as exc:
-        return render_template("errors/400.html", message=str(exc)), 409
+        return render_template(
+            "errors/400.html",
+            code=409,
+            heading="Submission already processed",
+            message=str(exc),
+            hint="Return to the Paper Builder to submit a fresh generation request.",
+        ), 409
 
     if reservation["replayed"]:
         return redirect(url_for("web.paper", token=reservation["result_token"]))
 
     req_id = reservation["request_id"]
     chapters = form.getlist("chapters") or None
-    generation_mode = (form.get("generation_mode") or "legacy_practice").strip()
+    generation_mode = (form.get("generation_mode") or ("reviewed_only" if current_app.config.get("CURRENT_TEXTBOOKS_ONLY") else "legacy_practice")).strip()
     edition = (form.get("edition") or "").strip()
     exam_year = (form.get("exam_year") or "").strip()
     use_alt = form.get("use_alternate_questions") == "1"
@@ -210,6 +232,9 @@ def generate():
             passing = pat["passing_percent"]
             exam_year = exam_year or pat.get("exam_year", "")
             pattern_id = pat["id"]
+            valid_pat_chapters = set(chapters_of(level, subject))
+            if chapters and any(ch not in valid_pat_chapters for ch in chapters):
+                chapters = None
         else:
             level = form.get("level", "9")
             subject = form.get("subject", "Mathematics")
@@ -263,7 +288,22 @@ def generate():
         abort(404)
     except ReviewedShortageError as exc:
         release_generation_credit(req_id, error_message=str(exc))
-        return render_template("errors/400.html", message=str(exc)), 422
+        shortage_hint = (
+            "No credit was charged. Current-textbooks-only policy is active: lower the requested counts "
+            "or publish an approved current textbook edition with reviewed, page-cited questions."
+            if current_app.config.get("CURRENT_TEXTBOOKS_ONLY") else
+            "No credit was charged. Switch Question source to 'Legacy practice bank', lower the requested counts, "
+            "or add & approve reviewed textbook questions first."
+        )
+        return render_template(
+            "errors/400.html",
+            code=422,
+            heading="Not enough reviewed questions available",
+            message=str(exc),
+            hint=shortage_hint,
+            action_url=url_for("admin.reviewed_questions_page") if has_platform_role(g.user, CONTENT_ADMIN_ROLES) else None,
+            action_label="Open Reviewed Questions" if has_platform_role(g.user, CONTENT_ADMIN_ROLES) else None,
+        ), 422
     except ValueError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         abort(400, str(exc))
@@ -637,6 +677,60 @@ def pdf_download(token):
     item = _get(token)
     return Response(paper_pdf(item), mimetype='application/pdf', headers={
         'Content-Disposition': 'attachment; filename="%s.pdf"' % file_slug(item)})
+
+
+@web_bp.get('/library')
+def textbook_library():
+    from ..core.books import load_catalog
+    level_filter = (request.args.get('level') or '').strip()
+    if level_filter and level_filter not in LEVEL_ORDER:
+        level_filter = ''
+    medium_filter = (request.args.get('medium') or '').strip()
+    if medium_filter not in ('', 'English Medium', 'Urdu Medium', 'Bilingual'):
+        medium_filter = ''
+    query = (request.args.get('q') or '').strip()
+    q_low = query.lower()
+
+    published = list_library_books(include_unpublished=False)
+    filtered_published = []
+    for b in published:
+        if level_filter and b.get('level') != level_filter:
+            continue
+        if medium_filter and (b.get('medium') or '') != medium_filter:
+            continue
+        if q_low and q_low not in f"{b.get('title', '')} {b.get('subject', '')} {b.get('edition', '')}".lower():
+            continue
+        item = dict(b)
+        item['can_build'] = bool(item.get('level') in LEVEL_ORDER and item.get('subject') in subjects_of(item['level']))
+        filtered_published.append(item)
+
+    catalog_items = []
+    for entry in load_catalog():
+        lvl = entry.get('level') or ''
+        subj = entry.get('subject') or ''
+        med = entry.get('medium') or ''
+        if level_filter and lvl != level_filter:
+            continue
+        if medium_filter and med and med != medium_filter:
+            continue
+        haystack = f"{entry.get('title', '')} {subj} {entry.get('edition', '')} {entry.get('filename', '')}".lower()
+        if q_low and q_low not in haystack:
+            continue
+        item = dict(entry)
+        item['chapters'] = chapters_of(lvl, subj) if (lvl in LEVEL_ORDER and subj in subjects_of(lvl)) else []
+        item['can_build'] = bool(item['chapters'])
+        catalog_items.append(item)
+
+    return render_template(
+        'library.html',
+        levels=LEVEL_ORDER,
+        labels=LEVEL_LABELS,
+        level_filter=level_filter,
+        medium_filter=medium_filter,
+        query=query,
+        published_books=filtered_published,
+        catalog_books=catalog_items,
+    )
 
 
 @web_bp.get('/library/books/<int:book_id>/download')
