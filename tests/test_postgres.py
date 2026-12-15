@@ -203,13 +203,15 @@ def test_postgres_concurrent_free_quota_boundary(pg_app):
     assert results.count(False) == 4
 
 
-def test_postgres_concurrent_duplicate_payment_approval(pg_app):
+def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path):
     import io
     from PIL import Image
     from punjab_test_studio.web.billing import (
         DuplicateApprovalError, approve_payment_submission, submit_manual_payment,
         update_billing_settings, update_plan_config,
     )
+    pg_app.config['CLOUD_STORAGE'] = False
+    pg_app.config['DATA_DIR'] = str(tmp_path)
     admin = FlaskClient(pg_app)
     register(admin, 'admin@example.test')
     buyer = FlaskClient(pg_app)
