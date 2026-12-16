@@ -42,6 +42,24 @@ def pg_app():
             cleanup.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
 
 
+def test_postgres_selected_drafts(pg_app):
+    from punjab_test_studio.web.questions_bank import create_structured_question
+
+    c = FlaskClient(pg_app)
+    csrf = register(c, 'admin@example.test')
+    with pg_app.app_context():
+        admin = db().execute("SELECT * FROM users WHERE email=?", ('admin@example.test',)).fetchone()
+        ids = [create_structured_question(dict(level='9', subject='Mathematics',
+            chapter='Real Numbers', kind='short', prompt_text=f'Find the square of {n}'),
+            actor=admin)['id'] for n in range(4, 7)]
+    response = c.post('/admin/reviewed-questions/approve-selected', data=dict(
+        csrf_token=csrf, confirm_review='1', question_id=ids[:2]))
+    assert response.status_code == 302 and 'error=' not in response.location
+    with pg_app.app_context():
+        actual = db().execute("SELECT id FROM questions WHERE review_status='reviewed' ORDER BY id").fetchall()
+        assert [row['id'] for row in actual] == ids[:2]
+
+
 def test_accounts_papers_survive_new_app_and_owner_isolation(pg_app):
     client = FlaskClient(pg_app)
     csrf = register(client)

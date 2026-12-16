@@ -261,13 +261,21 @@ def approve_selected_drafts(ids, *, reviewer):
         raise ValueError("Select between 1 and 500 different draft questions.")
     now = db().ts(utc_now())
     with db().transaction():
-        placeholders = ",".join("?" for _ in ids)
-        changed = db().execute(
-            "UPDATE questions SET review_status='reviewed', reviewed_by_user_id=?, "
-            "reviewed_at=?, updated_at=? WHERE scope='platform' AND institute_id IS NULL "
-            "AND review_status='draft' AND id IN (" + placeholders + ") RETURNING id",
-            (reviewer["id"], now, now, *ids),
-        ).fetchall()
+        if db().postgres:
+            statement = (
+                "UPDATE questions SET review_status='reviewed', reviewed_by_user_id=?, "
+                "reviewed_at=?, updated_at=? WHERE scope='platform' AND institute_id IS NULL "
+                "AND review_status='draft' AND id = ANY(?::bigint[]) RETURNING id"
+            )
+            selected = ids
+        else:
+            statement = (
+                "UPDATE questions SET review_status='reviewed', reviewed_by_user_id=?, "
+                "reviewed_at=?, updated_at=? WHERE scope='platform' AND institute_id IS NULL "
+                "AND review_status='draft' AND id IN (SELECT value FROM json_each(?)) RETURNING id"
+            )
+            selected = json.dumps(ids)
+        changed = db().execute(statement, (reviewer["id"], now, now, selected)).fetchall()
         if len(changed) != len(ids):
             raise ValueError("The selection has changed. Refresh the list and review it again.")
         record_audit_event(
