@@ -36,8 +36,8 @@
 {% if published_books %}
 <section class="card table-wrap">
   <div class="card-pad">
-    <h2>Published Google Drive Textbooks</h2>
-    <p class="muted">Authorized server-proxied PDF downloads reviewed and published by platform content administrators.</p>
+    <h2>Published textbooks</h2>
+    <p class="muted">Browse published references. Paper generation also requires reviewed questions for your chapters.</p>
   </div>
   <table class="saved">
     <thead>
@@ -60,7 +60,11 @@
           {% endif %}
         </td>
         <td class="row-actions">
-          <a class="button small primary" href="{{ url_for('web.library_book_download', book_id=b.id) }}">Download PDF</a>
+          {% if b.source_type == 'local_catalog' and config.CLOUD_STORAGE %}
+            {% if b.current_edition_approved %}<a class="button small primary" href="https://pectaa.edu.pk/curriculum-compliance/" target="_blank" rel="noopener noreferrer">Official catalogue</a>{% endif %}
+          {% else %}
+            <a class="button small primary" href="{{ url_for('web.library_book_download', book_id=b.id) }}">Download PDF</a>
+          {% endif %}
           {% if b.can_build %}
             <a class="button small" href="{{ url_for('web.index', level=b.level, subject=b.subject, medium=b.medium or 'English Medium') }}">Build paper</a>
           {% endif %}

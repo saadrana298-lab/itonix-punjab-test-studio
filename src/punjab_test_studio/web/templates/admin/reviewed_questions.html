@@ -78,6 +78,7 @@
     </select>
   </label>
   <label>Subject<input type="text" name="subject" value="{{ subject_filter }}" placeholder="Physics"></label>
+  <label>Chapter<input type="text" name="chapter" value="{{ chapter_filter }}" placeholder="Exact chapter name"></label>
   <label>Review status
     <select name="status">
       <option value="">All statuses</option>
@@ -90,6 +91,20 @@
 </form>
 
 <section class="card table-wrap">
+  <div class="card-pad">
+    <h2>Review questions</h2>
+    <p>Showing {{ questions|length }} results{% if questions|length == 500 %} (limit reached, narrow the filters){% endif %}.
+       A current textbook must also be verified and published in <a href="{{ url_for('admin.drive_page') }}">Library review</a>.</p>
+    {% if questions|selectattr('review_status','equalto','draft')|list %}
+    <form method="post" id="batch-review" class="actions" action="{{ url_for('admin.approve_selected') }}"
+          data-confirm="Mark the selected drafts as reviewed under your account?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="check"><input type="checkbox" id="check-drafts"> Select all displayed drafts</label>
+      <label class="check"><input type="checkbox" name="confirm_review" value="1" required> I checked the selected questions, sources and MCQ answers.</label>
+      <button type="submit" class="small primary">Approve selected <span id="draft-count"></span></button>
+    </form>
+    {% endif %}
+  </div>
   <table class="saved">
     <thead>
       <tr><th>Class / Subject / Chapter</th><th>Question &amp; Metadata</th><th>Status</th><th>Review Action</th></tr>
@@ -98,7 +113,14 @@
       {% for q in questions %}
       <tr>
         <td><strong>{{ labels.get(q.level, q.level) }} · {{ q.subject }}</strong><br><small class="muted">{{ q.chapter or 'No chapter' }}</small><br><span class="badge">{{ q.kind|upper }} · {{ q.medium }}</span></td>
-        <td>{{ q.prompt_text }}<br><small class="muted">Edition: {{ q.textbook_edition or '—' }} · Page: {{ q.source_page_ref or '—' }}{% if q.source_book_title %} · Book: {{ q.source_book_title }}{% endif %}</small></td>
+        <td>
+          {% if q.review_status == 'draft' %}<label class="check"><input type="checkbox" name="question_id" value="{{ q.id }}" form="batch-review"> Select #{{ q.id }}</label>{% endif %}
+          {{ q.prompt_text }}
+          {% if q.kind == 'mcq' %}<ol type="A">{% for option in q.options %}
+            <li>{% if option == q.correct_answer %}<strong>{{ option }} ✓ Proposed answer</strong>{% else %}{{ option }}{% endif %}</li>
+          {% endfor %}</ol>{% endif %}
+          <br><small class="muted">Edition: {{ q.textbook_edition or '—' }} · Page: {{ q.source_page_ref or '—' }}{% if q.source_book_title %} · Book: {{ q.source_book_title }}{% endif %}</small>
+        </td>
         <td><span class="badge {{ 'ok' if q.review_status == 'reviewed' else ('warn' if q.review_status == 'draft' else '') }}">{{ q.review_status }}</span>{% if q.reviewer_email %}<br><small class="muted">{{ q.reviewer_email }}<br>{{ q.reviewed_display }}</small>{% endif %}</td>
         <td>
           <form method="post" action="{{ url_for('admin.reviewed_questions_review', qid=q.id) }}" class="actions">

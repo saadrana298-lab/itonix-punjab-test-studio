@@ -53,7 +53,10 @@
     <tbody>
       {% for b in books %}
       <tr>
-        <td><strong>{{ b.title }}</strong><br><code class="path">{{ b.drive_path or b.drive_file_id }}</code><br><small class="muted">Last seen: {{ b.last_seen_display }}</small></td>
+        <td><strong>{{ b.title }}</strong><br><code class="path">{{ b.drive_path or b.drive_file_id }}</code>
+          {% if b.source_type == 'local_catalog' %}
+            <br><small>Local catalogue reference. Verify the title and imprint against the <a href="https://pectaa.edu.pk/curriculum-compliance/" target="_blank" rel="noopener noreferrer">official catalogue</a> before approval.</small>
+          {% else %}<br><small class="muted">Last seen: {{ b.last_seen_display }}</small>{% endif %}</td>
         <td><span class="badge {{ 'warn' if b.sync_status == 'missing' else 'ok' }}">{{ b.sync_status }}</span><br><span class="badge">{{ b.publication_status }}</span></td>
         <td>
           <form method="post" action="{{ url_for('admin.drive_book_review_page', book_id=b.id) }}" class="actions">
@@ -63,7 +66,7 @@
             <input type="text" name="subject" class="inline-input" value="{{ b.subject }}" placeholder="Subject">
             <input type="text" name="edition" class="inline-input" value="{{ b.edition }}" placeholder="Edition">
             <input type="text" name="medium" class="inline-input" value="{{ b.medium }}" placeholder="English Medium / Urdu Medium" aria-label="Medium">
-            <input type="url" name="edition_source_url" class="inline-input" value="{{ b.edition_source_url }}" placeholder="Official PECTAA/PCTB source URL" aria-label="Official edition source">
+            <input type="url" name="edition_source_url" class="inline-input" value="{{ b.edition_source_url or ('https://pectaa.edu.pk/curriculum-compliance/' if b.source_type == 'local_catalog' else '') }}" placeholder="Official PECTAA/PCTB source URL" aria-label="Official edition source">
             <label>Edition review
               <select name="approve_current_edition">
                 <option value="0" {% if not b.current_edition_approved %}selected{% endif %}>Not approved as current</option>

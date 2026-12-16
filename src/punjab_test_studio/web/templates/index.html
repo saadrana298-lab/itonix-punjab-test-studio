@@ -65,6 +65,13 @@
     </div>
   </fieldset>
 
+  <div class="quota-strip" id="bank-summary" hidden>
+    <div role="status" aria-live="polite">
+      <strong id="bank-counts"></strong>
+      <span id="bank-message"></span>
+    </div>
+    <button class="small" id="bank-refresh" type="button">Refresh counts</button>
+  </div>
   <fieldset class="form-section">
     <legend>Paper type</legend>
     <div class="presets">
@@ -128,7 +135,7 @@
       </select>
     </label>
     <label>Textbook edition filter (optional, for reviewed bank)
-      <input type="text" name="edition" placeholder="e.g. New SNC 2023" maxlength="120">
+      <input type="text" name="edition" placeholder="Leave blank for the current edition" maxlength="120">
     </label>
     {% if saved_patterns %}
     <label>Use saved pattern template (optional)
@@ -157,6 +164,6 @@
     </label>
   </div>
 
-  <div class="generate-bar"><div><strong>Ready to create your paper?</strong><small id="credit-cost-note">{% if entitlement and not entitlement.unlimited %}Cost: <strong id="credit-cost-count">1</strong> free credit (<span id="credit-remaining">{{ entitlement.free_remaining }}</span> of {{ entitlement.free_limit }} remaining). Each version (A/B/C) uses 1 credit; reopening, editing or downloading never uses credits.{% else %}Included in your active {{ entitlement.plan_name if entitlement else 'plan' }} (unlimited generation).{% endif %}</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
+  <div class="generate-bar"><div><strong id="generate-note">Ready to create your paper?</strong><small id="credit-cost-note">{% if entitlement and not entitlement.unlimited %}Cost: <strong id="credit-cost-count">1</strong> free credit (<span id="credit-remaining">{{ entitlement.free_remaining }}</span> of {{ entitlement.free_limit }} remaining). Each version (A/B/C) uses 1 credit. Reopening, editing and downloading are free.{% else %}Included in your active {{ entitlement.plan_name if entitlement else 'plan' }} (unlimited generation).{% endif %}</small></div><button type="submit" class="primary">Generate Test Paper</button></div>
 </form>
 {% endblock %}

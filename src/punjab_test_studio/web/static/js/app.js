@@ -30,6 +30,25 @@
     });
   });
 
+  var selectDrafts = document.getElementById("check-drafts");
+  if (selectDrafts) {
+    var drafts = document.querySelectorAll('input[form="batch-review"][name="question_id"]');
+    function draftCount() {
+      var n = Array.from(drafts).filter(function (box) { return box.checked; }).length;
+      selectDrafts.checked = n === drafts.length;
+      selectDrafts.indeterminate = n > 0 && n < drafts.length;
+      document.getElementById("draft-count").textContent = "(" + n + ")";
+      document.querySelector("#batch-review button").disabled = n === 0;
+      document.querySelector("#batch-review [name=confirm_review]").checked = false;
+    }
+    selectDrafts.addEventListener("change", function () {
+      drafts.forEach(function (box) { box.checked = selectDrafts.checked; });
+      draftCount();
+    });
+    drafts.forEach(function (box) { box.addEventListener("change", draftCount); });
+    draftCount();
+  }
+
   document.querySelectorAll("form[data-autosubmit] select").forEach(function (sel) {
     sel.addEventListener("change", function () { sel.form.submit(); });
   });
@@ -92,12 +111,15 @@
     chaptersEl.appendChild(p);
   }
 
+  var chapterRequest = 0;
   function loadChapters() {
+    var serial = ++chapterRequest;
     chaptersMessage("Loading chapters…");
     var url = "/api/v1/chapters?level=" +
       encodeURIComponent(levelEl.value) + "&subject=" +
       encodeURIComponent(subjectEl.value);
     getJSON(url).then(function (data) {
+      if (serial !== chapterRequest) return;
       var list = data.chapters || [];
       if (!list.length) {
         chaptersMessage("No chapter list for this subject — the full syllabus will be used.");
@@ -116,11 +138,14 @@
         chaptersEl.appendChild(label);
       });
     }).catch(function () {
+      if (serial !== chapterRequest) return;
       chaptersMessage("Could not load chapters. Is the server still running?");
     });
   }
 
   function loadLevel() {
+    chapterRequest++;
+    var requestedLevel = levelEl.value;
     subjectEl.disabled = boardEl.disabled = true;
     getJSON("/api/v1/levels").then(function (data) {
       (data.levels || []).forEach(function (level) {
@@ -131,10 +156,13 @@
 
     getJSON("/api/v1/subjects?level=" + encodeURIComponent(levelEl.value))
       .then(function (data) {
+        if (requestedLevel !== levelEl.value) return;
         fill(subjectEl, data.subjects || []);
         subjectEl.disabled = false;
         loadChapters();
+        refreshBank();
       }).catch(function () {
+        if (requestedLevel !== levelEl.value) return;
         subjectEl.disabled = false;
         chaptersMessage("Could not load subjects. Is the server still running?");
       });
@@ -150,6 +178,7 @@
       chaptersEl.querySelectorAll("input[type=checkbox]").forEach(function (b) {
         b.checked = on;
       });
+      showBank();
     });
   });
 
@@ -173,6 +202,7 @@
       counts[1].value = btn.dataset.short;
       counts[2].value = btn.dataset.long;
       markPreset();
+      showBank();
     });
   });
   counts.forEach(function (el) { el.addEventListener("input", markPreset); });
@@ -189,9 +219,84 @@
     syncVersionCost();
   }
 
+  // Only anonymous counts are returned. The server always rechecks during generation.
+  var summary = document.getElementById("bank-summary");
+  var submit = formEl.querySelector("button[type=submit]");
+  var fields = formEl.elements;
+  var bank = null, bankRequest = 0, bankTimer, submitting = false;
+  function useBank() {
+    return fields.generation_mode.value === "reviewed_only" &&
+      !(fields.pattern_id && fields.pattern_id.value);
+  }
+  function bankState(title, message, blocked) {
+    document.getElementById("bank-counts").textContent = title;
+    document.getElementById("bank-message").textContent = message;
+    document.getElementById("generate-note").textContent = blocked ? message : "Ready to create your paper?";
+    if (!submitting) submit.disabled = blocked;
+  }
+  function showBank() {
+    if (!bank || !useBank()) return;
+    var selected = Array.from(chaptersEl.querySelectorAll("input:checked")).map(function (box) { return box.value; });
+    if (!selected.length) selected = Object.keys(bank);
+    var kinds = ["mcq", "short", "long"], names = ["MCQs", "short", "long"];
+    var factor = fields.use_alternate_questions.checked ? Number(versionEl.value) : 1;
+    var shortage = [], total = 0;
+    var labels = kinds.map(function (kind, i) {
+      var available = selected.reduce(function (sum, chapter) {
+        return sum + (bank[chapter] ? bank[chapter][kind] : 0);
+      }, 0);
+      total += available;
+      var need = Number(counts[i].value || [10, 10, 3][i]) * factor;
+      if (need > available) shortage.push(names[i] + " (" + available + " of " + need + ")");
+      return available + " " + names[i];
+    });
+    var message = "Enough reviewed questions for this selection.";
+    if (!total) {
+      message = "No reviewed questions match these settings. Check the subject, medium, chapters or edition. No credit used.";
+    } else if (shortage.length) {
+      message = "Choose more chapters or reduce " + shortage.join(", ") + ". No credit used.";
+    }
+    bankState("Reviewed questions · " + labels.join(" · "), message, shortage.length > 0 || !total);
+  }
+  function refreshBank() {
+    var serial = ++bankRequest;
+    window.clearTimeout(bankTimer);
+    bank = null;
+    summary.hidden = !useBank();
+    if (summary.hidden) {
+      bankState("", "", false);
+      return;
+    }
+    bankState("Reviewed questions", "Checking availability…", true);
+    if (subjectEl.disabled) return;
+    var params = new URLSearchParams({level:levelEl.value, subject:subjectEl.value,
+      medium:fields.medium.value, edition:fields.edition.value.trim()});
+    bankTimer = window.setTimeout(function () {
+      fetch("/api/v1/question-availability?" + params, {cache:"no-store",
+        signal:window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined})
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (data) {
+          if (serial !== bankRequest) return;
+          bank = data.chapters;
+          showBank();
+        }).catch(function () {
+          if (serial === bankRequest) bankState("Counts unavailable", "Availability will be checked when you generate.", false);
+        });
+    }, 250);
+  }
+  formEl.addEventListener("change", function (event) {
+    if (["level", "subject", "medium", "generation_mode", "pattern_id"].includes(event.target.name)) refreshBank();
+    else showBank();
+  });
+  fields.edition.addEventListener("input", refreshBank);
+  counts.forEach(function (el) { el.addEventListener("input", showBank); });
+  document.getElementById("bank-refresh").addEventListener("click", refreshBank);
+
   // Prevent double submits and show progress.
   if (formEl) {
-    formEl.addEventListener("submit", function () {
+    formEl.addEventListener("submit", function (event) {
+      if (submit.disabled) { event.preventDefault(); return; }
+      submitting = true;
       var btn = formEl.querySelector("button[type=submit]");
       if (btn) {
         btn.disabled = true;
@@ -200,11 +305,13 @@
     });
     // Re-enable and refresh idempotency key when the user returns via browser Back.
     window.addEventListener("pageshow", function () {
+      submitting = false;
       var btn = formEl.querySelector("button[type=submit]");
       if (btn) {
         btn.disabled = false;
         btn.textContent = "Generate Test Paper";
       }
+      refreshBank();
       var idemEl = formEl.querySelector("input[name='idempotency_key']");
       if (idemEl) {
         if (window.crypto && typeof window.crypto.randomUUID === "function") {

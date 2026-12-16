@@ -23,7 +23,7 @@ from .branding import get_branding_profile, resolve_paper_branding_snapshot, sav
 from .drive_sync import list_library_books
 from .institutes import get_active_membership, resolve_requested_institute_id
 from .patterns import create_pattern, delete_pattern, get_pattern, list_patterns
-from .questions_bank import ReviewedShortageError
+from .questions_bank import ReviewedShortageError, query_reviewed_pool
 from .versions import generate_paper_set, get_paper_set_by_public_id
 from .papers import (
     FinalizedPaperError,
@@ -109,6 +109,32 @@ def chapters():
         return _error("Unknown level or subject.")
     return jsonify({"level": level, "subject": subject,
                     "chapters": items})
+
+
+@api_bp.get("/question-availability")
+def question_availability():
+    """Counts only, scoped to the signed-in workspace. Never reserve credits here."""
+    level = request.args.get("level", "")
+    subject = request.args.get("subject", "")
+    medium = request.args.get("medium", "English Medium")
+    edition = request.args.get("edition", "").strip()
+    if (level not in LEVEL_ORDER or subject not in subjects_of(level)
+            or medium not in ("English Medium", "Urdu Medium", "Bilingual") or len(edition) > 120):
+        return _error("Check the class, subject, medium and edition.")
+    chapters = chapters_of(level, subject)
+    counts = {chapter: dict(mcq=0, short=0, long=0) for chapter in chapters}
+    try:
+        pool = query_reviewed_pool(level=level, subject=subject, medium=medium, edition=edition,
+                                   chapters=chapters, institute_id=resolve_requested_institute_id(None))
+    except ValueError as exc:
+        return _error(str(exc))
+    for kind, rows in pool.items():
+        for row in rows:
+            if row["chapter"] in counts:
+                counts[row["chapter"]][kind] += 1
+    response = jsonify(chapters=counts)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @api_bp.get("/presets")

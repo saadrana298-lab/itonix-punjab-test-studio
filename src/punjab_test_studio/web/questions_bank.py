@@ -252,6 +252,33 @@ def list_structured_questions(
     return [_hydrate_question(r) for r in rows]
 
 
+def approve_selected_drafts(ids, *, reviewer):
+    """Sign off only the selected platform drafts. Fail atomically on stale selections."""
+    if not has_platform_role(reviewer, CONTENT_ADMIN_ROLES):
+        raise PermissionError("A content reviewer is required.")
+    if not 1 <= len(ids) <= 500 or len(set(ids)) != len(ids) or any(
+            type(i) is not int or not 0 < i < 2**63 for i in ids):
+        raise ValueError("Select between 1 and 500 different draft questions.")
+    now = db().ts(utc_now())
+    with db().transaction():
+        placeholders = ",".join("?" for _ in ids)
+        changed = db().execute(
+            "UPDATE questions SET review_status='reviewed', reviewed_by_user_id=?, "
+            "reviewed_at=?, updated_at=? WHERE scope='platform' AND institute_id IS NULL "
+            "AND review_status='draft' AND id IN (" + placeholders + ") RETURNING id",
+            (reviewer["id"], now, now, *ids),
+        ).fetchall()
+        if len(changed) != len(ids):
+            raise ValueError("The selection has changed. Refresh the list and review it again.")
+        record_audit_event(
+            action="question.batch_reviewed", target_type="question_batch",
+            target_id=secrets.token_hex(12), actor_user_id=reviewer["id"],
+            metadata={"question_ids": sorted(ids), "count": len(ids),
+                      "previous_status": "draft", "new_status": "reviewed"},
+            connection=db(),
+        )
+
+
 def query_reviewed_pool(
     *,
     level: str,
@@ -270,7 +297,7 @@ def query_reviewed_pool(
 
     if institute_id is not None:
         rows = db().execute(
-            "SELECT q.*, b.title AS source_book_title, u.email AS reviewer_email "
+            "SELECT q.*, b.title AS source_book_title, b.edition AS source_edition, u.email AS reviewer_email "
             "FROM questions q "
             "LEFT JOIN library_books b ON b.id = q.source_book_id "
             "LEFT JOIN users u ON u.id = q.reviewed_by_user_id "
@@ -285,7 +312,7 @@ def query_reviewed_pool(
         ).fetchall()
     else:
         rows = db().execute(
-            "SELECT q.*, b.title AS source_book_title, u.email AS reviewer_email "
+            "SELECT q.*, b.title AS source_book_title, b.edition AS source_edition, u.email AS reviewer_email "
             "FROM questions q "
             "LEFT JOIN library_books b ON b.id = q.source_book_id "
             "LEFT JOIN users u ON u.id = q.reviewed_by_user_id "
@@ -308,8 +335,7 @@ def query_reviewed_pool(
         if approved_ids is not None:
             if q['source_book_id'] not in approved_ids or not q['source_page_ref']:
                 continue
-            book = db().execute('SELECT edition FROM library_books WHERE id=?', (q['source_book_id'],)).fetchone()
-            if q['textbook_edition'] != book['edition']:
+            if q['textbook_edition'] != q['source_edition']:
                 continue
         if selected is not None and q["chapter"] not in selected:
             continue

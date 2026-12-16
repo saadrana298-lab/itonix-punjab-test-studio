@@ -40,6 +40,7 @@ from .drive_sync import (
 )
 from .institutes import create_institute
 from .questions_bank import (
+    approve_selected_drafts,
     create_structured_question,
     list_structured_questions,
     review_structured_question,
@@ -752,11 +753,14 @@ def reviewed_questions_page():
     level = request.args.get("level", "")
     subject = request.args.get("subject", "")
     status = request.args.get("status", "")
-    questions = list_structured_questions(level=level, subject=subject, review_status=status)
+    chapter = request.args.get("chapter", "")
+    questions = list_structured_questions(level=level, subject=subject, review_status=status,
+                                          chapter=chapter, limit=500)
     books = list_library_books(include_unpublished=True)
     return render_template(
         "admin/reviewed_questions.html",
         questions=questions,
+        chapter_filter=chapter,
         books=books,
         levels=LEVEL_ORDER,
         labels=LEVEL_LABELS,
@@ -766,6 +770,22 @@ def reviewed_questions_page():
         message=request.args.get("message"),
         error=request.args.get("error"),
     )
+
+
+@admin_bp.post("/reviewed-questions/approve-selected")
+def approve_selected():
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    if request.form.get("confirm_review") != "1":
+        abort(400, "Confirm that you have reviewed the selected questions.")
+    raw = request.form.getlist("question_id")
+    if any(not re.fullmatch(r"[1-9][0-9]{0,18}", item) for item in raw):
+        abort(400, "Invalid question selection.")
+    try:
+        approve_selected_drafts([int(item) for item in raw], reviewer=g.user)
+    except ValueError as exc:
+        return redirect(url_for("admin.reviewed_questions_page", error=str(exc)))
+    return redirect(url_for("admin.reviewed_questions_page", status="draft",
+                            message=f"Approved {len(raw)} questions. Check the edition under Library review."))
 
 
 @admin_bp.post("/reviewed-questions/add")

@@ -289,8 +289,9 @@ def generate():
     except ReviewedShortageError as exc:
         release_generation_credit(req_id, error_message=str(exc))
         shortage_hint = (
-            "No credit was charged. Current-textbooks-only policy is active: lower the requested counts "
-            "or publish an approved current textbook edition with reviewed, page-cited questions."
+            "No credit was charged. This selection requires reviewed, page-cited questions from a current textbook. "
+            "A library PDF alone does not supply questions. Check the medium, edition and chapters, "
+            "or ask an administrator to publish the book and review the questions."
             if current_app.config.get("CURRENT_TEXTBOOKS_ONLY") else
             "No credit was charged. Switch Question source to 'Legacy practice bank', lower the requested counts, "
             "or add & approve reviewed textbook questions first."

@@ -1,5 +1,6 @@
 """Multi-version A/B/C paper generation with pattern rules, aligned answer keys, and immutable sets."""
 
+from collections import Counter, defaultdict
 from copy import deepcopy
 import json
 import random
@@ -127,26 +128,25 @@ def _build_reviewed_with_allocations(
             shortages,
         )
 
-    def _pick_for_section(kind: str, sec: dict, used_ids: set):
-        picked = []
-        picked_ids = set()
-        candidates = [q for q in shuffled(pool[kind]) if q["id"] not in used_ids]
-        # 1. Satisfy explicit chapter allocations first.
-        for ch, cnt in (sec.get("chapter_allocations") or {}).items():
-            ch_cands = [q for q in candidates if q["chapter"] == ch and q["id"] not in picked_ids]
-            for q in ch_cands[:cnt]:
-                picked.append(q)
-                picked_ids.add(q["id"])
-        # 2. Fill remaining printed slots from remaining candidates.
-        rem = sec["print_count"] - len(picked)
-        if rem > 0:
-            for q in candidates:
-                if q["id"] not in picked_ids:
-                    picked.append(q)
-                    picked_ids.add(q["id"])
-                    if len(picked) >= sec["print_count"]:
-                        break
-        return picked
+    def _fill_sections(kind, sec, versions):
+        # Reserve specified quotas across every version before allocating free slots.
+        by_chapter = defaultdict(list)
+        for q in shuffled(pool[kind]):
+            by_chapter[q["chapter"]].append(q)
+        for chosen in versions:
+            for chapter, count in (sec.get("chapter_allocations") or {}).items():
+                chosen[kind].extend(by_chapter[chapter].pop() for _ in range(count))
+        for chosen in versions:
+            # Favor chapters not yet represented anywhere on this paper, then
+            # spread each section. Shuffled insertion order breaks ties at random.
+            coverage = Counter(q["chapter"] for items in chosen.values() for q in items)
+            section = Counter(q["chapter"] for q in chosen[kind])
+            while len(chosen[kind]) < sec["print_count"]:
+                chapter = min((ch for ch, group in by_chapter.items() if group),
+                              key=lambda ch: (coverage[ch], section[ch]))
+                chosen[kind].append(by_chapter[chapter].pop())
+                coverage[chapter] += 1
+                section[chapter] += 1
 
     def _to_paper(v_label: str, chosen_by_kind: dict) -> dict:
         mcqs = []
@@ -224,47 +224,12 @@ def _build_reviewed_with_allocations(
         }
         return _apply_pattern_metadata(raw, pattern_def, version_label=v_label, exam_year=exam_year)
 
-    papers = []
-    if use_alternate_questions:
-        # Allocate explicit chapter quotas across ALL versions FIRST so Version A never starves Version B/C.
-        used_ids = set()
-        per_version_chosen = [{k: [] for k in ("mcq", "short", "long")} for _ in range(version_count)]
-        for kind in ("mcq", "short", "long"):
-            sec = sec_by_kind.get(kind)
-            if not sec or sec["print_count"] <= 0:
-                continue
-            candidates = shuffled(pool[kind])
-            # Pass 1: explicit chapter allocations across all versions.
-            for ch, cnt in (sec.get("chapter_allocations") or {}).items():
-                ch_cands = [q for q in candidates if q["chapter"] == ch and q["id"] not in used_ids]
-                offset = 0
-                for v_idx in range(version_count):
-                    chunk = ch_cands[offset:offset + cnt]
-                    offset += len(chunk)
-                    per_version_chosen[v_idx][kind].extend(chunk)
-                    used_ids.update(q["id"] for q in chunk)
-            # Pass 2: fill remaining unallocated slots per version from unused pool.
-            remaining = [q for q in candidates if q["id"] not in used_ids]
-            rem_idx = 0
-            for v_idx in range(version_count):
-                need = sec["print_count"] - len(per_version_chosen[v_idx][kind])
-                if need > 0:
-                    chunk = remaining[rem_idx:rem_idx + need]
-                    rem_idx += len(chunk)
-                    per_version_chosen[v_idx][kind].extend(chunk)
-                    used_ids.update(q["id"] for q in chunk)
-        for v_idx in range(version_count):
-            papers.append(_to_paper(VERSION_LABELS[v_idx], per_version_chosen[v_idx]))
-    else:
-        # Same reviewed base questions shuffled in order and MCQ option order per version!
-        base_chosen = {}
-        for kind in ("mcq", "short", "long"):
-            sec = sec_by_kind.get(kind)
-            if sec and sec["print_count"] > 0:
-                base_chosen[kind] = _pick_for_section(kind, sec, set())
-        for v_idx in range(version_count):
-            papers.append(_to_paper(VERSION_LABELS[v_idx], base_chosen))
-    return papers
+    versions = [{k: [] for k in ("mcq", "short", "long")} for _ in range(multiplier)]
+    for kind, sec in sec_by_kind.items():
+        if sec["print_count"] > 0:
+            _fill_sections(kind, sec, versions)
+    return [_to_paper(VERSION_LABELS[i], versions[i if use_alternate_questions else 0])
+            for i in range(version_count)]
 
 
 def _shuffle_version_from_base(base_paper: dict, version_label: str, pattern_def: dict, exam_year: str) -> dict:
