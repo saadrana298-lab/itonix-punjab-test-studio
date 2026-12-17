@@ -27,7 +27,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
+    Image, KeepTogether, Paragraph,
     SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 
@@ -194,6 +194,13 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
     def para(text, style=normal):
         return Paragraph(xml_escape(str(text)).replace('\n', '<br/>'), style)
 
+    def question_text(text, style=normal):
+        # Escape the teacher's text first. Only integer powers get PDF markup.
+        safe = xml_escape(str(text)).replace('\n', '<br/>')
+        if paper['subject'] == 'Mathematics':
+            safe = re.sub(r'(?<=[a-zA-Z0-9)])\^(-?\d{1,3})(?![\d^]|\.\d)', r'<super>\1</super>', safe)
+        return Paragraph(safe, style)
+
     custom_logo_bytes = branding['logo_bytes']
     if custom_logo_bytes:
         logo_reader = ImageReader(BytesIO(custom_logo_bytes))
@@ -287,10 +294,6 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
     ]:
         if not items:
             continue
-        if label.startswith('SECTION B') and paper['mcqs']:
-            story.append(PageBreak())
-        else:
-            story.append(CondPageBreak(60 * mm))
         sec_rule = rules.get(kind_key)
         total_sec, uniform = _section_stats(items, structured, marks, explicit_total)
         if sec_rule and not sec_rule.get('compulsory', True):
@@ -298,19 +301,23 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
             instruction = f"Attempt any {sec_rule['attempt_count']} out of {len(items)} questions."
         else:
             marks_label = f"({len(items)} x {marks} = {total_sec} marks)" if uniform else f"({total_sec} marks)"
-        story += [para(f'{label}    {marks_label}', section), para(instruction, small)]
+        # Fit the opening block to the space remaining on this page. A heading
+        # and its instructions travel with the first question if they don't fit.
+        opening = [para(f'{label}    {marks_label}', section), para(instruction, small)]
         for index, item in enumerate(items, 1):
+            block = opening if index == 1 else []
             if isinstance(item, dict):
                 suffix = "" if uniform else f"  [{int(item.get('marks', marks))} marks]"
-                question = [para(f"{index}. {item['text']}{suffix}")]
-                options = [para(f"({chr(65 + i)}) {option}", small) for i, option in enumerate(item['options'])]
-                option_table = Table([options[:2], options[2:]], colWidths=[88 * mm, 88 * mm])
+                block.append(question_text(f"{index}. {item['text']}{suffix}"))
+                options = [question_text(f"({chr(65 + i)}) {option}", small) for i, option in enumerate(item['options'])]
+                option_table = Table([options[:2], options[2:]], colWidths=[88 * mm, 88 * mm], splitInRow=1)
                 option_table.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 8)]))
-                story += [KeepTogether(question + [option_table, Spacer(1, 3 * mm)])]
+                block.extend([option_table, Spacer(1, 2 * mm)])
             else:
                 q_marks = structured[index - 1].get('marks', marks) if index - 1 < len(structured) and isinstance(structured[index - 1], dict) else marks
                 suffix = "" if uniform else f"  [{int(q_marks)} marks]"
-                story.append(para(f'{index}. {item}{suffix}'))
+                block.append(question_text(f'{index}. {item}{suffix}'))
+            story.append(KeepTogether(block))
 
     doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
     return stream.getvalue()
@@ -350,9 +357,12 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .student-row {{ direction: ltr; text-align: left; font-family: "NotoSans", sans-serif; font-size: 8.5pt; line-height: 1.8; margin: 6pt 0; }}
     .sec-head {{ background-color: #eef2f0; border-top: 0.8pt solid #102f2d; border-bottom: 0.6pt solid #88a09a; padding: 5pt 8pt; font-weight: 700; margin: 12pt 0 6pt 0; line-height: 1.9; }}
     .q-block {{ break-inside: avoid; page-break-inside: avoid; margin-bottom: 4pt; }}
-    .q-item {{ margin: 4pt 0 6pt 0; }}
+    .q-item {{ margin: 4pt 0 6pt 0; page-break-inside: avoid; break-inside: avoid; }}
+    .sec-head {{ page-break-after: avoid; break-after: avoid; }}
     .opt-table {{ width: 100%; border-collapse: collapse; margin: 2pt 0 6pt 0; }}
     .opt-table td {{ width: 50%; padding: 2pt 8pt; vertical-align: top; }}
+    .opt-table .q-item {{ margin: 0; }}
+    .q-item.ltr {{ text-align: left; line-height: 1.5; }}
     """
 
     ver_tag = f' · <span class="ltr">VERSION {html_escape(paper["version_label"])}</span>' if paper.get('version_label') else ''
@@ -378,6 +388,11 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         'Attempt all questions. Choose one correct option per MCQ. Marks are indicated for each section.'
     )
 
+    def numbered(label, text):
+        if contains_urdu(text):
+            return f'<div class="q-item" dir="rtl"><span class="ltr">{label}</span> {format_bidi_html(text)}</div>'
+        return f'<div class="q-item ltr" dir="ltr">{label} {format_bidi_html(text)}</div>'
+
     sections_html = []
     if paper.get('mcqs'):
         mcq_tot, _ = _section_stats(paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'))
@@ -391,16 +406,16 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
             opts = q['options']
             blocks.append(
                 '<div class="q-block">'
-                f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q["text"])}</div>'
+                + numbered(f'{idx}.', q["text"]) +
                 '<table class="opt-table">'
-                f'<tr><td><span class="ltr">(A)</span> {format_bidi_html(opts[0])}</td>'
-                f'<td><span class="ltr">(B)</span> {format_bidi_html(opts[1])}</td></tr>'
-                f'<tr><td><span class="ltr">(C)</span> {format_bidi_html(opts[2])}</td>'
-                f'<td><span class="ltr">(D)</span> {format_bidi_html(opts[3])}</td></tr>'
+                f'<tr><td>{numbered("(A)", opts[0])}</td>'
+                f'<td>{numbered("(B)", opts[1])}</td></tr>'
+                f'<tr><td>{numbered("(C)", opts[2])}</td>'
+                f'<td>{numbered("(D)", opts[3])}</td></tr>'
                 '</table>'
                 '</div>'
             )
-        sections_html.append(''.join(blocks))
+        sections_html.append('<div class="q-block">' + ''.join(blocks[:2]) + '</div>' + ''.join(blocks[2:]))
 
     for kind_key, ur_label, en_label, items, structured, marks, explicit_total in [
         ('short', 'حصہ انشائیہ (مختصر سوالات)', 'SECTION B', paper.get('shorts') or [], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks')),
@@ -415,8 +430,8 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
             attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} of {len(items)}</span>'
         blocks = [f'<div class="sec-head">{ur_label} · <span class="ltr">{en_label} ({tot} marks)</span>{attempt_note}</div>']
         for idx, q_text in enumerate(items, 1):
-            blocks.append(f'<div class="q-item"><span class="ltr">{idx}.</span> {format_bidi_html(q_text)}</div>')
-        sections_html.append(''.join(blocks))
+            blocks.append(numbered(f'{idx}.', q_text))
+        sections_html.append('<div class="q-block">' + ''.join(blocks[:2]) + '</div>' + ''.join(blocks[2:]))
 
     inst_cls = 'subline' if contains_urdu(instructions) else 'inst-ltr'
     body_html = (
