@@ -27,10 +27,16 @@ def raw(app):
 
 
 def test_auth_required_and_csrf(raw):
-    assert raw.get('/').location.endswith('/signin')
+    landing = raw.get('/')
+    assert landing.status_code == 200 and "Rs. 599" in landing.text
+    assert 'href="/signin"' in landing.text and 'href="/signup"' in landing.text
+    assert 'id="paper-form"' not in landing.text
+    assert raw.get('/admin/').location.endswith('/signin')
+    assert raw.get('/branding').location.endswith('/signin')
     assert raw.get('/api/v1/saved').status_code == 401
     assert raw.post('/signup', data={'name': 'x'}).status_code == 400
     csrf = register(raw)
+    assert 'id="paper-form"' in raw.get('/').text
     assert raw.post('/generate').status_code == 400
     assert raw.post('/generate', data={'csrf_token': csrf}).status_code == 302
     assert raw.get('/signout').status_code == 405

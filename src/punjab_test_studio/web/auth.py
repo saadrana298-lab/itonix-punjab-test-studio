@@ -194,7 +194,7 @@ def init_auth(app):
 
         endpoint = request.endpoint or ''
         public = endpoint.startswith(('auth.', 'static')) or endpoint in {
-            'api.health', 'api.levels', 'api.subjects', 'api.chapters', 'api.presets'}
+            'web.index', 'api.health', 'api.levels', 'api.subjects', 'api.chapters', 'api.presets'}
         if not public and not g.user:
             if request.path.startswith('/api/'):
                 return jsonify(error='Sign in required.'), 401

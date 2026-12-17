@@ -19,6 +19,7 @@ from .billing import (
     QuotaExceededError,
     commit_generation_credit,
     get_entitlement_status,
+    get_plan,
     release_generation_credit,
     reserve_generation_credit,
 )
@@ -129,6 +130,10 @@ def _active_inst_id():
 
 @web_bp.get("/")
 def index():
+    if not g.user:
+        premium = get_plan("premium_teacher")
+        price = premium["price_display"].replace("PKR ", "Rs. ") if premium else "Contact us"
+        return render_template("home.html", price=price)
     req_level = (request.args.get("level") or "").strip()
     level = req_level if req_level in LEVEL_ORDER else LEVEL_ORDER[0]
     subjects = subjects_of(level)

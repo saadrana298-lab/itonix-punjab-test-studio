@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build chapter-wise practice papers with editable questions, MCQ keys and print-ready PDFs. A teaching tool by ITONIX Solutions.">
+  <title>ITONIX Test Studio · Question paper generator for teachers</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+  <script defer src="{{ url_for('static',filename='js/home.js') }}"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a href="#start" aria-label="ITONIX Test Studio home"><img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio"></a>
+  <nav><a href="#tools">Features</a><a href="#plans">Plans</a><a href="#about">About us</a></nav>
+  <div class="account"><a href="{{ url_for('auth.signin') }}">Sign in</a><a class="btn" href="{{ url_for('auth.signup') }}">Sign up</a></div>
+</div></header>
+<main id="start">
+<section class="hero"><div class="wrap split">
+  <div class="intro">
+    <div class="eyebrow"><i></i> FOR PUNJAB TEACHERS</div>
+    <h1>From chapter<br>to <em>test paper.</em></h1>
+    <p>Select the units you taught, edit the questions and download a classroom-ready PDF with a separate MCQ answer key.</p>
+    <div class="actions"><a class="btn" href="{{ url_for('auth.signup') }}">Create a free account <span>→</span></a><a href="#sample">Try the demo ↓</a></div>
+    <small>15 free paper credits every 30 days. No card required.</small>
+  </div>
+  <div class="studio" id="sample">
+    <div class="demo-head"><strong>Paper preview</strong><span>Class 9 · Mathematics</span></div>
+    <div class="units" aria-label="Sample chapters">
+      <button aria-pressed="true">Real Numbers</button><button aria-pressed="false">Logarithms</button><button aria-pressed="false">Probability</button>
+    </div>
+    <div class="paper-stack"><article id="sheet">
+      <div class="paper-top"><b>ITONIX <span>Test Studio</span></b><strong>UNIT TEST</strong></div>
+      <h3>Mathematics</h3><p id="chapter">Unit 1 · Real Numbers</p>
+      <div class="paper-meta"><span>Time · 15 minutes</span><span>Marks · 8</span></div>
+      <div class="qs"><b>Section A · MCQs</b><p id="mcq">Which number is irrational?</p><div id="opts">A) 0.5　　 B) √2　　 C) 3　　 D) ¼</div></div>
+      <div class="qs"><b>Section B · Short Questions</b><p id="short">Write 0.375 as a fraction in lowest terms.</p></div>
+      <div class="qs"><b>Section C · Long Questions</b><p id="long">Prove that √2 is irrational by contradiction.</p></div>
+    </article></div>
+    <div class="demo-base"><span id="key" aria-live="polite">Answer key · B</span><button id="replay">↻ Generate sample</button></div>
+  </div>
+</div></section>
+<section class="wrap block" id="tools">
+  <div class="eyebrow">INSIDE THE STUDIO</div><h2>A paper that fits your class.</h2>
+  <div class="features">
+    <article><span>01</span><h3>Choose the syllabus</h3><p>Pick a subject, medium and chapters. See how many reviewed questions are available before you generate.</p></article>
+    <article><span>02</span><h3>Set your pattern</h3><p>Choose counts, marks and compulsory or optional questions. Save a pattern for next time.</p></article>
+    <article><span>03</span><h3>Refine the draft</h3><p>Edit wording, change the order or replace a question. Make versions A, B and C for different groups.</p></article>
+    <article><span>04</span><h3>Print and mark</h3><p>Export a board-style PDF with an optional blank marking table. Keep the teacher key separate and reopen papers from your library.</p></article>
+  </div>
+  <aside><b>Textbook coverage</b><p>Availability varies by class, subject and medium. The builder flags shortages before generation. These are practice assessments. Review each paper against your school’s syllabus.</p></aside>
+</section>
+<section id="plans"><div class="wrap block">
+  <div class="eyebrow">MEMBERSHIP</div><h2>Choose your plan.</h2>
+  <div class="plans">
+    <article><h3>Free</h3><strong>Rs. 0</strong> / 30 days<ul><li>15 new paper versions</li><li>Editable drafts and MCQ keys</li><li>PDFs with ITONIX branding</li></ul><a class="btn" href="{{ url_for('auth.signup') }}">Get started free →</a></article>
+    <article><h3>Premium</h3><strong>{{ price }}</strong> / 30 days<ul><li>Unlimited paper generation</li><li>Your school name, logo, contact details and footer</li><li>Logo, text or no watermark</li></ul><a class="btn" href="{{ url_for('auth.signin') }}">Sign in to upgrade →</a></article>
+  </div>
+  <p>Each new version uses one Free credit. Edits and repeat downloads are free. To upgrade, open Plan &amp; billing, pay by SadaPay or NayaPay and upload your receipt. Your 30 days start after manual verification. There is no automatic charge.</p>
+</div></section>
+</main>
+<footer id="about"><div class="wrap">
+  <div><img src="{{ url_for('static',filename='img/test-studio-logo-light.svg') }}" alt="ITONIX Test Studio"><p>Built by ITONIX Solutions. We develop websites, AI automations and voice agents for businesses and educators.</p></div>
+  <div><b>ITONIX Solutions</b><a href="https://www.itonixsolutions.com/">www.itonixsolutions.com</a><a href="https://www.instagram.com/itonixsolutions/">@itonixsolutions</a></div>
+  <div><b>Contact</b><a href="mailto:info@itonixsolutions.com">info@itonixsolutions.com</a><a href="tel:+923166466455">+92 316 6466455</a></div>
+</div></footer>
+</body></html>
