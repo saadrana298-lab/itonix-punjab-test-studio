@@ -43,7 +43,40 @@ pdfmetrics.registerFontFamily('Noto', normal='Noto', bold='NotoBold', italic='No
 
 _URDU_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]')
 # Isolates Latin/math/numeric runs (including surrounding parentheses like (Force) or (N)) inside RTL Urdu.
-_LTR_RUN_RE = re.compile(r'(\(?[A-Za-z0-9][A-Za-z0-9\s.,:;+\-*/=^%()°²³√÷×<>_/\[\]]*[A-Za-z0-9°²³%)]|\(?[A-Za-z0-9]\)?)')
+_LTR_RUN_RE = re.compile(r'(\(?[A-Za-z0-9√][A-Za-z0-9\s.,:;+\-*/=^%()°²³√÷×<>_/\[\]]*[A-Za-z0-9°²³%)]|\(?[A-Za-z0-9]\)?)')
+_SQRT_RE = re.compile(r'(?<![A-Za-z0-9_])sqrt\s*\(', re.IGNORECASE)
+_SPACED_DATE_RE = re.compile(r'\b\d{1,4}\s+/\s+\d{1,2}\s+/\s+\d{1,4}\b')
+_SPACED_DIV_RE = re.compile(
+    r'(?<=[0-9)²³]|\b[A-Za-z])\s+/\s+(?=-?(?:[0-9(√]|sqrt\b|[A-Za-z]\b))',
+    re.IGNORECASE,
+)
+_SIMPLE_POW_RE = re.compile(r'(?<=[A-Za-z0-9)])\^(-?\d{1,3})(?![\d^A-Za-z]|\.\d)')
+pdfmetrics.registerFont(TTFont('MathVera', 'Vera.ttf'))
+_UNICODE_SUPERS = {'2': '²', '3': '³'}
+
+
+def format_math_display(text: str) -> str:
+    """Normalize plain-text sqrt(...), spaced numeric/symbolic division, and ²/³ powers for PDF display."""
+    out = _SQRT_RE.sub('√(', str(text or ''))
+    if re.search(r'\^\d+\^', out):
+        return out
+    out = _SIMPLE_POW_RE.sub(
+        lambda m: _UNICODE_SUPERS[m.group(1)] if m.group(1) in _UNICODE_SUPERS else m.group(0),
+        out,
+    )
+    date_spans = [m.span() for m in _SPACED_DATE_RE.finditer(out)]
+    return _SPACED_DIV_RE.sub(
+        lambda m: m.group(0) if any(s <= m.start() and m.end() <= e for s, e in date_spans) else ' ÷ ',
+        out,
+    )
+
+
+def format_question_html(text: str) -> str:
+    """Format question/option text for PyMuPDF HTML with math display, escaping, and bidi isolation."""
+    escaped = format_bidi_html(format_math_display(text))
+    if contains_urdu(text):
+        escaped = escaped.replace(')</span>', ')&#8206;</span>')
+    return _SIMPLE_POW_RE.sub(r'<sup>\1</sup>', escaped)
 
 
 def contains_urdu(text: str) -> bool:
@@ -201,10 +234,10 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
         return Paragraph(xml_escape(str(text)).replace('\n', '<br/>'), style)
 
     def question_text(text, style=normal):
-        # Escape the teacher's text first. Only integer powers get PDF markup.
-        safe = xml_escape(str(text)).replace('\n', '<br/>')
-        if paper['subject'] == 'Mathematics':
-            safe = re.sub(r'(?<=[a-zA-Z0-9)])\^(-?\d{1,3})(?![\d^]|\.\d)', r'<super>\1</super>', safe)
+        # Format plain-text math before XML escaping; simple powers render as Unicode ²/³ or ReportLab <super>.
+        safe = xml_escape(format_math_display(text)).replace('\n', '<br/>')
+        safe = _SIMPLE_POW_RE.sub(r'<super>\1</super>', safe)
+        safe = safe.replace('√', '<font name="MathVera">√</font>')
         return Paragraph(safe, style)
 
     custom_logo_bytes = branding['logo_bytes']
@@ -409,8 +442,8 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
 
     def numbered(label, text):
         if contains_urdu(text):
-            return f'<div class="q-item" dir="rtl"><span class="ltr">{label}</span> {format_bidi_html(text)}</div>'
-        return f'<div class="q-item ltr" dir="ltr">{label} {format_bidi_html(text)}</div>'
+            return f'<div class="q-item" dir="rtl"><span class="ltr">{label}</span> {format_question_html(text)}</div>'
+        return f'<div class="q-item ltr" dir="ltr">{label} {format_question_html(text)}</div>'
 
     sections_html = []
     if paper.get('mcqs'):
