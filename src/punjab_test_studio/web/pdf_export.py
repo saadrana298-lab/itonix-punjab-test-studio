@@ -75,7 +75,9 @@ def format_question_html(text: str) -> str:
     """Format question/option text for PyMuPDF HTML with math display, escaping, and bidi isolation."""
     escaped = format_bidi_html(format_math_display(text))
     if contains_urdu(text):
-        escaped = escaped.replace(')</span>', ')&#8206;</span>')
+        # Numeric formulas lack a strong LTR character in an RTL paragraph.
+        tag = '<span class="ltr">'
+        escaped = escaped.replace(tag, tag + '&#8206;').replace('</span>', '&#8206;</span>')
     return _SIMPLE_POW_RE.sub(r'<sup>\1</sup>', escaped)
 
 

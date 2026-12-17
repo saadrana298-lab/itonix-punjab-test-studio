@@ -135,3 +135,9 @@ def test_urdu_and_bilingual_pdf_renders_math_and_preserves_stored_paper(medium):
     assert "14/08/1947" in text
     assert "true / false" in text
     assert "speed / velocity" in text
+
+
+def test_numeric_expression_after_urdu_prompt_keeps_reading_order():
+    paper = _sample_paper(medium="Urdu Medium", subject="ریاضی")
+    paper["shorts"] = ["حل کریں: sqrt(49) + 12 / 3 + 5^2"]
+    assert "√(49) + 12 ÷ 3 + 5²" in _extract_pdf_text(paper)
