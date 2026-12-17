@@ -360,10 +360,11 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .meta-table td {{ padding: 4pt 6pt; }}
     .mark-table {{ width: 100%; border-collapse: collapse; table-layout: fixed; margin: 8pt 0 10pt 0; direction: ltr; font-family: "NotoSans", sans-serif; font-size: 8.5pt; line-height: 1.4; }}
     .mark-table th, .mark-table td {{ border: 0.8pt solid #102f2d; padding: 5pt 6pt; text-align: center; height: 26pt; }}
-    .mark-table th {{ background-color: #eef2f0; font-weight: 700; height: 20pt; }}
-    .mark-table td.row-lbl {{ background-color: #f7faf8; font-weight: 700; text-align: left; }}
+    /* Story can repeat earlier background fills behind later pages. Use ruled headers. */
+    .mark-table th {{ font-weight: 700; height: 20pt; }}
+    .mark-table td.row-lbl {{ font-weight: 700; text-align: left; }}
     .student-row {{ direction: ltr; text-align: left; font-family: "NotoSans", sans-serif; font-size: 8.5pt; line-height: 1.8; margin: 6pt 0; }}
-    .sec-head {{ background-color: #eef2f0; border-top: 0.8pt solid #102f2d; border-bottom: 0.6pt solid #88a09a; padding: 5pt 8pt; font-weight: 700; margin: 12pt 0 6pt 0; line-height: 1.9; }}
+    .sec-head {{ border-top: 0.8pt solid #102f2d; border-bottom: 0.6pt solid #88a09a; padding: 5pt 8pt; font-weight: 700; margin: 12pt 0 6pt 0; line-height: 1.9; }}
     .q-block {{ break-inside: avoid; page-break-inside: avoid; margin-bottom: 4pt; }}
     .q-item {{ margin: 4pt 0 6pt 0; page-break-inside: avoid; break-inside: avoid; }}
     .sec-head {{ page-break-after: avoid; break-after: avoid; }}
@@ -408,7 +409,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         m_attempt = ''
         if m_rule and not m_rule.get('compulsory', True):
             m_attempt = f' · <span class="ltr">Attempt any {int(m_rule["attempt_count"])} of {len(paper["mcqs"])}</span>'
-        sec_title = f'حصہ معروضی · <span class="ltr">SECTION A ({mcq_tot} marks)</span>{m_attempt}'
+        sec_title = f'حصہ معروضی · <span class="ltr">SECTION A — {mcq_tot} marks</span>{m_attempt}'
         blocks = [f'<div class="sec-head">{sec_title}</div>']
         for idx, q in enumerate(paper['mcqs'], 1):
             opts = q['options']
@@ -436,7 +437,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         attempt_note = ''
         if sec_rule and not sec_rule.get('compulsory', True):
             attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} of {len(items)}</span>'
-        blocks = [f'<div class="sec-head">{ur_label} · <span class="ltr">{en_label} ({tot} marks)</span>{attempt_note}</div>']
+        blocks = [f'<div class="sec-head">{ur_label} · <span class="ltr">{en_label} — {tot} marks</span>{attempt_note}</div>']
         for idx, q_text in enumerate(items, 1):
             blocks.append(numbered(f'{idx}.', q_text))
         sections_html.append('<div class="q-block">' + ''.join(blocks[:2]) + '</div>' + ''.join(blocks[2:]))
