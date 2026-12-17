@@ -27,18 +27,18 @@
    "Nature of Science"
   ],
   "Chemistry": [
-   "States of Matter",
+   "States of Matter and Phase Changes",
    "Atomic Structure",
    "Chemical Bonding",
    "Stoichiometry",
    "Energetics",
    "Equilibria",
-   "Acids, Bases and Salts",
-   "Periodic Table",
+   "Acid Base Chemistry",
+   "Periodic Table and Periodicity",
    "Group Properties and Elements",
    "Environmental Chemistry",
    "Hydrocarbons",
-   "Empirical Data and Chemical Analysis",
+   "Empirical Data Collection and Analysis",
    "Laboratory and Practical Skills"
   ],
   "Biology": [
@@ -47,26 +47,25 @@
    "The Cell",
    "Cell Cycle",
    "Tissues, Organs and Organ Systems",
-   "Molecular Biology",
+   "Biomolecules",
    "Enzymes",
    "Bioenergetics",
    "Plant Physiology",
-   "Reproduction in Plants"
+   "Reproduction in Plants",
+   "Biostatistics"
   ],
   "English": [
-   "Unit 1",
-   "Unit 2",
-   "Unit 3",
-   "Unit 4",
-   "Unit 5",
-   "Unit 6",
-   "Unit 7",
-   "Unit 8",
-   "Unit 9",
-   "Unit 10",
-   "Grammar",
-   "Translation",
-   "Writing Skills"
+   "Unit 1 - The Saviour of Mankind",
+   "Unit 2 - Patriotism",
+   "Unit 3 - Daffodils",
+   "Unit 4 - Hazrat Asma",
+   "Unit 5 - Women Empowerment through Entrepreneurship",
+   "Unit 6 - The Value of Time",
+   "Unit 7 - If",
+   "Unit 8 - The Impact of Globalisation on Culture and Economy",
+   "Unit 9 - Quality Education: A Key to Success",
+   "Unit 10 - The Silent Predator and the Majestic Prey – Snow Leopard and Markhor",
+   "Unit 11 - The Dear Departed"
   ],
   "Computer Science": [
    "Introduction to Systems",

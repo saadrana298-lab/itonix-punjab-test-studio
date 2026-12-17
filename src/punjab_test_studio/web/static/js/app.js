@@ -228,7 +228,20 @@
     return fields.generation_mode.value === "reviewed_only" &&
       !(fields.pattern_id && fields.pattern_id.value);
   }
+  var fit = document.getElementById("bank-fit");
+  var suggestion = null;
+  fit.addEventListener("click", function () {
+    if (!suggestion || !bank || !useBank() || submitting) return;
+    counts.forEach(function (field, i) { field.value = suggestion[i]; });
+    [fields.attempt_short, fields.attempt_long].forEach(function (field, i) {
+      if (Number(field.value) > suggestion[i + 1]) field.value = "";
+    });
+    markPreset();
+    showBank();
+  });
   function bankState(title, message, blocked) {
+    fit.hidden = true;
+    suggestion = null;
     var selected = chaptersEl.querySelectorAll("input:checked");
     var selection = selected.length === 1 ? "Only " + selected[0].value :
       selected.length + " of " + chaptersEl.querySelectorAll("input").length + " chapters selected";
@@ -258,13 +271,14 @@
     }
     var kinds = ["mcq", "short", "long"], names = ["MCQs", "short", "long"];
     var factor = fields.use_alternate_questions.checked ? Number(versionEl.value) : 1;
-    var shortage = [], total = 0;
+    var shortage = [], proposed = [], total = 0;
     var labels = kinds.map(function (kind, i) {
       var available = selected.reduce(function (sum, chapter) {
         return sum + (bank[chapter] ? bank[chapter][kind] : 0);
       }, 0);
       total += available;
       var need = Number(counts[i].value || [10, 10, 3][i]) * factor;
+      proposed.push(Math.min(need / factor, Math.floor(available / factor), Number(counts[i].max)));
       if (need > available) shortage.push(names[i] + " (" + available + " of " + need + ")");
       return available + " " + names[i];
     });
@@ -275,6 +289,13 @@
       message = "Choose more chapters or reduce " + shortage.join(", ") + ". No credit used.";
     }
     bankState("Reviewed questions · " + labels.join(" · "), message, shortage.length > 0 || !total);
+    if (shortage.length && proposed.some(function (n) { return n > 0; }) &&
+        proposed.every(function (n) { return Number.isInteger(n) && n >= 0; })) {
+      suggestion = proposed;
+      fit.textContent = "Use " + proposed[0] + (proposed[0] === 1 ? " MCQ, " : " MCQs, ") + proposed[1] + " short, " + proposed[2] + " long" +
+        (factor > 1 ? " per version" : "");
+      fit.hidden = false;
+    }
   }
   function refreshBank() {
     var serial = ++bankRequest;
