@@ -374,6 +374,16 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .q-item.ltr {{ text-align: left; line-height: 1.5; }}
     """
 
+    # Keep short Urdu quizzes compact without reducing Nastaliq line spacing.
+    if is_full_urdu and sum(len(paper.get(k) or []) for k in ("mcqs", "shorts", "longs")) <= 5:
+        css += """
+        .hdr { margin-bottom: 4pt; padding-bottom: 3pt; }
+        .meta-table, .mark-table { margin: 4pt 0; }
+        .mark-table th, .mark-table td { padding: 3pt 5pt; }
+        .sec-head { margin: 6pt 0 3pt; padding: 3pt 8pt; }
+        .opt-table td { padding: 1pt 8pt; }
+        """
+
     ver_tag = f' · <span class="ltr">VERSION {html_escape(paper["version_label"])}</span>' if paper.get('version_label') else ''
     contact_parts = [x for x in (branding['address'], branding['contact_details']) if x]
     contact_joined = " · ".join(contact_parts)

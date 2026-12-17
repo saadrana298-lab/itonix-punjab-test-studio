@@ -24,6 +24,24 @@ def test_small_paper_keeps_sections_on_same_sheet(medium):
         assert all(label in text for label in ("MCQ0", "Short0", "Long0", "Obtained Marks", "SECTION C - LONG QUESTIONS"))
 
 
+def test_urdu_quiz_keeps_wrapped_long_question_on_first_sheet():
+    paper = sample(medium="Urdu Medium")
+    paper["instructions"] = (
+        "Attempt all questions. Choose one correct option per MCQ. "
+        "Write answers on a separate answer sheet. Marks are indicated for each section."
+    )
+    for q in paper["mcqs"]:
+        q.update(text="کون سا عدد جفت ہے؟", options=["ایک", "دو", "تین", "پانچ"], answer="دو")
+    paper["shorts"] = ["ایک جفت عدد کی مثال دیجیے۔", "دس سے چھوٹے طاق اعداد لکھیے۔"]
+    paper["longs"] = [
+        "ایک سے بارہ تک نمبروں والے کارڈوں میں سے ایک کارڈ اتفاقاً چنا جاتا ہے۔ "
+        "جفت اعداد کا سیٹ بنائیے اور احتمال معلوم کرنے کا طریقہ اپنے الفاظ میں بیان کیجیے۔"
+    ]
+    with pymupdf.open(stream=paper_pdf(paper), filetype="pdf") as doc:
+        assert len(doc) == 1
+        assert "Obtained Marks" in doc[0].get_text() and "SECTION C" in doc[0].get_text()
+
+
 @pytest.mark.parametrize("n,short", [(0, 4), (5, 32), (6, 7), (10, 10), (14, 1), (18, 12)])
 def test_section_starts_with_first_question(n, short):
     with pymupdf.open(stream=paper_pdf(sample(n, short)), filetype="pdf") as doc:
