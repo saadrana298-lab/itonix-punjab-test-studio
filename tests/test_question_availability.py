@@ -65,6 +65,26 @@ def test_review_lifecycle_and_counts(client, app):
             "Real Numbers", "Logarithms", "Probability"}
 
 
+def test_single_chapter_is_strict_for_form_api_and_versions(client, app):
+    book, ids = drafts(client, app)
+    client.post(BATCH, data=dict(question_id=ids, confirm_review="1"))
+    client.post(f"/admin/drive/books/{book}/review", data=dict(
+        approve_current_edition="1", publication_status="published",
+        edition_source_url="https://pectaa.edu.pk/curriculum-compliance/"))
+    cfg = dict(level="9", subject="Mathematics", mcq_count=1, short_count=1, long_count=1)
+    assert client.post("/generate", data=dict(cfg, explicit_chapters="1")).status_code == 400
+    assert client.post("/api/v1/papers", json=dict(cfg, chapters=[])).status_code == 400
+    for chapter in ("Real Numbers", "Logarithms", "Probability"):
+        one = dict(cfg, chapters=[chapter])
+        assert client.post("/generate", data=dict(one, explicit_chapters="1", mcq_count=2)).status_code == 422
+        result = client.post("/api/v1/papers", json=dict(one, version_count=3)).json
+        for version in result["versions"]:
+            paper = version["paper"]
+            assert paper["chapters"] == [chapter]
+            assert all(paper[k][0]["chapter"] == chapter for k in ("mcqs", "short_items", "long_items"))
+    assert client.get("/api/v1/me").json["entitlement"]["free_used"] == 9
+
+
 def test_batch_is_atomic_and_role_bound(client, app):
     _, ids = drafts(client, app)
     raw = FlaskClient(app)

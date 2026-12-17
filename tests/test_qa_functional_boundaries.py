@@ -353,11 +353,11 @@ def test_manual_billing_premium_expiry_and_institute_seats(app):
 
 
 # 7. HTML /generate under CURRENT_TEXTBOOKS_ONLY=True and saved-pattern chapter mismatch handling.
-def test_html_generate_current_policy_and_pattern_chapter_reset(app):
+def test_html_generate_current_policy_and_pattern_chapter_mismatch(app):
     c = FlaskClient(app)
     csrf = register(c, "html-qa@example.test")
 
-    # Create a Class 10 Physics pattern, then submit HTML /generate with mismatched Class 9 Math chapters -> succeeds!
+    # A mismatched pattern must never discard Class 9 Math chapters and generate a full Physics paper.
     p_res = c.post(
         "/api/v1/patterns",
         json={
@@ -381,8 +381,8 @@ def test_html_generate_current_policy_and_pattern_chapter_reset(app):
             "chapters": [math_ch],
         },
     )
-    assert gen.status_code == 302
-    assert "/paper/" in gen.headers["Location"]
+    assert gen.status_code == 400
+    assert c.get("/api/v1/me").json["entitlement"]["free_used"] == 0
 
     # Now enable CURRENT_TEXTBOOKS_ONLY -> HTML /generate must reject legacy_practice (400) and report shortage (422) at 0 credits!
     app.config["CURRENT_TEXTBOOKS_ONLY"] = True

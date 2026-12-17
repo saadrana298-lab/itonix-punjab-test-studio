@@ -50,7 +50,9 @@
   </div>
 
   <fieldset class="form-section">
-    <legend>Chapters (none selected = full syllabus)</legend>
+    <legend>Chapters</legend>
+    <input type="hidden" name="explicit_chapters" value="1">
+    <p id="chapter-selection" role="status">Choose one or more chapters. Use Select all for the full syllabus.</p>
     <div class="chapter-tools">
       <button type="button" class="small" data-chapters="all">Select all</button>
       <button type="button" class="small" data-chapters="none">Clear</button>

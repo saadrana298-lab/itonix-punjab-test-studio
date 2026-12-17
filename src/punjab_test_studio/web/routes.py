@@ -173,6 +173,9 @@ def _int(form, name, default):
 def generate():
     form = request.form
     inst_id = resolve_requested_institute_id(form.get("institute_id"))
+    chapters = form.getlist("chapters") or None
+    if form.get("explicit_chapters") and not chapters:
+        abort(400, "Choose one or more chapters. Use Select all for the full syllabus.")
     if not _check_rate_limit("gen-rate", str(g.user["id"]), limit=60, window_seconds=3600):
         abort(429, "Generation rate limit reached. Please wait before creating more papers.")
 
@@ -214,7 +217,6 @@ def generate():
         return redirect(url_for("web.paper", token=reservation["result_token"]))
 
     req_id = reservation["request_id"]
-    chapters = form.getlist("chapters") or None
     generation_mode = (form.get("generation_mode") or ("reviewed_only" if current_app.config.get("CURRENT_TEXTBOOKS_ONLY") else "legacy_practice")).strip()
     edition = (form.get("edition") or "").strip()
     exam_year = (form.get("exam_year") or "").strip()
@@ -232,9 +234,8 @@ def generate():
             passing = pat["passing_percent"]
             exam_year = exam_year or pat.get("exam_year", "")
             pattern_id = pat["id"]
-            valid_pat_chapters = set(chapters_of(level, subject))
-            if chapters and any(ch not in valid_pat_chapters for ch in chapters):
-                chapters = None
+            if chapters and (form.get("level", level) != level or form.get("subject", subject) != subject):
+                raise ValueError("Choose a pattern for the selected class and subject, or use custom settings.")
         else:
             level = form.get("level", "9")
             subject = form.get("subject", "Mathematics")

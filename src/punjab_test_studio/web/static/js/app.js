@@ -229,15 +229,33 @@
       !(fields.pattern_id && fields.pattern_id.value);
   }
   function bankState(title, message, blocked) {
+    var selected = chaptersEl.querySelectorAll("input:checked");
+    var selection = selected.length === 1 ? "Only " + selected[0].value :
+      selected.length + " of " + chaptersEl.querySelectorAll("input").length + " chapters selected";
+    if (!selected.length) {
+      selection = "Choose one or more chapters. Use Select all for the full syllabus.";
+      blocked = true;
+      message = selection;
+    }
+    document.getElementById("chapter-selection").textContent = selection;
     document.getElementById("bank-counts").textContent = title;
     document.getElementById("bank-message").textContent = message;
-    document.getElementById("generate-note").textContent = blocked ? message : "Ready to create your paper?";
+    document.getElementById("generate-note").textContent = blocked ? message : selection;
     if (!submitting) submit.disabled = blocked;
   }
   function showBank() {
-    if (!bank || !useBank()) return;
+    if (!useBank()) { bankState("", "", false); return; }
+    if (!bank) {
+      if (document.getElementById("bank-counts").textContent === "Counts unavailable") {
+        bankState("Counts unavailable", "Availability will be checked when you generate.", false);
+      }
+      return;
+    }
     var selected = Array.from(chaptersEl.querySelectorAll("input:checked")).map(function (box) { return box.value; });
-    if (!selected.length) selected = Object.keys(bank);
+    if (!selected.length) {
+      bankState("Reviewed questions", "", true);
+      return;
+    }
     var kinds = ["mcq", "short", "long"], names = ["MCQs", "short", "long"];
     var factor = fields.use_alternate_questions.checked ? Number(versionEl.value) : 1;
     var shortage = [], total = 0;
@@ -295,7 +313,7 @@
   // Prevent double submits and show progress.
   if (formEl) {
     formEl.addEventListener("submit", function (event) {
-      if (submit.disabled) { event.preventDefault(); return; }
+      if (submit.disabled || !chaptersEl.querySelector("input:checked")) { event.preventDefault(); return; }
       submitting = true;
       var btn = formEl.querySelector("button[type=submit]");
       if (btn) {

@@ -357,6 +357,13 @@ def generate_paper_set(
                     show_marking_table=show_marking_table, branding=branding,
                 ))
 
+    if generation_mode == "reviewed_only":
+        allowed = set(chosen_chapters)
+        for paper in version_papers:
+            if any(q.get("chapter") not in allowed for section in ("mcqs", "short_items", "long_items")
+                   for q in paper[section]):
+                raise ValueError("Question outside the selected chapters. No paper was saved.")
+
     # Persist parent paper_set and independent immutable paper_documents atomically in one transaction.
     set_public_id = secrets.token_urlsafe(16)
     now_dt = utc_now()

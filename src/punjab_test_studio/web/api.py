@@ -319,7 +319,7 @@ def create_paper():
             user=g.user,
             level=level,
             subject=subject,
-            chapters=chapters_arg or None,
+            chapters=chapters_arg,
             pattern_def=pattern_def,
             version_count=version_count,
             generation_mode=generation_mode,
