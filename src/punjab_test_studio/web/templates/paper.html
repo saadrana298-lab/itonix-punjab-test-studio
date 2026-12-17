@@ -68,7 +68,7 @@
   <header class="exam-brand" dir="ltr">
     {% if custom_brand and brand.get('logo_storage_key') %}
       <img src="{{ url_for('web.paper_logo', token=token) }}" alt="{{ brand.get('display_name') or paper.school }}">
-    {% else %}
+    {% elif not custom_brand %}
       <img src="{{ url_for('static', filename='img/test-studio-logo.svg') }}" alt="ITONIX Test Studio — by Itonix Solutions">
     {% endif %}
     <div>{{ brand.get('header_note') if custom_brand and brand.get('header_note') else 'ASSESSMENT SERIES' }}{% if paper.version_label %} · <strong>VERSION {{ paper.version_label }}</strong>{% endif %}<br><strong>{{ paper.board }}</strong></div>

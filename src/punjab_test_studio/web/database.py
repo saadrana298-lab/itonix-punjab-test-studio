@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 7
+CURRENT_SCHEMA_VERSION = 8
 
 
 class Database:
@@ -543,6 +543,24 @@ def _migrate_v7(connection):
     connection.execute('INSERT INTO schema_version(version) VALUES (7) ON CONFLICT (version) DO NOTHING')
 
 
+def _migrate_v8(connection):
+    """Retire new institute sales without dropping historical subscriptions or payments."""
+    if connection.execute("SELECT 1 FROM schema_version WHERE version=8").fetchone():
+        return
+    binary = "BYTEA" if connection.postgres else "BLOB"
+    timestamp = "TIMESTAMPTZ" if connection.postgres else "TEXT"
+    connection.execute(f"""CREATE TABLE IF NOT EXISTS private_uploads (
+        storage_key TEXT PRIMARY KEY, body {binary} NOT NULL, created_at {timestamp} NOT NULL
+    )""")
+    now = connection.ts()
+    connection.execute(
+        "UPDATE plans SET name='Premium', price_minor=59900, currency='PKR', duration_days=30, "
+        "is_active=1, updated_at=? WHERE code='premium_teacher'", (now,))
+    connection.execute(
+        "UPDATE plans SET is_active=0, billing_enabled=0, updated_at=? WHERE code='institute'", (now,))
+    connection.execute("INSERT INTO schema_version(version) VALUES (8)")
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -560,3 +578,5 @@ def migrate(connection):
         _migrate_v6(connection)
         connection.lock('itonix-schema-v7')
         _migrate_v7(connection)
+        connection.lock('itonix-schema-v8')
+        _migrate_v8(connection)

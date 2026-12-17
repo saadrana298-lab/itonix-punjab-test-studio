@@ -52,7 +52,6 @@ def dashboard():
     settings = get_billing_settings()
     for p in plans:
         p["checkout_ready"] = is_checkout_ready(p, settings)
-    owned_institutes = [m for m in g.memberships if m["role"] == INSTITUTE_ROLE_OWNER]
     payments = list_user_payments(g.user["id"])
     any_checkout_ready = any(p["checkout_ready"] for p in plans)
     return render_template(
@@ -61,7 +60,6 @@ def dashboard():
         plans=plans,
         settings=settings,
         any_checkout_ready=any_checkout_ready,
-        owned_institutes=owned_institutes,
         payments=payments,
         message=request.args.get("message"),
         error=request.args.get("error"),

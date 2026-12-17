@@ -67,9 +67,8 @@ def store_receipt(data: bytes, filename: str = "") -> dict:
     info = validate_receipt_bytes(data, filename)
     key = f"receipts/{uuid.uuid4().hex}.{info['ext']}"
     if current_app.config.get("CLOUD_STORAGE"):
-        from vercel.blob import sync as blob
-        stored = blob.put_blob(key, data, access="private", content_type=info["mime"])
-        storage_key = stored.pathname
+        from .private_uploads import put_private
+        storage_key = put_private(key, data, info["mime"])
     else:
         dest = _local_receipts_dir() / Path(key).name
         dest.write_bytes(data)
@@ -83,8 +82,8 @@ def read_receipt(storage_key: str) -> bytes:
     if not storage_key or not _KEY_RE.fullmatch(storage_key):
         raise KeyError("Invalid receipt storage key.")
     if current_app.config.get("CLOUD_STORAGE"):
-        from vercel.blob import sync as blob
-        return blob.get_blob(storage_key, access="private").body
+        from .private_uploads import get_private
+        return get_private(storage_key)
     base = _local_receipts_dir().resolve()
     target = (base / Path(storage_key).name).resolve()
     if target.parent != base or not target.is_file():

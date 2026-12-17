@@ -134,6 +134,10 @@ def _resolve_branding(paper: dict) -> dict:
         wm_opacity = float(b.get('watermark_opacity', 0.06))
     except (TypeError, ValueError):
         wm_opacity = 0.06
+    logo_bytes = _load_custom_logo_bytes(b)
+    watermark_mode = b.get('watermark_mode') or 'logo'
+    if watermark_mode == 'logo' and not logo_bytes:
+        watermark_mode = 'text'
     return {
         'is_custom': True,
         'display_name': b.get('display_name') or paper.get('school') or 'ITONIX Test Studio',
@@ -141,9 +145,9 @@ def _resolve_branding(paper: dict) -> dict:
         'contact_details': b.get('contact_details') or '',
         'header_note': b.get('header_note') or 'ASSESSMENT PAPER',
         'footer_text': b.get('footer_text') or (b.get('display_name') or paper.get('school') or 'ITONIX Test Studio'),
-        'logo_bytes': _load_custom_logo_bytes(b),
+        'logo_bytes': logo_bytes,
         'watermark_enabled': bool(b.get('watermark_enabled', True)),
-        'watermark_mode': b.get('watermark_mode') or 'logo',
+        'watermark_mode': watermark_mode,
         'watermark_text': b.get('watermark_text') or b.get('display_name') or '',
         'watermark_opacity': max(0.02, min(0.15, wm_opacity)),
     }
@@ -211,7 +215,7 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
     else:
         logo_reader = str(LOGO)
         ratio = LOGO_RATIO
-        hdr_logo = Image(str(LOGO), width=65 * mm, height=65 * mm * LOGO_RATIO)
+        hdr_logo = '' if branding['is_custom'] else Image(str(LOGO), width=65 * mm, height=65 * mm * LOGO_RATIO)
 
     def on_page(canvas, document):
         if branding['watermark_enabled'] and branding['watermark_mode'] != 'none':

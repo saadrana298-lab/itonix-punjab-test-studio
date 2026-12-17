@@ -71,9 +71,8 @@ def store_sanitized_logo(raw_bytes: bytes) -> dict:
     sanitized = sanitize_logo_bytes(raw_bytes)
     key = f"logos/{uuid.uuid4().hex}.png"
     if current_app.config.get("CLOUD_STORAGE"):
-        from vercel.blob import sync as blob
-        stored = blob.put_blob(key, sanitized["bytes"], access="private", content_type="image/png")
-        storage_key = stored.pathname
+        from .private_uploads import put_private
+        storage_key = put_private(key, sanitized["bytes"], "image/png")
     else:
         dest = _local_logos_dir() / Path(key).name
         dest.write_bytes(sanitized["bytes"])
@@ -85,8 +84,8 @@ def read_logo_bytes(storage_key: str) -> bytes:
     if not storage_key or not _LOGO_KEY_RE.fullmatch(storage_key):
         raise KeyError("Invalid logo key.")
     if current_app.config.get("CLOUD_STORAGE"):
-        from vercel.blob import sync as blob
-        return blob.get_blob(storage_key, access="private").body
+        from .private_uploads import get_private
+        return get_private(storage_key)
     base = _local_logos_dir().resolve()
     target = (base / Path(storage_key).name).resolve()
     if target.parent != base or not target.is_file():
@@ -138,7 +137,7 @@ def save_branding_profile(
             )
     elif not ent.get("has_custom_branding") or ent.get("mode") != "premium_teacher":
         raise PermissionError(
-            "Custom personal branding requires an active Premium Teacher membership. "
+            "Custom personal branding requires an active Premium membership. "
             "Saved settings are preserved after expiry, but editing or applying branding on new papers is blocked until renewed."
         )
 

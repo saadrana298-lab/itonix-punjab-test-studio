@@ -41,7 +41,7 @@ def _configure_checkout(admin_client, *, premium_price="1500", institute_price="
     assert admin_client.post("/api/v1/admin/billing/plans/institute", json={
         "price_major": institute_price, "currency": "PKR", "billing_enabled": True,
         "default_seat_limit": 10, "reason": "Set institute price",
-    }).status_code == 200
+    }).status_code == 400
 
 
 def test_free_plan_15_limit_and_zero_cost_reopen_save_download(app):
@@ -307,11 +307,17 @@ def test_institute_plan_unlimited_generation_and_isolation(client, app):
         "name": "Quetta Model High", "owner_email": "inst-bill-owner@school.pk", "seat_limit": 5,
     }).get_json()["institute"]
 
-    # Grant complimentary 30-day Institute subscription.
+    # New sales and grants are closed, while existing access lasts until expiry.
     assert client.post("/api/v1/admin/billing/subscriptions/complimentary", json={
         "scope_type": "institute", "target_id": inst["id"],
         "plan_code": "institute", "reason": "School trial", "duration_days": 30,
-    }).status_code == 201
+    }).status_code == 400
+    from punjab_test_studio.web.billing import _activate_or_renew_subscription
+    with app.app_context(), db().transaction():
+        _activate_or_renew_subscription(
+            scope_type="institute", target_id=inst["id"], plan_code="institute",
+            source="complimentary", reason="Existing trial", actor_user_id=inst["owner_user_id"],
+        )
 
     # In personal workspace, owner is still on Free plan!
     assert owner.get("/api/v1/me").get_json()["entitlement"]["mode"] == "free_quota"

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PIL import Image
 import pymupdf
+import pytest
 
 from punjab_test_studio.core.catalog import chapters_of
 from punjab_test_studio.web.billing import (
@@ -41,7 +42,7 @@ def _user_by_email(app, email: str) -> dict:
         return dict(db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone())
 
 
-def test_requested_seat_limit_bounds_and_admin_display(app):
+def test_retired_institute_plan_rejects_all_seat_requests(app):
     admin_c = app.test_client()
     register(admin_c, "p8admin@example.com")
     admin = _promote_super_admin(app, "p8admin@example.com")
@@ -57,14 +58,15 @@ def test_requested_seat_limit_bounds_and_admin_display(app):
             checkout_enabled=True,
             actor=admin,
         )
-        update_plan_config(
-            code=INSTITUTE_PLAN_CODE,
-            price_major="15000",
-            currency="PKR",
-            billing_enabled=True,
-            default_seat_limit=20,
-            actor=admin,
-        )
+        with pytest.raises(ValueError, match="Only paid plans"):
+            update_plan_config(
+                code=INSTITUTE_PLAN_CODE,
+                price_major="15000",
+                currency="PKR",
+                billing_enabled=True,
+                default_seat_limit=20,
+                actor=admin,
+            )
         inst = create_institute(
             name="Seat Guard Academy",
             owner_user_id=owner["id"],
@@ -89,9 +91,9 @@ def test_requested_seat_limit_bounds_and_admin_display(app):
         content_type="multipart/form-data",
     )
     assert bad.status_code == 400
-    assert "500" in bad.get_json()["error"]
 
-    # Valid seat request (25) succeeds and is prominently rendered in /admin/billing.
+
+    # Ordinary seat requests are also rejected.
     ok = owner_c.post(
         "/api/v1/billing/payments",
         data={
@@ -106,9 +108,9 @@ def test_requested_seat_limit_bounds_and_admin_display(app):
         headers={"X-CSRF-Token": csrf},
         content_type="multipart/form-data",
     )
-    assert ok.status_code == 201
+    assert ok.status_code == 400
     html = admin_c.get("/admin/billing").get_data(as_text=True)
-    assert "Requested seats: 25" in html
+    assert "Requested seats: 25" not in html
 
 
 def test_saved_api_strips_client_branding_and_section_rules(app):

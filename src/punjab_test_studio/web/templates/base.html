@@ -8,6 +8,7 @@
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg', v='test-studio') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css', v='test-studio') }}">
+  {% if request.endpoint == 'billing.dashboard' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/membership.css') }}">{% endif %}
 </head>
 {% set ep = request.endpoint or '' %}
 <body>

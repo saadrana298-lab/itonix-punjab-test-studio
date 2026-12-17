@@ -236,7 +236,7 @@ def test_sqlite_migrations_idempotent_and_transaction_rollback(tmp_path):
         migrate(conn)
         migrate(conn)  # Re-running must be strictly idempotent.
         ver = conn.execute("SELECT version FROM schema_version ORDER BY version DESC LIMIT 1").fetchone()["version"]
-        assert ver == CURRENT_SCHEMA_VERSION == 7
+        assert ver == CURRENT_SCHEMA_VERSION == 8
 
         # Rollback integrity: exception inside transaction leaves zero rows committed.
         with pytest.raises(RuntimeError):

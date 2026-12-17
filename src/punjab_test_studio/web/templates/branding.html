@@ -5,7 +5,7 @@
   <div>
     <span class="eyebrow dark">CUSTOM BRANDING</span>
     <h1>{{ g.workspace.institute.institute_name + ' Branding' if g.workspace.mode == 'institute' else 'Personal Branding' }}</h1>
-    <p>Configure your custom school/institute name, sanitized raster logo, address, footer, and watermark. Saved settings are automatically snapshotted onto each paper you generate while Premium/Institute is active.</p>
+    <p>Add your school name, logo, address, footer and watermark. Each paper keeps the branding you used when you created it.</p>
   </div>
   <a class="button" href="{{ url_for('billing.dashboard') }}">Plan &amp; billing</a>
 </div>
@@ -15,7 +15,7 @@
 
 {% if not entitlement.has_custom_branding %}
 <aside class="review-note">
-  <strong>Active Premium Teacher or Institute plan required:</strong> Free plan papers retain ITONIX Test Studio branding. If you previously had Premium, your saved branding settings and old papers are preserved safely, and will reactivate automatically when you renew.
+  <strong>Custom branding is included with Premium.</strong> Free papers use ITONIX branding. Your saved settings and existing papers are preserved after expiry. <a href="{{ url_for('billing.dashboard') }}">View Premium</a>
 </aside>
 {% endif %}
 

@@ -221,14 +221,15 @@ def test_postgres_concurrent_free_quota_boundary(pg_app):
     assert results.count(False) == 4
 
 
-def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path):
+def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path, monkeypatch):
     import io
     from PIL import Image
     from punjab_test_studio.web.billing import (
         DuplicateApprovalError, approve_payment_submission, submit_manual_payment,
         update_billing_settings, update_plan_config,
     )
-    pg_app.config['CLOUD_STORAGE'] = False
+    monkeypatch.delenv('BLOB_READ_WRITE_TOKEN', raising=False)
+    pg_app.config['CLOUD_STORAGE'] = True
     pg_app.config['DATA_DIR'] = str(tmp_path)
     admin = FlaskClient(pg_app)
     register(admin, 'admin@example.test')
@@ -248,6 +249,7 @@ def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path):
             paid_amount_major='1500', payment_date_str='2026-12-01',
             receipt_bytes=png, receipt_filename='slip.png',
         )
+        assert bytes(db().execute('SELECT body FROM private_uploads').fetchone()['body']) == png
 
     def approve_once(_i):
         with pg_app.app_context():

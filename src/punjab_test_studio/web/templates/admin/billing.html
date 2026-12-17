@@ -46,7 +46,7 @@
         <td>
           {% if p.status == 'pending_review' %}
           <div class="stack">
-            <form method="post" action="{{ url_for('admin.billing_approve_page', submission_id=p.id) }}" class="actions">
+            <form method="post" data-confirm="I checked the transaction ID, recipient and full amount against the wallet record. Activate Premium?" action="{{ url_for('admin.billing_approve_page', submission_id=p.id) }}" class="actions">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="text" name="reason" class="inline-input" placeholder="Verification note" value="Verified in bank record">
               <button type="submit" class="small primary">Approve</button>
@@ -91,7 +91,7 @@
       <tr>
         <td><span class="badge">{{ s.scope_type }}</span></td>
         <td>{{ s.institute_name if s.scope_type == 'institute' else s.user_email }}</td>
-        <td>{{ s.plan_code }} · <small class="muted">{{ s.source }}</small></td>
+        <td>{{ 'Premium' if s.plan_code == 'premium_teacher' else s.plan_code }} · <small class="muted">{{ s.source }}</small></td>
         <td class="nowrap">{{ s.expires_display }}</td>
         <td><span class="badge {{ 'warn' if s.is_expired_now else 'ok' }}">{{ 'Expired' if s.is_expired_now else (s.remaining_days|string + ' days') }}</span></td>
         {% if can_configure_billing %}
@@ -113,30 +113,15 @@
 
 {% if can_configure_billing %}
 <section class="card">
-  <h2>Grant Complimentary Membership (Audited)</h2>
+  <h2>Grant Premium access</h2>
   <p class="muted">Grants a complimentary membership directly without creating a fabricated payment record.</p>
   <form method="post" action="{{ url_for('admin.billing_complimentary_page') }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Scope
-      <select name="scope_type">
-        <option value="user">Personal (Premium Teacher)</option>
-        <option value="institute">Institute Plan</option>
-      </select>
-    </label>
-    <label>User email (for Personal)
-      <input type="email" name="target_email" placeholder="teacher@school.pk">
-    </label>
-    <label>Institute (for Institute Plan)
-      <select name="institute_id">
-        <option value="0">— Select institute —</option>
-        {% for inst in institutes %}
-          <option value="{{ inst.id }}">{{ inst.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    <input type="hidden" name="scope_type" value="user">
+    <label>User email<input type="email" name="target_email" placeholder="teacher@school.pk" required></label>
     <label>Days<input type="number" name="duration_days" value="30" min="1" max="365"></label>
     <label>Mandatory reason<input type="text" name="reason" required minlength="3" placeholder="e.g. Partner school pilot"></label>
-    <button type="submit" class="primary">Grant complimentary</button>
+    <button type="submit" class="primary">Grant Premium</button>
   </form>
 </section>
 
@@ -145,7 +130,7 @@
   <p class="muted">Checkout stays disabled until real prices and real bank/wallet instructions are saved and enabled.</p>
   <form method="post" action="{{ url_for('admin.billing_settings_page') }}" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Manual Payment Instructions (Bank / IBAN / JazzCash / EasyPaisa)
+    <label>Payment instructions shown to teachers
       <textarea name="payment_instructions" rows="4" placeholder="Enter your real bank or mobile wallet transfer instructions...">{{ settings.payment_instructions }}</textarea>
     </label>
     <div class="grid">
@@ -168,9 +153,6 @@
       <h3>{{ plan.name }}</h3>
       <label>Price ({{ plan.currency }})<input type="text" name="price_major" value="{{ (plan.price_minor // 100) if plan.price_minor is not none else '' }}" placeholder="Enter real price"></label>
       <label>Currency<input type="text" name="currency" value="{{ plan.currency }}" maxlength="6"></label>
-      {% if plan.code == 'institute' %}
-        <label>Default teacher seats<input type="number" name="default_seat_limit" value="{{ plan.default_seat_limit or 10 }}" min="1" max="500"></label>
-      {% endif %}
       <label>Enable for checkout
         <select name="billing_enabled">
           <option value="0" {% if not plan.billing_enabled %}selected{% endif %}>Disabled</option>

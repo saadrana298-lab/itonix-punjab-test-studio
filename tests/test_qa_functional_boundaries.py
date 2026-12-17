@@ -12,7 +12,6 @@ from punjab_test_studio.core.catalog import chapters_of, subjects_of
 from punjab_test_studio.core.constants import LEVEL_ORDER
 from punjab_test_studio.web.billing import (
     FREE_CYCLE_LIMIT,
-    INSTITUTE_PLAN_CODE,
     PREMIUM_PLAN_CODE,
     approve_payment_submission,
     get_entitlement_status,
@@ -301,14 +300,6 @@ def test_manual_billing_premium_expiry_and_institute_seats(app):
             currency="PKR",
             billing_enabled=True,
             default_seat_limit=None,
-            actor=admin,
-        )
-        update_plan_config(
-            code=INSTITUTE_PLAN_CODE,
-            price_major="12000",
-            currency="PKR",
-            billing_enabled=True,
-            default_seat_limit=2,
             actor=admin,
         )
 

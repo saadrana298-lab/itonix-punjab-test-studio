@@ -9,14 +9,13 @@ import re
 from .audit import record_audit_event
 from .database import db
 from .institutes import get_active_membership
-from .permissions import INSTITUTE_ROLE_OWNER
 from .receipts import store_receipt, validate_receipt_bytes
 from .time_utils import format_display_time, parse_utc, utc_now
 
 FREE_PLAN_CODE = "free"
 PREMIUM_PLAN_CODE = "premium_teacher"
 INSTITUTE_PLAN_CODE = "institute"
-PAID_PLAN_CODES = (PREMIUM_PLAN_CODE, INSTITUTE_PLAN_CODE)
+PAID_PLAN_CODES = (PREMIUM_PLAN_CODE,)
 
 FREE_CYCLE_LIMIT = 15
 FREE_CYCLE_DAYS = 30
@@ -52,8 +51,10 @@ def parse_major_to_minor(raw) -> int:
         dec = Decimal(text)
     except InvalidOperation as exc:
         raise ValueError("Amount must be a valid number.") from exc
-    if dec < 0 or dec > Decimal("100000000"):
+    if not dec.is_finite() or dec < 0 or dec > Decimal("100000000"):
         raise ValueError("Amount is out of valid range.")
+    if dec != dec.quantize(Decimal("0.01")):
+        raise ValueError("Use no more than two decimal places.")
     return int((dec * Decimal("100")).quantize(Decimal("1")))
 
 
@@ -93,7 +94,7 @@ def get_plans() -> list[dict]:
     rows = db().execute(
         "SELECT code, name, is_active, billing_enabled, price_minor, currency, "
         "duration_days, default_seat_limit, features_json, updated_at "
-        "FROM plans ORDER BY CASE code WHEN 'free' THEN 0 WHEN 'premium_teacher' THEN 1 ELSE 2 END"
+        "FROM plans WHERE code IN ('free', 'premium_teacher') ORDER BY code"
     ).fetchall()
     out = []
     for r in rows:
@@ -228,7 +229,7 @@ def get_entitlement_status(user, *, institute_id: int | None = None, now: dateti
                 **base_info,
                 "mode": "premium_teacher",
                 "plan_code": PREMIUM_PLAN_CODE,
-                "plan_name": "Premium Teacher",
+                "plan_name": "Premium",
                 "unlimited": True,
                 "has_custom_branding": True,
                 "subscription_id": personal_sub["id"],
@@ -238,7 +239,7 @@ def get_entitlement_status(user, *, institute_id: int | None = None, now: dateti
                 "institute_id": institute_id,
             }
         base_info["expired_notice"] = (
-            f"Premium Teacher membership expired on {format_display_time(exp, tz_name)}. "
+            f"Premium membership expired on {format_display_time(exp, tz_name)}. "
             "Your account has automatically reverted to the Free plan; saved papers are preserved."
         )
 
@@ -461,23 +462,8 @@ def submit_manual_payment(
     if not is_checkout_ready(plan, settings):
         raise ValueError("Checkout is not enabled yet for this plan. Prices and payment instructions must be configured first.")
 
-    if plan_code == INSTITUTE_PLAN_CODE:
-        if not institute_id:
-            raise ValueError("Select the institute you own for an Institute Plan payment.")
-        membership = get_active_membership(user["id"], int(institute_id))
-        if membership is None or membership["role"] != INSTITUTE_ROLE_OWNER:
-            raise PermissionError("Only an active institute owner may submit an Institute Plan payment.")
-        institute_id = int(institute_id)
-        if requested_seat_limit is not None:
-            try:
-                requested_seat_limit = int(requested_seat_limit)
-            except (TypeError, ValueError) as exc:
-                raise ValueError("Requested seat limit must be a whole number between 1 and 500.") from exc
-            if requested_seat_limit < 1 or requested_seat_limit > 500:
-                raise ValueError("Requested seat limit must be between 1 and 500.")
-    else:
-        institute_id = None
-        requested_seat_limit = None
+    institute_id = None
+    requested_seat_limit = None
 
     raw_ref = str(transaction_reference or "").strip()
     norm_ref = normalize_reference(raw_ref)
@@ -485,8 +471,8 @@ def submit_manual_payment(
         raise ValueError("Enter a valid transaction reference (4 to 120 characters).")
 
     paid_minor = parse_major_to_minor(paid_amount_major)
-    if paid_minor <= 0:
-        raise ValueError("Paid amount must be greater than zero.")
+    if paid_minor != plan["price_minor"]:
+        raise ValueError(f"Please enter the exact Premium price of {plan['price_display']}.")
 
     try:
         parsed_date = date.fromisoformat(str(payment_date_str or "").strip())
@@ -501,6 +487,13 @@ def submit_manual_payment(
 
     with db().transaction():
         db().lock(f"payment-ref:{norm_ref}")
+        db().lock(f"payment-owner:{user['id']}")
+        pending = db().execute(
+            "SELECT count(*) AS n FROM payment_submissions WHERE user_id=? "
+            "AND status IN ('pending_review','needs_clarification')", (user["id"],),
+        ).fetchone()
+        if pending["n"] >= 3:
+            raise ValueError("Please resolve outstanding payments before uploading more receipts.")
         dup = db().execute(
             "SELECT id, status FROM payment_submissions "
             "WHERE normalized_reference=? AND status IN ('pending_review', 'approved')",
