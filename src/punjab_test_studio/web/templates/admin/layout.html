@@ -9,19 +9,26 @@
     <span class="badge ok">{{ role_labels.get(g.user.platform_role, g.user.platform_role) }} · {{ g.user.email }}</span>
   </div>
   <nav class="admin-tabs" aria-label="Administration">
-    <a href="{{ url_for('admin.dashboard') }}" {% if request.endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>Overview</a>
     {% if g.user.platform_role in ('super_admin', 'platform_admin') %}
-      <a href="{{ url_for('admin.users_page') }}" {% if request.endpoint == 'admin.users_page' %}aria-current="page"{% endif %}>Users &amp; roles</a>
-      <a href="{{ url_for('admin.institutes_page') }}" {% if request.endpoint == 'admin.institutes_page' %}aria-current="page"{% endif %}>Institutes</a>
+      <a href="{{ url_for('admin.users_page') }}" {% if request.endpoint in ('admin.users_page','admin.dashboard') %}aria-current="page"{% endif %}>Users &amp; memberships</a>
+    {% else %}
+      <a href="{{ url_for('admin.dashboard') }}" {% if request.endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>Overview</a>
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin', 'billing_reviewer') %}
-      <a href="{{ url_for('admin.billing_page') }}" {% if request.endpoint == 'admin.billing_page' %}aria-current="page"{% endif %}>Billing &amp; plans</a>
+      <a href="{{ url_for('admin.billing_page') }}" {% if request.endpoint == 'admin.billing_page' %}aria-current="page"{% endif %}>Payments</a>
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin', 'content_reviewer') %}
       <a href="{{ url_for('admin.reviewed_questions_page') }}" {% if request.endpoint == 'admin.reviewed_questions_page' %}aria-current="page"{% endif %}>Reviewed bank</a>
       <a href="{{ url_for('admin.drive_page') }}" {% if request.endpoint == 'admin.drive_page' %}aria-current="page"{% endif %}>Drive library</a>
-      <a href="{{ url_for('admin.questions') }}" {% if request.endpoint == 'admin.questions' %}aria-current="page"{% endif %}>Legacy questions</a>
-      <a href="{{ url_for('admin.books') }}" {% if request.endpoint == 'admin.books' %}aria-current="page"{% endif %}>Reference books</a>
+      <details class="admin-more"><summary>More</summary>
+        <div>
+          {% if g.user.platform_role in ('super_admin', 'platform_admin') %}
+            <a href="{{ url_for('admin.institutes_page') }}">Institutes</a>
+          {% endif %}
+          <a href="{{ url_for('admin.questions') }}">Legacy questions</a>
+          <a href="{{ url_for('admin.books') }}">Books in catalog</a>
+        </div>
+      </details>
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin') %}
       <a href="{{ url_for('admin.audit_page') }}" {% if request.endpoint == 'admin.audit_page' %}aria-current="page"{% endif %}>Audit log</a>

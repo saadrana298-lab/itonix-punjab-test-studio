@@ -1,102 +1,133 @@
 {% extends "admin/layout.html" %}
-{% block title %}Users &amp; Roles — Admin Panel{% endblock %}
+{% block title %}Users &amp; memberships · Admin Panel · ITONIX Test Studio{% endblock %}
 {% block admin_content %}
-<div class="page-head">
-  <div>
-    <span class="eyebrow dark">IDENTITY &amp; ACCESS</span>
-    <h1>Users &amp; Roles</h1>
-    <p>Search accounts, send single-use invitation links, manage named platform roles, and suspend or reactivate accounts.</p>
+{% macro token() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+{% macro reason(label) -%}
+  <label>{{ label }}<input name="reason" minlength="3" maxlength="200" required placeholder="Required for the audit log"></label>
+{%- endmacro %}
+{% macro close() -%}
+  <form method="dialog"><button class="close-panel" aria-label="Close">×</button></form>
+{%- endmacro %}
+<div class="member-hub">
+  <div class="hub-head">
+    <h1>Users &amp; memberships</h1>
+    <button type="button" class="primary" data-panel="invite">＋ Add user</button>
   </div>
-</div>
-
-{% if message %}<div class="notice success">{{ message }}</div>{% endif %}
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
-
-<section class="card">
-  <h2>Invite a user or administrator</h2>
-  <p class="muted">Generates a single-use setup link (valid 72 hours). No plaintext password is ever emailed.</p>
-  <form method="post" action="{{ url_for('admin.users_invite_page') }}" class="inline-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Full name<input type="text" name="name" required minlength="2" maxlength="80"></label>
-    <label>Email address<input type="email" name="email" required maxlength="254"></label>
-    <label>Platform role
-      <select name="role">
-        {% for r in assignable_roles %}
-          <option value="{{ r }}">{{ role_labels.get(r, r) }}</option>
-        {% endfor %}
+  {% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
+  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  <div class="member-stats">
+    {% for caption, number, destination, active in [
+      ('All users',stats.total,url_for('admin.users_page'),not filters.plan),
+      ('Premium',stats.premium,url_for('admin.users_page',plan='premium'),filters.plan=='premium'),
+      ('Expiring in 7 days',stats.expiring,url_for('admin.users_page',plan='expiring'),filters.plan=='expiring'),
+      ('Pending payments',stats.pending,url_for('admin.billing_page',status='pending_review'),false)] %}
+      <a href="{{ destination }}" {% if active %}aria-current="true"{% endif %}>
+        <span>{{ caption }}</span><b>{{ number }}</b><i aria-hidden="true">↗</i>
+      </a>
+    {% endfor %}
+  </div>
+  <section class="directory" aria-label="Account directory">
+    <form class="member-search" method="get" action="{{ url_for('admin.users_page') }}">
+      <input type="search" name="q" aria-label="Name or email" value="{{ filters.q }}" maxlength="254" placeholder="Search name or email">
+      {% for field,options in [('plan',[('','All plans'),('free','Free'),('premium','Premium'),('expiring','Expiring soon')]),('status',[('','All statuses'),('active','Active'),('invited','Invited'),('suspended','Suspended')])] %}
+      <select name="{{ field }}" aria-label="{{ field|capitalize }}">
+        {% for key,value in options %}<option value="{{ key }}" {% if filters[field]==key %}selected{% endif %}>{{ value }}</option>{% endfor %}
       </select>
-    </label>
-    <label>Reason<input type="text" name="reason" maxlength="200" placeholder="Onboarding note"></label>
-    <button type="submit" class="primary">Send invite</button>
-  </form>
-</section>
-
-<form method="get" class="card filter-bar">
-  <label>Search name or email<input type="search" name="q" value="{{ query }}" placeholder="teacher@school.edu.pk"></label>
-  <label>Role
-    <select name="role">
-      <option value="">All roles</option>
-      {% for r in platform_roles %}
-        <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ role_labels.get(r, r) }}</option>
       {% endfor %}
-    </select>
-  </label>
-  <label>Status
-    <select name="status">
-      <option value="">All statuses</option>
-      {% for s in ('active', 'invited', 'suspended') %}
-        <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s|capitalize }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <button type="submit" class="primary">Filter</button>
-</form>
-
-<section class="card table-wrap">
-  <table class="saved">
-    <thead>
-      <tr>
-        <th>User</th>
-        <th>Role</th>
-        <th>Status</th>
-        <th>Verified</th>
-        <th>Created (PKT)</th>
-        <th>Manage</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for u in users %}
-      <tr>
-        <td><strong>{{ u.name }}</strong><br><small class="muted">{{ u.email }}</small></td>
-        <td><span class="badge">{{ u.role_label }}</span></td>
-        <td><span class="badge {{ 'ok' if u.status == 'active' else 'warn' }}">{{ u.status }}</span></td>
-        <td>{{ 'Yes' if u.verified else 'Pending' }}</td>
-        <td class="nowrap">{{ u.created_display }}</td>
-        <td>
-          <div class="stack">
-            <form method="post" action="{{ url_for('admin.users_role_page', target_user_id=u.id) }}" class="actions">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <select name="role" class="inline-select" aria-label="Role for {{ u.email }}">
-                {% for r in assignable_roles %}
-                  <option value="{{ r }}" {% if u.platform_role == r %}selected{% endif %}>{{ role_labels.get(r, r) }}</option>
-                {% endfor %}
-              </select>
-              <input type="text" name="reason" class="inline-input" placeholder="Reason" required minlength="3" maxlength="200">
-              <button type="submit" class="small">Set role</button>
-            </form>
-            {% if u.status != 'invited' %}
-            <form method="post" action="{{ url_for('admin.users_status_page', target_user_id=u.id) }}" class="actions">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="status" value="{{ 'active' if u.status == 'suspended' else 'suspended' }}">
-              <input type="text" name="reason" class="inline-input" placeholder="Reason" required minlength="3" maxlength="200">
-              <button type="submit" class="small {{ '' if u.status == 'suspended' else 'danger' }}">{{ 'Reactivate' if u.status == 'suspended' else 'Suspend' }}</button>
-            </form>
+      <select name="role" aria-label="Role">
+        <option value="">All roles</option>
+        {% for r in platform_roles %}<option value="{{ r }}" {% if filters.role==r %}selected{% endif %}>{{ role_labels[r] }}</option>{% endfor %}
+      </select>
+      <button class="primary">Search</button>
+      {% if filters.q or filters.plan or filters.status or filters.role %}<a href="{{ url_for('admin.users_page') }}">Clear</a>{% endif %}
+    </form>
+    <div class="member-row member-labels"><span>User</span><span>Account</span><span>Personal plan</span><span>Time left</span><span></span></div>
+    {% for u in users %}
+    <div class="member-row" data-member="{{ u.id }}">
+      <div class="member-id"><span aria-hidden="true">{{ u.name[:1]|upper }}</span>
+        <div><strong>{{ u.name }}</strong><small>{{ u.email }}</small></div>
+      </div>
+      <div><span class="account-state {{ u.status }}">{{ u.status|capitalize }}</span><small>{{ role_labels[u.platform_role] if u.platform_role!='user' else 'Teacher' }}</small></div>
+      <div><span class="plan-tag {{ 'gold' if u.sub_id }}">{{ 'Premium' if u.sub_id else 'Free' }}</span>
+        {% if u.awaiting %}<a class="review-link" href="{{ url_for('admin.billing_page',status='pending_review') }}">Payment pending</a>{% endif %}
+      </div>
+      <div>{% if u.sub_id %}<strong class="{{ 'expires-soon' if u.days<=7 }}">{{ u.days }} day{{ 's' if u.days!=1 }}</strong><small>Until {{ u.expires.split(',')[0] }}</small>{% else %}<span class="muted">No expiry</span>{% endif %}</div>
+      {% if u.editable %}
+      <button type="button" class="manage" data-panel="account-{{ u.id }}" aria-label="Manage {{ u.email }}">Manage</button>
+      {% else %}<small>Protected</small>{% endif %}
+    </div>
+    {% if u.editable %}
+    <dialog id="account-{{ u.id }}" aria-labelledby="title-{{ u.id }}">
+      {{ close() }}
+      <h2 id="title-{{ u.id }}">{{ u.name }}</h2>
+      <p>{{ u.email }} · {{ 'Verified' if u.email_verified_at else 'Unverified' }}</p>
+      <div class="member-summary">
+        <strong>{{ 'Premium · '+(u.days|string)+' days left' if u.sub_id else 'Free · 15 credits every 30 days' }}</strong>
+        {% if u.sub_id %}<small>Expires {{ u.expires }} · {{ u.source|capitalize }}</small>{% endif %}
+        {% if u.awaiting %}<p>Payment waiting for review. <a href="{{ url_for('admin.billing_page',status='pending_review') }}">Review the receipt</a> before adding days.</p>{% endif %}
+        {% if u.status!='active' %}<p>The account must be active to grant Premium.</p>{% endif %}
+        {% if u.status=='active' or u.sub_id %}
+        <form method="post" class="member-form" action="{{ url_for('admin.user_membership',target_user_id=u.id,page=page,**filters) }}">
+          {{ token() }}<input type="hidden" name="subscription_id" value="{{ u.sub_id or 0 }}">
+          {{ reason('Membership reason') }}
+          <div class="actions">
+            {% if u.status=='active' %}
+            <button name="action" value="{{ 'extend' if u.sub_id else 'grant' }}" class="primary">{{ 'Extend by 30 days' if u.sub_id else 'Grant 30 days of Premium' }}</button>
             {% endif %}
+            {% if u.sub_id %}<button name="action" value="revoke" class="danger" data-warning="End Premium immediately for {{ u.email }}? Saved papers will stay available.">End Premium</button>{% endif %}
           </div>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+          <small>Grants and extensions are complimentary. No payment is recorded.</small>
+        </form>
+        {% endif %}
+      </div>
+      <details><summary>Role &amp; account access</summary>
+        <small>Joined {{ u.created }} · {{ u.status|capitalize }}</small>
+        <form method="post" class="member-form" action="{{ url_for('admin.users_role_page',target_user_id=u.id,page=page,**filters) }}" data-confirm="Change the role for {{ u.email }}?">
+          {{ token() }}
+          <label>Role<select name="role">
+          {% for r in assignable_roles %}<option value="{{ r }}" {% if r==u.platform_role %}selected{% endif %}>{{ role_labels[r] }}</option>{% endfor %}
+          </select></label>
+          {{ reason('Role change reason') }}<button>Save role</button>
+        </form>
+        {% if u.status!='invited' %}
+        {% set verb='Reactivate' if u.status=='suspended' else 'Suspend' %}
+        <form method="post" class="member-form" action="{{ url_for('admin.users_status_page',target_user_id=u.id,page=page,**filters) }}" data-confirm="{{ verb }} {{ u.email }}? Membership dates stay the same.">
+          {{ token() }}<input type="hidden" name="status" value="{{ 'active' if u.status=='suspended' else 'suspended' }}">
+          {{ reason('Account access reason') }}<button class="{{ 'danger' if u.status=='active' }}">{{ verb }} account</button>
+        </form>
+        {% endif %}
+      </details>
+    </dialog>
+    {% endif %}
+    {% else %}
+      <div class="empty-directory">No matching users. <a href="{{ url_for('admin.users_page') }}">Clear filters</a></div>
+    {% endfor %}
+    <div class="member-pager">
+      <span>{{ count }} user{{ 's' if count!=1 }}</span>
+      {% if page>1 %}<a href="{{ url_for('admin.users_page',page=page-1,**filters) }}">Previous</a>{% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page<pages %}<a href="{{ url_for('admin.users_page',page=page+1,**filters) }}">Next</a>{% endif %}
+    </div>
+  </section>
+  <dialog id="invite" aria-labelledby="invite-title">
+    {{ close() }}<h2 id="invite-title">Add user</h2>
+    {% if invite_ready %}
+      <p>Send a single-use setup link valid for 72 hours.</p>
+      <form method="post" class="member-form" action="{{ url_for('admin.users_invite_page') }}">
+        {{ token() }}
+        <label>Full name<input name="name" required minlength="2" maxlength="80"></label>
+        <label>Email<input type="email" name="email" required maxlength="254"></label>
+        <label>Role<select name="role">{% for r in assignable_roles %}<option value="{{ r }}">{{ role_labels[r] }}</option>{% endfor %}</select></label>
+        <label>Reason (optional)<input name="reason" maxlength="200"></label>
+        <button class="primary">Send invitation</button>
+      </form>
+    {% else %}
+      <p>Email invitations are waiting for mail setup. Share this registration link with the teacher. Once they sign up, search their email here to set their role or grant Premium.</p>
+      <a href="{{ url_for('auth.signup') }}">{{ url_for('auth.signup',_external=true) }}</a>
+    {% endif %}
+  </dialog>
+</div>
+<script src="{{ url_for('static', filename='js/member-admin.js') }}" defer></script>
 {% endblock %}

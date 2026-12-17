@@ -55,7 +55,7 @@
         <input type="text" name="watermark_text" value="{{ profile.watermark_text if profile else '' }}" maxlength="80">
       </label>
       <label>Watermark Opacity (0.02 – 0.15)
-        <input type="number" step="0.01" min="0.02" max="0.15" name="watermark_opacity" value="{{ profile.watermark_opacity if profile else 0.06 }}">
+        <input type="number" step="0.01" min="0.02" max="0.15" name="watermark_opacity" value="{{ '%0.2f'|format(profile.watermark_opacity) if profile else '0.06' }}">
       </label>
     </div>
     {% if profile and profile.logo_storage_key %}

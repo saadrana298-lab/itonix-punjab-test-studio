@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ paper.clsLabel }} {{ paper.subject }} — ITONIX Test Studio{% endblock %}
+{% block body_attributes %}{% if paper.get('branding') and paper.branding.get('is_custom') %} class="custom-paper"{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head no-print">
   <div>
@@ -64,6 +65,15 @@
 {% set brand = paper.branding if paper.branding is defined and paper.branding else {} %}
 {% set custom_brand = brand.get('is_custom') if brand else false %}
 
+{% if custom_brand and brand.get('watermark_enabled', true) and brand.get('watermark_mode') != 'none' %}
+  <div aria-hidden="true" class="school-watermark wm-{{ ((brand.get('watermark_opacity', 0.06)|float * 100)|round)|int }}">
+    {% if brand.get('watermark_mode') == 'logo' and brand.get('logo_storage_key') %}
+      <img src="{{ url_for('web.paper_logo', token=token) }}" alt="">
+    {% else %}
+      <span dir="auto">{{ brand.get('watermark_text') or brand.get('display_name') or '' }}</span>
+    {% endif %}
+  </div>
+{% endif %}
 <article class="exam-paper {{ 'rtl-urdu' if is_rtl_paper else '' }}" {% if is_rtl_paper %}dir="rtl" lang="ur"{% endif %}>
   <header class="exam-brand" dir="ltr">
     {% if custom_brand and brand.get('logo_storage_key') %}

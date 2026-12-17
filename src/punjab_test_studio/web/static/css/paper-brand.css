@@ -1,0 +1,22 @@
+.school-watermark {display:none}
+.custom-paper .exam-brand img {max-width:45%;max-height:85px;object-fit:contain;object-position:left}
+@media print {
+  body.custom-paper::before {content:none;background:none}
+  .school-watermark {display:grid;position:fixed;inset:0;place-items:center;z-index:0;opacity:.06;pointer-events:none;print-color-adjust:exact}
+  .school-watermark img {width:68%;max-height:60%;object-fit:contain}
+  .school-watermark span {max-width:82%;text-align:center;overflow-wrap:anywhere;font-size:34pt;font-weight:750;transform:rotate(-35deg)}
+  .wm-2 {opacity:0.02}
+  .wm-3 {opacity:0.03}
+  .wm-4 {opacity:0.04}
+  .wm-5 {opacity:0.05}
+  .wm-6 {opacity:0.06}
+  .wm-7 {opacity:0.07}
+  .wm-8 {opacity:0.08}
+  .wm-9 {opacity:0.09}
+  .wm-10 {opacity:0.1}
+  .wm-11 {opacity:0.11}
+  .wm-12 {opacity:0.12}
+  .wm-13 {opacity:0.13}
+  .wm-14 {opacity:0.14}
+  .wm-15 {opacity:0.15}
+}

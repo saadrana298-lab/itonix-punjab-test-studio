@@ -138,6 +138,8 @@ def _resolve_branding(paper: dict) -> dict:
     watermark_mode = b.get('watermark_mode') or 'logo'
     if watermark_mode == 'logo' and not logo_bytes:
         watermark_mode = 'text'
+    if watermark_mode == 'text' and not (b.get('watermark_text') or b.get('display_name')):
+        watermark_mode = 'none'
     return {
         'is_custom': True,
         'display_name': b.get('display_name') or paper.get('school') or 'ITONIX Test Studio',
@@ -222,11 +224,13 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
             canvas.saveState()
             canvas.setFillAlpha(branding['watermark_opacity'])
             if branding['watermark_mode'] == 'text' and branding['watermark_text']:
-                canvas.setFont('NotoBold', 38)
-                canvas.setFillColor(colors.HexColor('#102f2d'))
+                mark = branding['watermark_text'][:80]
+                width = canvas.stringWidth(mark, 'NotoBold', 38)
+                canvas.setFont('NotoBold', 38 * min(1, A4[0] * 0.9 / max(1, width)))
+                canvas.setFillColor(colors.HexColor('#102f2d'), alpha=branding['watermark_opacity'])
                 canvas.translate(A4[0] / 2, A4[1] / 2)
                 canvas.rotate(35)
-                canvas.drawCentredString(0, 0, branding['watermark_text'][:40])
+                canvas.drawCentredString(0, 0, mark)
             else:
                 wm_w = 130 * mm if custom_logo_bytes else 150 * mm
                 wm_h = wm_w * ratio
@@ -478,7 +482,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     overlay_css = """
     @font-face { font-family: "NotoNastaliqUrdu"; src: url("NotoNastaliqUrdu-Regular.ttf"); font-weight: 400; }
     @font-face { font-family: "NotoSans"; src: url("NotoSans-Regular.ttf"); font-weight: 400; }
-    .wm-txt { font-family: "NotoNastaliqUrdu", "NotoSans", sans-serif; font-size: 28pt; color: #dbe2df; text-align: center; line-height: 2.0; }
+    .wm-txt { font-family: "NotoNastaliqUrdu", "NotoSans", sans-serif; font-size: 28pt; color: #102f2d; text-align: center; line-height: 2.0; }
     .ftr-txt { font-family: "NotoNastaliqUrdu", "NotoSans", sans-serif; font-size: 7.5pt; color: #102f2d; line-height: 1.6; }
     .ltr { direction: ltr; unicode-bidi: isolate; font-family: "NotoSans", sans-serif; }
     """
@@ -487,7 +491,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         # Watermark overlay (subtle, print-safe).
         if branding['watermark_enabled'] and branding['watermark_mode'] != 'none':
             if branding['watermark_mode'] == 'text' and branding['watermark_text']:
-                wm_str = branding['watermark_text'][:40]
+                wm_str = branding['watermark_text'][:80]
                 if contains_urdu(wm_str):
                     wm_rect = pymupdf.Rect(60, mediabox.height / 2 - 48, mediabox.width - 60, mediabox.height / 2 + 48)
                     page.insert_htmlbox(
@@ -495,16 +499,17 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
                         f'<div class="wm-txt" dir="rtl">{format_bidi_html(wm_str)}</div>',
                         css=overlay_css,
                         archive=archive,
+                        opacity=branding['watermark_opacity'],
                         overlay=False,
                     )
                 else:
-                    shape = page.new_shape()
-                    shape.insert_text(
-                        pymupdf.Point(mediabox.width / 2 - 120, mediabox.height / 2),
-                        wm_str,
-                        fontsize=34, color=(0.86, 0.89, 0.88), rotate=0,
+                    size = min(34, (mediabox.width - 100) / max(1, pymupdf.get_text_length(wm_str, fontsize=1)))
+                    width = pymupdf.get_text_length(wm_str, fontsize=size)
+                    page.insert_text(
+                        pymupdf.Point((mediabox.width - width) / 2, mediabox.height / 2),
+                        wm_str, fontsize=size, color=(0.06, 0.18, 0.17),
+                        fill_opacity=branding['watermark_opacity'], overlay=False,
                     )
-                    shape.commit(overlay=False)
             else:
                 # Place faint raster watermark behind text (overlay=False).
                 wm_w = 240
@@ -517,7 +522,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
                 from PIL import Image as PILImage
                 with PILImage.open(BytesIO(wm_bytes)) as im:
                     rgba = im.convert('RGBA')
-                    alpha = rgba.getchannel('A').point(lambda px: int(px * branding['watermark_opacity'] * 1.15))
+                    alpha = rgba.getchannel('A').point(lambda px: int(px * branding['watermark_opacity']))
                     rgba.putalpha(alpha)
                     faint_buf = BytesIO()
                     rgba.save(faint_buf, format='PNG')

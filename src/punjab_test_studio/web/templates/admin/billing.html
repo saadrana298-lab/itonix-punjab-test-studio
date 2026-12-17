@@ -4,8 +4,8 @@
 <div class="page-head">
   <div>
     <span class="eyebrow dark">MANUAL BILLING &amp; MEMBERSHIPS</span>
-    <h1>Billing &amp; Plans</h1>
-    <p>Verify manual payment submissions against bank/wallet records, manage 30-day memberships, and configure pricing.</p>
+    <h1>Payments</h1>
+    <p>Check each transfer in your wallet before approving the receipt. Approval adds 30 days of Premium.</p>
   </div>
 </div>
 
@@ -73,8 +73,8 @@
   </table>
 </section>
 
+<details class="billing-more"><summary>Subscription details</summary>
 <section class="card table-wrap">
-  <div class="card-pad"><h2>Active Subscriptions</h2></div>
   <table class="saved">
     <thead>
       <tr>
@@ -96,7 +96,7 @@
         <td><span class="badge {{ 'warn' if s.is_expired_now else 'ok' }}">{{ 'Expired' if s.is_expired_now else (s.remaining_days|string + ' days') }}</span></td>
         {% if can_configure_billing %}
         <td>
-          <form method="post" action="{{ url_for('admin.billing_revoke_page', sub_id=s.id) }}" class="actions">
+          <form method="post" data-confirm="End this membership immediately?" action="{{ url_for('admin.billing_revoke_page', sub_id=s.id) }}" class="actions">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="text" name="reason" class="inline-input" placeholder="Revoke reason" required minlength="3">
             <button type="submit" class="small danger">Revoke</button>
@@ -110,10 +110,11 @@
     </tbody>
   </table>
 </section>
-
+</details>
 {% if can_configure_billing %}
+<p><a class="button" href="{{ url_for('admin.users_page') }}">Manage memberships</a></p>
+<details class="billing-more"><summary>Advanced · grant a custom duration</summary>
 <section class="card">
-  <h2>Grant Premium access</h2>
   <p class="muted">Grants a complimentary membership directly without creating a fabricated payment record.</p>
   <form method="post" action="{{ url_for('admin.billing_complimentary_page') }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -125,8 +126,9 @@
   </form>
 </section>
 
+</details>
+<details class="billing-more"><summary>Pricing &amp; payment instructions</summary>
 <section class="card">
-  <h2>Plan Pricing &amp; Payment Instructions</h2>
   <p class="muted">Checkout stays disabled until real prices and real bank/wallet instructions are saved and enabled.</p>
   <form method="post" action="{{ url_for('admin.billing_settings_page') }}" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -164,5 +166,6 @@
     {% endfor %}
   </div>
 </section>
+</details>
 {% endif %}
 {% endblock %}

@@ -266,6 +266,39 @@ def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path, monkey
     assert results.count(False) == 5
 
 
+def test_postgres_directory_blocks_duplicate_grant(pg_app):
+    admin = FlaskClient(pg_app)
+    csrf = register(admin, 'admin@example.test')
+    teacher = FlaskClient(pg_app)
+    register(teacher, 'directory@example.test')
+    uid = teacher.get('/api/v1/me').get_json()['user']['id']
+    assert 'directory@example.test' in admin.get('/admin/?plan=free').text
+
+    def grant(_):
+        with pg_app.app_context():
+            from punjab_test_studio.web.billing import grant_complimentary_membership
+            actor = db().execute("SELECT * FROM users WHERE email='admin@example.test'").fetchone()
+            try:
+                grant_complimentary_membership(scope_type='user', target_id=uid, actor=actor,
+                    reason='Manual trial', plan_code='premium_teacher', expected_subscription_id=0)
+                return True
+            except ValueError as exc:
+                assert 'Membership changed' in str(exc)
+                return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(grant, range(2))) == [False, True]
+    assert 'directory@example.test' in admin.get('/admin/users?plan=premium').text
+    ent = teacher.get('/api/v1/me').get_json()['entitlement']
+    assert ent['remaining_days'] == 30
+    with pg_app.app_context():
+        sid = db().execute("SELECT id FROM subscriptions WHERE user_id=? AND status='active'", (uid,)).fetchone()['id']
+    assert admin.post(f'/admin/users/{uid}/membership', data=dict(
+        action='revoke', subscription_id=sid, reason='Trial over', csrf_token=csrf
+    )).status_code == 302
+    assert not teacher.get('/api/v1/me').get_json()['entitlement']['unlimited']
+
+
 def test_postgres_optimistic_concurrency_on_paper_edit(pg_app):
     from punjab_test_studio.core import generate_paper
     from punjab_test_studio.web.papers import RevisionConflictError, create_paper_document, update_draft_document

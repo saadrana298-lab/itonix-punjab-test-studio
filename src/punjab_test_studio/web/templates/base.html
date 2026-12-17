@@ -8,10 +8,12 @@
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg', v='test-studio') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css', v='test-studio') }}">
+  {% if request.endpoint == 'web.paper' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/paper-brand.css') }}">{% endif %}
+  {% if request.blueprint == 'admin' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/member-admin.css') }}">{% endif %}
   {% if request.endpoint == 'billing.dashboard' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/membership.css') }}">{% endif %}
 </head>
 {% set ep = request.endpoint or '' %}
-<body>
+<body{% block body_attributes %}{% endblock %}>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{{ url_for('web.index') }}">

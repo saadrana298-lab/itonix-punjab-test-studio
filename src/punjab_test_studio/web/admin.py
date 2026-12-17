@@ -45,7 +45,8 @@ from .questions_bank import (
     list_structured_questions,
     review_structured_question,
 )
-from .mailer import build_app_url, send_email
+from .member_admin import directory
+from .mailer import build_app_url, is_dev_outbox_allowed, send_email
 from .permissions import (
     ADMIN_PANEL_ROLES,
     BILLING_ADMIN_ROLES,
@@ -127,7 +128,15 @@ def _search_users(query="", role="", status=""):
     return out
 
 
+def _invites_ready():
+    cfg = current_app.config
+    return bool(cfg.get("TESTING") or is_dev_outbox_allowed()
+                or (cfg.get("MAIL_PROVIDER") == "smtp" and cfg.get("SMTP_HOST")))
+
+
 def _invite_platform_user(*, name: str, email: str, role: str, reason: str, actor):
+    if not _invites_ready():
+        raise ValueError("Email invitations require mail setup. Share the registration link instead.")
     clean_name = str(name or "").strip()
     clean_email = str(email or "").strip().lower()
     clean_role = str(role or ROLE_USER).strip()
@@ -272,6 +281,8 @@ def _list_all_institutes():
 
 @admin_bp.get("/")
 def dashboard():
+    if has_platform_role(g.user, USER_ADMIN_ROLES):
+        return users_page()
     stats = {
         "users_total": db().execute("SELECT count(*) AS total FROM users").fetchone()["total"],
         "users_suspended": db().execute("SELECT count(*) AS total FROM users WHERE status='suspended'").fetchone()["total"],
@@ -292,21 +303,53 @@ def dashboard():
 @admin_bp.get("/users")
 def users_page():
     _require_role_html(USER_ADMIN_ROLES)
-    q = request.args.get("q", "")
-    role = request.args.get("role", "")
-    status = request.args.get("status", "")
     return render_template(
         "admin/users.html",
-        users=_search_users(q, role, status),
-        query=q,
-        role_filter=role,
-        status_filter=status,
+        **directory(g.user, request.args),
+        invite_ready=_invites_ready(),
         platform_roles=PLATFORM_ROLES,
         assignable_roles=assignable_roles_for(g.user),
         role_labels=ROLE_LABELS,
         message=request.args.get("message"),
         error=request.args.get("error"),
     )
+
+
+def _back_to_users(**feedback):
+    filters = {k: request.args[k] for k in ("page", "q", "role", "status", "plan") if request.args.get(k)}
+    return redirect(url_for("admin.users_page", **filters, **feedback))
+
+
+@admin_bp.post("/users/<int:target_user_id>/membership")
+def user_membership(target_user_id):
+    _require_role_html(USER_ADMIN_ROLES)
+    target = db().execute("SELECT platform_role FROM users WHERE id=?", (target_user_id,)).fetchone()
+    if target is None:
+        abort(404)
+    if not can_modify_target_user(g.user, target["platform_role"]):
+        abort(403)
+    action = request.form.get("action")
+    expected = request.form.get("subscription_id", type=int)
+    reason = request.form.get("reason", "").strip()
+    if expected is None or not 0 <= expected < 2**63 or not 3 <= len(reason) <= 200:
+        return _back_to_users(error="Check the membership and enter a reason (3–200 characters).")
+    try:
+        if action == "revoke" and expected:
+            revoke_subscription(expected, actor=g.user, reason=reason, expected_user_id=target_user_id)
+            message = "Premium ended. The account is now on Free."
+        elif (action == "grant" and not expected) or (action == "extend" and expected):
+            grant_complimentary_membership(
+                scope_type="user", target_id=target_user_id, plan_code="premium_teacher",
+                actor=g.user, reason=reason, duration_days=30, expected_subscription_id=expected,
+            )
+            message = "Premium extended by 30 days." if expected else "Premium activated for 30 days."
+        else:
+            return _back_to_users(error="Invalid membership action.")
+    except KeyError:
+        abort(404)
+    except ValueError as exc:
+        return _back_to_users(error=str(exc))
+    return _back_to_users(message=message)
 
 
 @admin_bp.post("/users/invite")
@@ -321,8 +364,8 @@ def users_invite_page():
             actor=g.user,
         )
     except (ValueError, *INTEGRITY_ERRORS) as exc:
-        return redirect(url_for("admin.users_page", error=str(exc)))
-    return redirect(url_for("admin.users_page", message="Invitation link issued."))
+        return _back_to_users(error=str(exc))
+    return _back_to_users(message="Invitation link issued.")
 
 
 @admin_bp.post("/users/<int:target_user_id>/role")
@@ -340,8 +383,8 @@ def users_role_page(target_user_id):
     except PermissionError as exc:
         abort(403, str(exc))
     except ValueError as exc:
-        return redirect(url_for("admin.users_page", error=str(exc)))
-    return redirect(url_for("admin.users_page", message="User role updated."))
+        return _back_to_users(error=str(exc))
+    return _back_to_users(message="User role updated.")
 
 
 @admin_bp.post("/users/<int:target_user_id>/status")
@@ -359,8 +402,8 @@ def users_status_page(target_user_id):
     except PermissionError as exc:
         abort(403, str(exc))
     except ValueError as exc:
-        return redirect(url_for("admin.users_page", error=str(exc)))
-    return redirect(url_for("admin.users_page", message="User status updated."))
+        return _back_to_users(error=str(exc))
+    return _back_to_users(message="User status updated.")
 
 
 @admin_bp.get("/institutes")

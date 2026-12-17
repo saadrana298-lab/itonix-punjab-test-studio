@@ -9,6 +9,7 @@ import re
 from .audit import record_audit_event
 from .database import db
 from .institutes import get_active_membership
+from .permissions import ROLE_PLATFORM_ADMIN, can_modify_target_user
 from .receipts import store_receipt, validate_receipt_bytes
 from .time_utils import format_display_time, parse_utc, utc_now
 
@@ -722,6 +723,12 @@ def reject_or_clarify_payment(submission_id: int, *, reviewer, decision: str, re
         )
 
 
+def _check_membership_target(actor, user):
+    if ("platform_role" in actor.keys() and actor["platform_role"] == ROLE_PLATFORM_ADMIN
+            and not can_modify_target_user(actor, user["platform_role"])):
+        raise ValueError("Only a super administrator can manage this membership.")
+
+
 def grant_complimentary_membership(
     *,
     scope_type: str,
@@ -732,6 +739,7 @@ def grant_complimentary_membership(
     duration_days: int = MEMBERSHIP_DAYS,
     seat_limit: int | None = None,
     now: datetime | None = None,
+    expected_subscription_id: int | None = None,
 ) -> dict:
     """Grant an audited complimentary membership without fabricating a payment record."""
     if scope_type not in ("user", "institute"):
@@ -750,7 +758,17 @@ def grant_complimentary_membership(
 
     with db().transaction():
         if scope_type == "user":
-            exists = db().execute("SELECT id FROM users WHERE id=?", (target_id,)).fetchone()
+            db().lock(f"sub:user:{target_id}")
+            exists = db().execute("SELECT id,status,platform_role FROM users WHERE id=?", (target_id,)).fetchone()
+            if exists:
+                _check_membership_target(actor, exists)
+            if exists and exists["status"] != "active":
+                raise ValueError("Activate the user account before granting Premium.")
+            if expected_subscription_id is not None:
+                current = _active_subscription_row("user", target_id)
+                active_id = current["id"] if current and remaining_days_from(current["expires_at"], now) else 0
+                if active_id != expected_subscription_id:
+                    raise ValueError("Membership changed. Review the latest plan before trying again.")
         else:
             exists = db().execute("SELECT id FROM institutes WHERE id=?", (target_id,)).fetchone()
         if exists is None:
@@ -781,7 +799,7 @@ def grant_complimentary_membership(
     return created
 
 
-def revoke_subscription(subscription_id: int, *, actor, reason: str) -> dict:
+def revoke_subscription(subscription_id: int, *, actor, reason: str, expected_user_id: int | None = None) -> dict:
     """Revoke an active membership separately from user account suspension."""
     clean_reason = str(reason or "").strip()
     if len(clean_reason) < 3:
@@ -796,6 +814,14 @@ def revoke_subscription(subscription_id: int, *, actor, reason: str) -> dict:
         sub = db().execute("SELECT * FROM subscriptions WHERE id=?", (subscription_id,)).fetchone()
         if sub is None:
             raise KeyError(subscription_id)
+        if sub["scope_type"] == "user":
+            _check_membership_target(actor, db().execute(
+                "SELECT platform_role FROM users WHERE id=?", (target_id,)
+            ).fetchone())
+        if expected_user_id is not None and (
+            sub["scope_type"] != "user" or target_id != expected_user_id or not remaining_days_from(sub["expires_at"], now_dt)
+        ):
+            raise ValueError("Membership changed. Review the latest plan before trying again.")
         if sub["status"] != "active":
             raise ValueError("Only an active subscription can be revoked.")
         db().execute(
