@@ -150,7 +150,7 @@
   {% set l_items = paper.long_items if paper.long_items is defined else [] %}
   {% set l_rule = rules.get('long') if rules else none %}
   <section>
-    <h3 class="exam-section" dir="ltr">SECTION C · EXTENDED ANSWERS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
+    <h3 class="exam-section" dir="ltr">SECTION C · LONG QUESTIONS <span>{% if l_rule and not l_rule.compulsory %}Attempt {{ l_rule.attempt_count }} of {{ paper.longs|length }} · {% endif %}{{ long_total }} marks</span></h3>
     <p dir="ltr">{% if l_rule and not l_rule.compulsory %}Attempt any <strong>{{ l_rule.attempt_count }}</strong> out of {{ paper.longs|length }} questions in detail.{% else %}Answer all questions in detail. Include diagrams or working where appropriate.{% endif %}</p>
     <ol class="exam-questions" start="{{ 1 + (1 if paper.mcqs else 0) + (1 if paper.shorts else 0) }}">
       {% for q in paper.longs %}

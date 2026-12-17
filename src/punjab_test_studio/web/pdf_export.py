@@ -294,7 +294,7 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
     for kind_key, label, items, structured, marks, explicit_total, instruction in [
         ('mcq', 'SECTION A - OBJECTIVE', paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'), 'Choose the correct answer.'),
         ('short', 'SECTION B - SHORT ANSWERS', paper['shorts'], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks'), 'Give brief answers to all questions.'),
-        ('long', 'SECTION C - EXTENDED ANSWERS', paper['longs'], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks'), 'Answer all questions in detail. Show working or diagrams where appropriate.'),
+        ('long', 'SECTION C - LONG QUESTIONS', paper['longs'], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks'), 'Answer all questions in detail. Show working or diagrams where appropriate.'),
     ]:
         if not items:
             continue
@@ -423,7 +423,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
 
     for kind_key, ur_label, en_label, items, structured, marks, explicit_total in [
         ('short', 'حصہ انشائیہ (مختصر سوالات)', 'SECTION B', paper.get('shorts') or [], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks')),
-        ('long', 'حصہ انشائیہ (تفصیلی سوالات)', 'SECTION C', paper.get('longs') or [], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks')),
+        ('long', 'حصہ انشائیہ (تفصیلی سوالات)', 'SECTION C - LONG QUESTIONS', paper.get('longs') or [], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks')),
     ]:
         if not items:
             continue

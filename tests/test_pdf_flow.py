@@ -21,7 +21,7 @@ def test_small_paper_keeps_sections_on_same_sheet(medium):
     with pymupdf.open(stream=paper_pdf(sample(1, 1, medium)), filetype="pdf") as doc:
         assert len(doc) == 1
         text = doc[0].get_text()
-        assert all(label in text for label in ("MCQ0", "Short0", "Long0", "Obtained Marks"))
+        assert all(label in text for label in ("MCQ0", "Short0", "Long0", "Obtained Marks", "SECTION C - LONG QUESTIONS"))
 
 
 @pytest.mark.parametrize("n,short", [(0, 4), (5, 32), (6, 7), (10, 10), (14, 1), (18, 12)])

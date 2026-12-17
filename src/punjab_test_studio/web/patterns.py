@@ -106,7 +106,7 @@ def validate_pattern_definition(level: str, subject: str, definition: dict) -> d
         default_title = {
             "mcq": "SECTION A · OBJECTIVE",
             "short": "SECTION B · SHORT ANSWERS",
-            "long": "SECTION C · EXTENDED ANSWERS",
+            "long": "SECTION C · LONG QUESTIONS",
         }[kind]
         normalized_sections.append({
             "kind": kind,
