@@ -7,6 +7,16 @@ import pytest
 from punjab_test_studio.web.pdf_export import format_math_display, format_question_html, paper_pdf
 
 
+def test_science_and_set_symbols_survive_pdf_export():
+    paper = _sample_paper()
+    paper["shorts"] = ["Compare x − 1 ≤ y and x ∈ A ∩ B. Evaluate ∑ and √(9)."]
+    paper["mcqs"][0]["options"] = ["A ∪ B", "p ∧ q", "p ∨ q", "p ↔ q"]
+    paper["longs"] = ["Compare →, ∠, ≈, ≠ and ≥."]
+    text = _extract_pdf_text(paper)
+    assert "\x00" not in text
+    assert set("→↔∈∑−√∠∧∨∩∪≈≠≤≥") <= set(text)
+
+
 def _extract_pdf_text(paper: dict) -> str:
     with pymupdf.open(stream=paper_pdf(paper), filetype="pdf") as doc:
         return "\n".join(page.get_text() for page in doc)

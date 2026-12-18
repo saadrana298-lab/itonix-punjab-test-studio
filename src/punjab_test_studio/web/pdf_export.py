@@ -51,7 +51,8 @@ _SPACED_DIV_RE = re.compile(
     re.IGNORECASE,
 )
 _SIMPLE_POW_RE = re.compile(r'(?<=[A-Za-z0-9)])\^(-?\d{1,3})(?![\d^A-Za-z]|\.\d)')
-pdfmetrics.registerFont(TTFont('MathVera', 'Vera.ttf'))
+pdfmetrics.registerFont(TTFont('NotoMath', str(FONTS_DIR / 'NotoSansMath-Regular.ttf')))
+_MATH_GLYPHS = re.compile(r'[\u2190-\u22ff]+')
 _UNICODE_SUPERS = {'2': '²', '3': '³'}
 
 
@@ -239,7 +240,7 @@ def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
         # Format plain-text math before XML escaping; simple powers render as Unicode ²/³ or ReportLab <super>.
         safe = xml_escape(format_math_display(text)).replace('\n', '<br/>')
         safe = _SIMPLE_POW_RE.sub(r'<super>\1</super>', safe)
-        safe = safe.replace('√', '<font name="MathVera">√</font>')
+        safe = _MATH_GLYPHS.sub(r'<font name="NotoMath">\g<0></font>', safe)
         return Paragraph(safe, style)
 
     custom_logo_bytes = branding['logo_bytes']
