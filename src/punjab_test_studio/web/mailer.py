@@ -97,12 +97,23 @@ def send_email(
         username = app.config.get("SMTP_USERNAME") or ""
         password = app.config.get("SMTP_PASSWORD") or ""
         use_tls = bool(app.config.get("SMTP_USE_TLS", True))
-        with smtplib.SMTP(host, port, timeout=15) as server:
-            if use_tls:
-                server.starttls(context=ssl.create_default_context())
-            if username:
-                server.login(username, password)
-            server.send_message(msg)
+        if username and not password:
+            return {"delivered": False, "provider": "smtp_unconfigured"}
+        try:
+            if port == 465:
+                connection = smtplib.SMTP_SSL(host, port, timeout=15, context=ssl.create_default_context())
+            else:
+                connection = smtplib.SMTP(host, port, timeout=15)
+            with connection as server:
+                if port != 465 and use_tls:
+                    server.starttls(context=ssl.create_default_context())
+                if username:
+                    server.login(username, password)
+                server.send_message(msg)
+        except OSError as exc:
+            app.logger.error("SMTP failed category=%s reason=%s", category, type(exc).__name__)
+            return {"delivered": False, "provider": "smtp"}
+        print("SMTP accepted category=%s" % category, flush=True)
         return {"delivered": True, "provider": "smtp"}
 
     # No provider configured: allow explicit local-dev capture only outside prod.
