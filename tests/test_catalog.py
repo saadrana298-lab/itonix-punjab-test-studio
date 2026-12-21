@@ -42,3 +42,18 @@ def test_every_level_has_subjects_and_chapters():
 def test_ics_has_statistics():
     assert "Statistics" in subjects_of("ics1")
     assert "Statistics" in subjects_of("ics2")
+
+def test_grade_nine_computer_science_pectaa_2026_catalog_agrees():
+    import json
+    from pathlib import Path
+    from punjab_test_studio.core.catalog import chapters_of
+
+    data = Path(__file__).resolve().parents[1] / "src/punjab_test_studio/data"
+    books = json.loads((data / "books.json").read_bytes())
+    book = next(item for item in books if item["id"] == "9-computer-science")
+    chapters = chapters_of("9", "Computer Science")
+    assert book["chapters"] == chapters
+    assert len(set(chapters)) == len(chapters) == 9
+    assert chapters[0] == "Introduction to Computational Systems"
+    assert chapters[4] == "Web Development with HTML, CSS, and JavaScript"
+    assert chapters[-1] == "Entrepreneurship in Digital Age"
