@@ -11,3 +11,6 @@ validation
 *.sqlite3
 *.sqlite3-*
 books/**/*.pdf
+
+# Flutter client and local Android build outputs are distributed separately.
+/mobile

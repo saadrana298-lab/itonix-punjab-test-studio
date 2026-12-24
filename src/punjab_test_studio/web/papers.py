@@ -570,8 +570,26 @@ def reorder_draft_question(
     )
 
 
+def reviewed_alternatives(doc, snap, kind):
+    """Filter again at replacement time so stale choices cannot bypass review."""
+    from .questions_bank import query_reviewed_pool
+
+    key = {"mcq": "mcqs", "short": "short_items", "long": "long_items"}.get(kind)
+    if not key or not snap[key] or snap.get("generation_mode") != "reviewed_only":
+        raise ValueError("Choose a question section from a reviewed draft.")
+    existing = {item["text"] for item in snap[key]}
+    pool = query_reviewed_pool(
+        level=snap["cls"], subject=snap["subject"], chapters=snap.get("chapters") or [snap["subject"]],
+        medium=snap.get("medium") or "English Medium",
+        edition=snap.get("edition") or snap.get("textbook_edition") or "",
+        institute_id=doc["institute_id"],
+    )
+    return [q for q in pool.get(kind, []) if q["prompt_text"] not in existing]
+
+
 def replace_draft_question(
-    public_id: str, *, user, expected_revision: int, kind: str, index: int
+    public_id: str, *, user, expected_revision: int, kind: str, index: int,
+    question_id: int | None = None,
 ) -> dict:
     """Replace one question inside an existing draft (0 credits, abuse-resistant rate limits)."""
     if kind not in ("mcq", "short", "long"):
@@ -623,22 +641,16 @@ def replace_draft_question(
             (q["text"] if isinstance(q, dict) else str(q)) for q in snap[list_key]
         }
         old_item = snap[list_key][index]
+        if question_id is not None and (type(question_id) is not int or snap.get("generation_mode") != "reviewed_only"):
+            raise ValueError("Select a valid reviewed question.")
 
         if current_app.config.get('CURRENT_TEXTBOOKS_ONLY') and snap.get('generation_mode') != 'reviewed_only':
             raise ValueError('Create a new paper from current reviewed textbooks before replacing questions. Existing papers can still be edited and downloaded.')
 
         if snap.get("generation_mode") == "reviewed_only":
-            from .questions_bank import query_reviewed_pool
-
-            rev_pool = query_reviewed_pool(
-                level=level,
-                subject=subject,
-                chapters=chapters,
-                medium=snap.get("medium") or "English Medium",
-                edition=snap.get("edition") or snap.get("textbook_edition") or "",
-                institute_id=doc_row["institute_id"],
-            )
-            candidates = [q for q in rev_pool.get(kind, []) if q["prompt_text"] not in existing_texts]
+            candidates = reviewed_alternatives(doc_row, snap, kind)
+            if question_id is not None:
+                candidates = [q for q in candidates if q["id"] == question_id]
             if not candidates:
                 raise ValueError(
                     "No alternate reviewed question is available for the selected chapters, medium, and edition."
