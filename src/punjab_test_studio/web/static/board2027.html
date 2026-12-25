@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITONIX · SSC 2027 practice paper</title><link rel="stylesheet" href="board2027.css">
+<body><header>ITONIX &nbsp; / &nbsp; GRADE 10 &nbsp; / &nbsp; SSC 2027 PRACTICE · ORIGINAL MATERIAL · NOT AN OFFICIAL PAPER</header>
+<section><h2>Build a practice paper</h2>
+<label>Subject <select id="subject"></select></label>
+<label>Questions <select id="lang"><option value="en">English</option><option value="urdu">اردو</option></select></label>
+<button id="build">Rebuild</button>
+<p>Choose a subject and rebuild. The practice set loads automatically. You can also import Bank.json locally. English and Urdu language exams stay in the assessed language. Original practice passages and poems are substitutes for textbook extracts. Changing the file rebuilds the paper. Edits last until you leave this page. Chapter labels guide selection. A slash means either chapter and a plus means both parts.</p>
+<input type="file" id="upload" accept=".json" aria-label="Load reviewed bank">
+<p><a id="source" target="_blank" rel="noopener">BISE Lahore scheme</a> · <a href="https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf" target="_blank" rel="noopener">PECTAA 1266</a></p>
+<label><input id="key" type="checkbox"> Show suggested answers on screen</label><br><strong id="status" role="status"></strong> <button id="print">Print practice paper</button></section>
+<h1 id="heading"></h1><main id="paper"></main><script src="board2027.js"></script></body></html>

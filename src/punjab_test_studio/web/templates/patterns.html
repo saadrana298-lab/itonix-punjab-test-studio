@@ -13,6 +13,11 @@
 {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
 
 <section class="card">
+  <h2>Grade 10 · BISE Lahore 2027</h2>
+  <p>Build a printable practice paper with separate attempt rules. Local drafts do not change saved templates.</p>
+  <a class="button primary" href="{{ url_for('static', filename='board2027.html') }}">Open 2027 practice builder</a>
+</section>
+<section class="card">
   <h2>Create a pattern template</h2>
   <form method="post" action="{{ url_for('web.patterns_create_page') }}" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

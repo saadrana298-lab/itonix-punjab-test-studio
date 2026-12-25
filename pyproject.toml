@@ -31,6 +31,7 @@ punjab_test_studio = [
     "web/templates/*.html",
     "web/templates/errors/*.html",
     "web/templates/admin/*.html",
+    "web/static/board2027.*",
     "web/static/css/*.css",
     "web/static/js/*.js",
     "web/static/img/*.svg",

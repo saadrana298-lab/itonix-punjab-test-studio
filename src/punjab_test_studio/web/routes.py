@@ -408,6 +408,23 @@ def branding_current_logo():
     return send_file(BytesIO(data), mimetype="image/png")
 
 
+@web_bp.get("/patterns/grade-10-2027.json")
+def grade10_practice_bank():
+    import base64
+    import gzip
+    import os
+
+    if not g.user:
+        abort(401)
+    encoded = os.environ.get("ITONIX_SSC_2027_PRACTICE_V1")
+    if not encoded:
+        abort(404)
+    raw = gzip.decompress(base64.b64decode(encoded, validate=True))
+    return current_app.response_class(
+        raw, mimetype="application/json", headers={"Cache-Control": "private, no-store"}
+    )
+
+
 @web_bp.get("/patterns")
 def patterns_page():
     inst_id = _active_inst_id()
