@@ -9,6 +9,7 @@ from ..core.books import books_dir
 from .admin import admin_api_bp, admin_bp
 from .api import api_bp
 from .auth import init_auth
+from .board_drafts import drafts
 from .billing_routes import billing_api_bp, billing_bp
 from .institutes import institute_api_bp, institute_bp
 from .routes import web_bp
@@ -35,6 +36,7 @@ def create_app(config=None):
     app.config["BOOKS_PATH"] = books_path or str(books_dir())
 
     init_auth(app)
+    app.register_blueprint(drafts, url_prefix="/api/v1/board-drafts")
     app.register_blueprint(web_bp)
     app.register_blueprint(api_bp, url_prefix="/api/v1")
     app.register_blueprint(billing_bp, url_prefix="/billing")

@@ -32,7 +32,29 @@
       </label>
       <button id="build" type="button">Rebuild</button>
     </div>
-    <p>Choose a subject and rebuild. Select any question to edit it. Edits last until you leave this page.</p>
+    <div class="toolbar" role="group" aria-label="Paper editor toolbar">
+      <button id="fresh" type="button">New selection</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="redo" type="button">Redo</button>
+      <button id="exportKey" type="button">Export answer key</button>
+    </div>
+    <section class="saved" aria-label="Saved paper controls">
+      <div class="saved-head">
+        <strong>Saved papers</strong>
+        <p id="saveStatus" role="status" aria-atomic="true"></p>
+      </div>
+      <div class="saved-row">
+        <label>Paper title <input id="draftTitle" maxlength="100"></label>
+        <label>Saved drafts
+          <select id="drafts"></select>
+        </label>
+        <button id="saveDraft" type="button">Save draft</button>
+        <button id="copyDraft" type="button">Save a copy</button>
+        <button id="removeDraft" type="button">Delete open draft</button>
+        <button id="restoreDraft" type="button">Restore draft</button>
+      </div>
+    </section>
+    <p>Choose a subject and rebuild. Select any question to edit it. Save once to enable autosave. Show answers to update the key after editing.</p>
     <details>
       <summary>Import questions and view exam guidance</summary>
       <p>The practice set loads automatically. You can also import a local Bank.json file. Changing the file rebuilds the paper.</p>

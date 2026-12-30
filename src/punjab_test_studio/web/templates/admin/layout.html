@@ -19,6 +19,7 @@
     {% endif %}
     {% if g.user.platform_role in ('super_admin', 'platform_admin', 'content_reviewer') %}
       <a href="{{ url_for('admin.reviewed_questions_page') }}" {% if request.endpoint == 'admin.reviewed_questions_page' %}aria-current="page"{% endif %}>Reviewed bank</a>
+      <a href="{{ url_for('admin.coverage_page') }}" {% if request.endpoint == 'admin.coverage_page' %}aria-current="page"{% endif %}>Chapter coverage</a>
       <a href="{{ url_for('admin.drive_page') }}" {% if request.endpoint == 'admin.drive_page' %}aria-current="page"{% endif %}>Drive library</a>
       <details class="admin-more"><summary>More</summary>
         <div>

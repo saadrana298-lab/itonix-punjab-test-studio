@@ -1,4 +1,4 @@
-"""Regression test for upgrading a v1 SQLite database through schema v8."""
+"""Regression test for upgrading a v1 SQLite database through schema v9."""
 
 from punjab_test_studio.web.database import (
     CURRENT_SCHEMA_VERSION,
@@ -45,7 +45,7 @@ def test_sqlite_upgrade_from_v1_is_idempotent_and_preserves_data(tmp_path):
             (CURRENT_SCHEMA_VERSION,),
         ).fetchone()
         assert version_row is not None
-        assert version_row["version"] == 8
+        assert version_row["version"] == 9
 
         plans = {
             row["code"]: row["is_active"]
