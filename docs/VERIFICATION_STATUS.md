@@ -17,3 +17,11 @@ An authenticated browser check of the existing production builder found 350 dist
 The local candidate filled all slots in 16 subject and language combinations using the protected set in memory. The hosted preview redirected to Vercel login. Local results do not establish preview behavior.
 
 The offline screening pass compared paired prompts, choices and answers within subjects. Of 350 IDs, 21 unique IDs were flagged for priority review. Overlapping signals included 15 possible translation discrepancies, 7 possible unit discrepancies and 4 potential near-duplicate records. These are heuristic signals. The first pass used only the application payload. All 350 remain pending source reconciliation. No content was changed or approved. Sign-out, session revocation and temporary test data cleanup were confirmed.
+
+## Restored checkout
+
+The fresh clone repeated all 841 tests with isolated PostgreSQL in 297.50 seconds. GitHub passed Python 3.12 and 3.13 at 4fc01fa. The dependency audit failed on Pillow. Preview deployment succeeded, authenticated preview testing remains open.
+
+Live comparison found one wording difference against the corrected historical set. Five further clarifications went into a separate private candidate. With networking blocked, Chrome generated 32 sample PDFs across two viewports, eight subjects and both languages. All 80 pages had extractable text and answer sections were hidden in print mode.
+
+Of 898 records, 76 raised automated review flags in the candidate comparison. The two key alerts were confirmed as equivalent across both scans. Of the 594 original paired page gaps, 44 were supported on both scans. Another two visual checks confirmed existing references. Of these 46 checks, eight overlap the 350 practice IDs. These are supporting passages for concepts or keys, not certification of exam eligibility. The working ledger retains 550 paired page gaps. Some have partial source hints. No production refresh or academic approval occurred.

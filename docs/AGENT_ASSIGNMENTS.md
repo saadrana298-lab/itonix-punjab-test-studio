@@ -7,8 +7,11 @@
 | UI-1 | UI and lead | 1 | 32 browser combinations | Local pass |
 | API-1 | Android review | 1 | Separate API branch, no native client | Host tests passed |
 | REF-1 | Research | 1 | Official notifications | Preserve provenance |
-| SCREEN-1 | Lead | 1 | 350 screened, 21 priority holds | Await originals |
+| SCREEN-1 | Lead | 1 | 350 screened, 21 priority cases triaged | Six private edits |
 | BROWSER-1 | Lead | 2 | Initial local route timed out. Corrected local routing and passed 16 combinations | No release approval |
+| SCREEN-2 | Lead | 1 | 898 screened with Gemini helper offline. 76 IDs flagged | Two key alerts cleared against scans |
+| EVIDENCE-1 | Lead | 1 | 38 maths, 6 physics and 2 social studies items checked against both scans | Keep scope checks open |
+| RESTORE-1 | Lead | 1 | Clean sibling clone with isolated environment. 841 passed | No production writes |
 | LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.
