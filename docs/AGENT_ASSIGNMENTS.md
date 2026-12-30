@@ -12,6 +12,8 @@
 | SCREEN-2 | Lead | 1 | 898 screened with Gemini helper offline. 76 IDs flagged | Two key alerts cleared against scans |
 | EVIDENCE-1 | Lead | 1 | 38 maths, 6 physics and 2 social studies items checked against both scans | Keep scope checks open |
 | RESTORE-1 | Lead | 1 | Clean sibling clone with isolated environment. 841 passed | No production writes |
+| SOURCE-2 | Lead | 1 | 66 additional paired passage checks | 786 open |
+| OCR-1 | Gemini | 1 | Offline ranker and 6 tests, 110109 reported tokens | Review leads only |
 | LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.

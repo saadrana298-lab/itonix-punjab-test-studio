@@ -34,10 +34,10 @@ def validate_receipt_bytes(data: bytes, filename: str = "") -> dict:
 
     if ext in ("png", "jpg", "webp"):
         try:
-            with Image.open(BytesIO(data)) as img:
+            expected = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[ext]
+            with Image.open(BytesIO(data), formats=(expected,)) as img:
                 img.verify()
                 fmt = (img.format or "").upper()
-                expected = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[ext]
                 if fmt != expected:
                     raise ValueError("Image format does not match file signature.")
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:

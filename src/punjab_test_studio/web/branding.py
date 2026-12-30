@@ -37,9 +37,10 @@ def sanitize_logo_bytes(data: bytes) -> dict:
         raise ValueError("Only raster PNG, JPEG, or WebP logo images are allowed (SVG and remote URLs are not accepted).")
 
     try:
-        with Image.open(BytesIO(data)) as img:
+        formats = ("PNG", "JPEG", "WEBP")
+        with Image.open(BytesIO(data), formats=formats) as img:
             img.verify()
-        with Image.open(BytesIO(data)) as img:
+        with Image.open(BytesIO(data), formats=formats) as img:
             if (img.format or "").upper() not in ("PNG", "JPEG", "WEBP"):
                 raise ValueError("Unsupported logo image format.")
             w, h = img.size

@@ -567,7 +567,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
                 )
                 # Blend image transparency softly via Pillow so it remains faint on print.
                 from PIL import Image as PILImage
-                with PILImage.open(BytesIO(wm_bytes)) as im:
+                with PILImage.open(BytesIO(wm_bytes), formats=("PNG", "JPEG", "WEBP")) as im:
                     rgba = im.convert('RGBA')
                     alpha = rgba.getchannel('A').point(lambda px: int(px * branding['watermark_opacity']))
                     rgba.putalpha(alpha)

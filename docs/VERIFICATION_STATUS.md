@@ -25,3 +25,9 @@ The fresh clone repeated all 841 tests with isolated PostgreSQL in 297.50 second
 Live comparison found one wording difference against the corrected historical set. Five further clarifications went into a separate private candidate. With networking blocked, Chrome generated 32 sample PDFs across two viewports, eight subjects and both languages. All 80 pages had extractable text and answer sections were hidden in print mode.
 
 Of 898 records, 76 raised automated review flags in the candidate comparison. The two key alerts were confirmed as equivalent across both scans. Of the 594 original paired page gaps, 44 were supported on both scans. Another two visual checks confirmed existing references. Of these 46 checks, eight overlap the 350 practice IDs. These are supporting passages for concepts or keys, not certification of exam eligibility. The working ledger retains 550 paired page gaps. Some have partial source hints. No production refresh or academic approval occurred.
+
+## Source review continuation
+
+66 additional pairs were checked against existing references. Of the 112 checked, 33 overlap the historical practice sample. Five of the 112 have exclusion labels. No item was published. The count of 550 missing pairs is unchanged.
+
+Restricted the image decoders used by receipts, logos and watermarks. The 841-test suite passed against isolated PostgreSQL after this change. The six new offline ranking tests passed separately. Decoder restrictions do not patch the upstream ImageMath advisory. Keep the dependency audit blocking.
