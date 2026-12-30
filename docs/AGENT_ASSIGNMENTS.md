@@ -18,6 +18,8 @@
 | SOURCE-3 | Lead | 1 | 109 biology and 6 computing ranges mapped | 671 without supporting checks |
 | OCR-3 | Gemini and lead | 1 | Numeric-only and generic prompt ranking regression tests. 20,237 provider tokens | Host fix passed |
 | SOURCE-4 | Lead | 1 | 52 priority reviews. 44 provisional ranges, 8 holds. Another 39 mapped beyond priority | No publication |
+| OCR-4 | Gemini parallel workers | 1 each | Page repetition and source overlap tools. Provider reported 17,180 and 21,182 tokens | Host corrected Urdu expected count and verified |
+| SOURCE-5 | Lead | 1 | 93 paired links and 32 single course links. 236 historical pairs screened | 463 still need adjudication |
 | LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.

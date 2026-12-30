@@ -47,3 +47,11 @@ The 52 priority records yielded 20 supporting ranges including a previously sugg
 Local OCR covers 1,012 English-medium PDF pages across six files. For 477 of the remaining 588 records, 408 produced leads. Of 236 remaining Pakistan Studies questions with existing references, 188 overlap a top-three suggestion. These are text comparisons only. Keep course-specific Urdu, chemistry and religious education work separate.
 
 Node passed and the isolated PostgreSQL suite passed 852 tests in 291.75 seconds. The security audit remains a separate gate.
+
+## Source and integrity screening
+
+Local comparison covered 1,180 English-medium pages across seven files. No group of three or more identical normalized pages was detected. This test cannot detect every scan defect. For the 236 outstanding historical Pakistan Studies pairs, OCR matched at least one question and answer term in each language for 93 cases. The other 143 need priority checks. Neither group counts as source confirmation.
+
+Added 125 provisional topic links. Of these, 93 have paired page candidates and 32 cover only the language subject concerned. No academic approvals were issued. Of 463 unresolved records, 341 need source checks, 48 need manual prompt and rubric review and 74 are held outside the current exam scope. Inspect one English passage overlap and four chemistry scope concerns. The working ledger is private.
+
+The Node planner passed. The integrated Python suite passed 857 tests with isolated PostgreSQL in 310.93 seconds.
