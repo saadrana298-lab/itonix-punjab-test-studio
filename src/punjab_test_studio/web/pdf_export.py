@@ -274,7 +274,7 @@ def _render_paper(paper: dict, branding: dict) -> bytes:
         m_rule = rules.get('mcq')
         m_attempt = ''
         if m_rule and not m_rule.get('compulsory', True):
-            m_attempt = f' · <span class="ltr">Attempt any {int(m_rule["attempt_count"])} of {len(paper["mcqs"])}</span>'
+            m_attempt = f' · <span class="ltr">Attempt any {int(m_rule["attempt_count"])} out of {len(paper["mcqs"])}</span>'
         sec_title = f'حصہ معروضی · <span class="ltr">SECTION A — {mcq_tot} marks</span>{m_attempt}'
         if english:
             sec_title = f"SECTION A - OBJECTIVE — {mcq_tot} marks{m_attempt}"
@@ -305,7 +305,7 @@ def _render_paper(paper: dict, branding: dict) -> bytes:
         tot, uniform = _section_stats(items, structured, marks, explicit_total)
         attempt_note = ''
         if sec_rule and not sec_rule.get('compulsory', True):
-            attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} of {len(items)}</span>'
+            attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} out of {len(items)}</span>'
         prefix = '' if english else ur_label + ' · '
         blocks = [f'<div class="sec-head">{prefix}<span class="ltr">{en_label} — {tot} marks</span>{attempt_note}</div>']
         for idx, q_text in enumerate(items, 1):
