@@ -165,3 +165,20 @@ def test_class9_urdu_medium_availability_and_chapter_filtering(client, app):
         for item in items
     )
     assert client.get("/api/v1/me").json["entitlement"]["free_used"] == 1
+
+
+def test_mobile_reviewed_alternatives(client, app):
+    book, ids = drafts(client, app)
+    client.post(BATCH, data=dict(question_id=ids, confirm_review="1"))
+    client.post(f"/admin/drive/books/{book}/review", data=dict(
+        approve_current_edition="1", publication_status="published",
+        edition_source_url="https://pectaa.edu.pk/curriculum-compliance/"))
+    draft = client.post("/api/v1/papers", json=dict(
+        level="9", subject="Mathematics", mcq_count=1, short_count=0, long_count=0)).json
+    path = "/api/v1/documents/" + draft["public_id"]
+    choices = client.get(path + "/alternatives?kind=mcq").json["choices"]
+    assert len(choices) == 2 and set(choices[0]) == {"id", "text"}
+    selection = dict(kind="mcq", index=0, expected_revision=draft["revision"])
+    assert client.post(path + "/replace", json=dict(selection, question_id=-1)).status_code == 400
+    result = client.post(path + "/replace", json=dict(selection, question_id=choices[0]["id"]))
+    assert result.json["paper"]["mcqs"][0]["text"] == choices[0]["text"]

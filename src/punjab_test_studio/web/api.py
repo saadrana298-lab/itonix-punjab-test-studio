@@ -3,7 +3,7 @@
 import json
 import secrets
 
-from flask import Blueprint, current_app, g, jsonify, make_response, request
+from flask import Blueprint, Response, current_app, g, jsonify, make_response, request
 
 from ..core import (boards_for, chapters_of, key_text,
                     level_label, paper_text, subjects_of)
@@ -35,6 +35,7 @@ from .papers import (
     list_document_revisions,
     list_workspace_documents,
     replace_draft_question,
+    reviewed_alternatives,
     update_draft_document,
 )
 
@@ -164,6 +165,7 @@ def me():
             "status": g.user["status"],
             "email_verified": g.user["email_verified_at"] is not None,
         },
+        "reviewed_only": bool(current_app.config.get("CURRENT_TEXTBOOKS_ONLY")),
         "workspace": g.workspace,
         "memberships": g.memberships,
         "entitlement": _serialize_entitlement(ent),
@@ -495,6 +497,19 @@ def document_get(public_id):
     })
 
 
+@api_bp.get("/documents/<public_id>/paper.pdf")
+def document_pdf(public_id):
+    from .pdf_export import paper_pdf
+
+    try:
+        doc = get_paper_document(public_id, user=g.user)
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    return Response(paper_pdf(doc["paper"]), mimetype="application/pdf", headers={
+        "Content-Disposition": 'attachment; filename="paper.pdf"',
+    })
+
+
 @api_bp.patch("/documents/<public_id>")
 def document_patch(public_id):
     body = request.get_json(silent=True) or {}
@@ -526,6 +541,22 @@ def document_patch(public_id):
     })
 
 
+@api_bp.get("/documents/<public_id>/alternatives")
+def alternatives(public_id):
+    try:
+        doc = get_paper_document(public_id, user=g.user, require_edit=True)
+        if doc["status"] != "draft" or not doc["replacements_remaining"]:
+            return _error("No replacements available.")
+        rows = reviewed_alternatives(doc, doc["paper"], request.args.get("kind"))
+    except KeyError:
+        return _error("Paper document not found.", 404)
+    except PermissionError as exc:
+        return _error(str(exc), 403)
+    except ValueError as exc:
+        return _error(str(exc))
+    return jsonify(choices=[{"id": q["id"], "text": q["prompt_text"]} for q in rows[:20]])
+
+
 @api_bp.post("/documents/<public_id>/replace")
 def document_replace_question(public_id):
     body = request.get_json(silent=True) or {}
@@ -542,6 +573,7 @@ def document_replace_question(public_id):
             expected_revision=expected_rev,
             kind=str(body.get("kind") or ""),
             index=index,
+            question_id=body.get("question_id"),
         )
     except KeyError:
         return _error("Paper document not found.", 404)

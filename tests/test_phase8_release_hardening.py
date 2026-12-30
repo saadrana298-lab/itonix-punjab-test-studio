@@ -3,7 +3,7 @@
 import io
 from pathlib import Path
 
-from PIL import Image
+from raster_fixture import solid_png
 import pymupdf
 import pytest
 
@@ -25,9 +25,7 @@ from test_security import register, token
 
 
 def _png_bytes(w=64, h=64) -> bytes:
-    buf = io.BytesIO()
-    Image.new("RGBA", (w, h), (16, 47, 45, 255)).save(buf, format="PNG")
-    return buf.getvalue()
+    return solid_png(w, h, (16, 47, 45, 255))
 
 
 def _promote_super_admin(app, email: str) -> dict:

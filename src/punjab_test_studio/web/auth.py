@@ -210,8 +210,7 @@ def init_auth(app):
 
         if endpoint in {'auth.signin', 'auth.signup'} and request.method == 'POST':
             if not _check_rate_limit('auth', client_ip(), limit=20, window_seconds=900):
-                return render_template('auth.html', mode='signin',
-                                       error='Too many attempts. Try again in 15 minutes.'), 429
+                return _auth_error('signin', 'Too many attempts. Try again in 15 minutes.', 429)
         elif endpoint in {'auth.forgot_password', 'auth.reset_password', 'auth.accept_invite'} and request.method == 'POST':
             if not _check_rate_limit('recovery', client_ip(), limit=15, window_seconds=900):
                 abort(429, 'Too many attempts. Please wait 15 minutes before trying again.')
@@ -234,20 +233,42 @@ def init_auth(app):
 
 # ------------------------------------------------------- Auth endpoints
 
+@auth_bp.get('/api/v1/auth/session')
+def session_status():
+    return jsonify(authenticated='user_id' in session, csrf_token=csrf_token())
+
+
+def _auth_error(mode, error, status, **context):
+    if request.path.startswith('/api/'):
+        return jsonify(error=error), status
+    return render_template('auth.html', mode=mode, error=error, **context), status
+
+
+def _auth_fields():
+    if not request.path.startswith('/api/'):
+        return request.form
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or any(not isinstance(v, str) or '\x00' in v for v in body.values()):
+        abort(400, 'Provide a JSON object with text fields.')
+    return body
+
+
+@auth_bp.post('/api/v1/auth/signup')
 @auth_bp.route('/signup', methods=['GET', 'POST'])
 def signup():
     error = None
     if request.method == 'POST':
-        name = request.form.get('name', '').strip()
-        email = request.form.get('email', '').strip().lower()
-        password = request.form.get('password', '')
+        fields = _auth_fields()
+        name = fields.get('name', '').strip()
+        email = fields.get('email', '').strip().lower()
+        password = fields.get('password', '')
         if not 2 <= len(name) <= 80:
             error = 'Enter a name between 2 and 80 characters.'
         elif len(email) > 254 or not _EMAIL_RE.fullmatch(email):
             error = 'Enter a valid email address.'
         elif not 12 <= len(password) <= 128:
             error = 'Use a password with 12 to 128 characters.'
-        elif password != request.form.get('confirm_password'):
+        elif password != fields.get('confirm_password'):
             error = 'Passwords do not match.'
         else:
             now = utc_now()
@@ -282,19 +303,23 @@ def signup():
                         )
                     _send_verification_email(new_user_id, email, name, connection=db())
                 start_session(new_user_id)
+                if request.path.startswith('/api/'):
+                    return session_status(), 201
                 return redirect(url_for('web.index'))
             except INTEGRITY_ERRORS:
                 error = 'Unable to create an account with these details. Try signing in.'
-    return render_template('auth.html', mode='signup', error=error), (400 if error else 200)
+    return _auth_error('signup', error, 400 if error else 200)
 
 
+@auth_bp.post('/api/v1/auth/signin')
 @auth_bp.route('/signin', methods=['GET', 'POST'])
 def signin():
     error = None
     notice = request.args.get('notice')
     if request.method == 'POST':
-        email = request.form.get('email', '').strip().lower()
-        password = request.form.get('password', '')
+        fields = _auth_fields()
+        email = fields.get('email', '').strip().lower()
+        password = fields.get('password', '')
         user = db().execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
         # A real hash check on unknown emails limits timing-based account discovery.
         if 'DUMMY_PASSWORD_HASH' not in current_app.config:
@@ -304,21 +329,26 @@ def signin():
         if user and valid and len(password) <= 128:
             if user['status'] == 'suspended':
                 error = 'This account is currently suspended. Contact your administrator.'
-                return render_template('auth.html', mode='signin', error=error), 403
+                return _auth_error('signin', error, 403)
             if user['status'] != 'active':
                 error = 'Complete your invitation setup link before signing in.'
-                return render_template('auth.html', mode='signin', error=error), 403
+                return _auth_error('signin', error, 403)
             start_session(user['id'])
+            if request.path.startswith('/api/'):
+                return session_status()
             return redirect(url_for('web.index'))
         error = 'Email or password is incorrect.'
-    return render_template('auth.html', mode='signin', error=error, notice=notice), (401 if error else 200)
+    return _auth_error('signin', error, 401 if error else 200, notice=notice)
 
 
+@auth_bp.post('/api/v1/auth/signout')
 @auth_bp.post('/signout')
 def signout():
     with db().transaction():
         db().execute('DELETE FROM sessions WHERE digest=?', (_session_digest(),))
     session.clear()
+    if request.path.startswith('/api/'):
+        return '', 204
     return redirect(url_for('auth.signin'))
 
 

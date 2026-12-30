@@ -1,12 +1,57 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ITONIX · SSC 2027 practice paper</title><link rel="stylesheet" href="board2027.css">
-<body><header>ITONIX &nbsp; / &nbsp; GRADE 10 &nbsp; / &nbsp; SSC 2027 PRACTICE · ORIGINAL MATERIAL · NOT AN OFFICIAL PAPER</header>
-<section><h2>Build a practice paper</h2>
-<label>Subject <select id="subject"></select></label>
-<label>Questions <select id="lang"><option value="en">English</option><option value="urdu">اردو</option></select></label>
-<button id="build">Rebuild</button>
-<p>Choose a subject and rebuild. The practice set loads automatically. You can also import Bank.json locally. English and Urdu language exams stay in the assessed language. Original practice passages and poems are substitutes for textbook extracts. Changing the file rebuilds the paper. Edits last until you leave this page. Chapter labels guide selection. A slash means either chapter and a plus means both parts.</p>
-<input type="file" id="upload" accept=".json" aria-label="Load reviewed bank">
-<p><a id="source" target="_blank" rel="noopener">BISE Lahore scheme</a> · <a href="https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf" target="_blank" rel="noopener">PECTAA 1266</a></p>
-<label><input id="key" type="checkbox"> Show suggested answers on screen</label><br><strong id="status" role="status"></strong> <button id="print">Print practice paper</button></section>
-<h1 id="heading"></h1><main id="paper"></main><script src="board2027.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build and print Grade 10 SSC 2027 practice papers with English and Urdu questions in ITONIX Test Studio.">
+  <title>Grade 10 SSC 2027 practice paper | ITONIX Test Studio</title>
+  <link rel="icon" href="img/favicon.svg">
+  <link rel="stylesheet" href="board2027.css">
+  <script src="board2027.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#heading">Skip to paper</a>
+  <header>
+    <a href="/" aria-label="ITONIX Test Studio home">
+      <img src="img/test-studio-logo.svg" alt="ITONIX Test Studio" width="221" height="48">
+    </a>
+    <div>Grade 10 / SSC 2027 practice<br><small>Original material. Not an official paper.</small></div>
+  </header>
+  <section class="controls" aria-labelledby="builder">
+    <h1 id="builder">Build a practice paper</h1>
+    <noscript>Enable JavaScript to build and print a paper.</noscript>
+    <div class="settings">
+      <label>Subject
+        <select id="subject"></select>
+      </label>
+      <label>Question language
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="urdu" lang="ur" dir="rtl">اردو</option>
+        </select>
+      </label>
+      <button id="build" type="button">Rebuild</button>
+    </div>
+    <p>Choose a subject and rebuild. Select any question to edit it. Edits last until you leave this page.</p>
+    <details>
+      <summary>Import questions and view exam guidance</summary>
+      <p>The practice set loads automatically. You can also import a local Bank.json file. Changing the file rebuilds the paper.</p>
+      <label>Question bank
+        <input type="file" id="upload" accept=".json,application/json">
+      </label>
+      <p>English and Urdu exams stay in the assessed language. Original practice passages and poems replace textbook extracts. Chapter labels guide selection. A slash means either chapter and a plus means both parts.</p>
+      <nav aria-label="Exam guidance">
+        <a id="source" target="_blank" rel="noopener">BISE Lahore scheme</a>
+        <a href="https://pectaa.edu.pk/wp-content/uploads/2026/11/Revised-ALP-Notification-Grade-10-1257.pdf" target="_blank" rel="noopener">PECTAA notification</a>
+      </nav>
+    </details>
+    <div class="actions">
+      <label><input id="key" type="checkbox"> Show suggested answers on screen</label>
+      <button id="print" type="button" disabled aria-describedby="status">Print practice paper</button>
+    </div>
+    <p id="status" role="status" aria-atomic="true"></p>
+  </section>
+  <h2 id="heading" tabindex="-1"></h2>
+  <main id="paper" aria-labelledby="heading"></main>
+</body>
+</html>

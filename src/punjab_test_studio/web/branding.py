@@ -1,12 +1,11 @@
 """Custom Premium/Institute branding profiles and sanitized raster logo storage."""
 
-from io import BytesIO
 from pathlib import Path
 import re
 import uuid
 
 from flask import current_app
-from PIL import Image, UnidentifiedImageError
+from .raster import decode_raster
 
 from .audit import record_audit_event
 from .billing import get_entitlement_status
@@ -16,7 +15,6 @@ from .permissions import INSTITUTE_ROLE_OWNER
 from .time_utils import utc_now
 
 MAX_LOGO_BYTES = 1_500_000  # 1.5 MB raw upload cap
-MAX_LOGO_DIM = 2048
 SANITIZED_MAX_WIDTH = 600
 _LOGO_KEY_RE = re.compile(r"^logos/[a-f0-9]{32}\.png$")
 
@@ -28,35 +26,11 @@ def sanitize_logo_bytes(data: bytes) -> dict:
     if len(data) > MAX_LOGO_BYTES:
         raise ValueError("Logo image must be 1.5 MB or smaller.")
 
-    is_valid_sig = (
-        data.startswith(b"\x89PNG\r\n\x1a\n")
-        or data.startswith(b"\xff\xd8\xff")
-        or (len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP")
-    )
-    if not is_valid_sig:
-        raise ValueError("Only raster PNG, JPEG, or WebP logo images are allowed (SVG and remote URLs are not accepted).")
-
-    try:
-        with Image.open(BytesIO(data)) as img:
-            img.verify()
-        with Image.open(BytesIO(data)) as img:
-            if (img.format or "").upper() not in ("PNG", "JPEG", "WEBP"):
-                raise ValueError("Unsupported logo image format.")
-            w, h = img.size
-            if w < 16 or h < 16 or w > MAX_LOGO_DIM or h > MAX_LOGO_DIM:
-                raise ValueError(f"Logo dimensions must be between 16x16 and {MAX_LOGO_DIM}x{MAX_LOGO_DIM} pixels.")
-            rgba = img.convert("RGBA")
-            if w > SANITIZED_MAX_WIDTH:
-                ratio = SANITIZED_MAX_WIDTH / float(w)
-                rgba = rgba.resize((SANITIZED_MAX_WIDTH, max(1, int(h * ratio))), Image.Resampling.LANCZOS)
-            out = BytesIO()
-            # Re-encoding as fresh PNG strips EXIF/comment/script chunks cleanly.
-            rgba.save(out, format="PNG", optimize=True)
-            clean_bytes = out.getvalue()
-            out_w, out_h = rgba.size
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
-        raise ValueError("Logo image is corrupted or unreadable.") from exc
-
+    image = decode_raster(data, logo=True)
+    if image.width > SANITIZED_MAX_WIDTH:
+        image = image.resize(SANITIZED_MAX_WIDTH / image.width, kernel="lanczos3")
+    out_w, out_h = image.width, image.height
+    clean_bytes = image.colourspace("srgb").pngsave_buffer(strip=True)
     return {"bytes": clean_bytes, "width": out_w, "height": out_h}
 
 
