@@ -790,6 +790,35 @@ def questions_delete():
 
 # ------------------------------- Structured Reviewed Questions & Drive Sync (HTML)
 
+@admin_bp.get("/coverage")
+def coverage_page():
+    import json
+    from .edition_policy import current_approval
+
+    _require_role_html(CONTENT_ADMIN_ROLES)
+    books = db().execute("""SELECT * FROM library_books
+        WHERE publication_status='published' AND sync_status='active'
+        AND level IN ('9','10') ORDER BY level DESC,subject,medium""").fetchall()
+    counts = db().execute("""SELECT b.id,q.chapter,q.kind,count(*) AS n
+        FROM questions q JOIN library_books b ON b.id=q.source_book_id
+        AND q.level=b.level AND q.subject=b.subject AND q.medium=b.medium
+        AND q.textbook_edition=b.edition
+        WHERE q.review_status='reviewed' AND q.scope='platform'
+        AND trim(q.source_page_ref)<>'' AND b.level IN ('9','10')
+        GROUP BY b.id,q.chapter,q.kind""").fetchall()
+    index = {(x['id'],x['chapter'],x['kind']):x['n'] for x in counts}
+    rows = []
+    for book in books:
+        if not current_approval(dict(book)):
+            continue
+        for chapter in json.loads(book['chapters_json']):
+            values = [index.get((book['id'],chapter,k),0) for k in ('mcq','short','long')]
+            gap = sum(max(0,n-v) for n,v in zip((15,15,8),values))
+            rows.append(dict(book=book,chapter=chapter,counts=values,gap=gap))
+    return render_template("admin/coverage.html", rows=sorted(rows,key=lambda x:-x["gap"]),
+                           total=sum(x["gap"] for x in rows))
+
+
 @admin_bp.get("/reviewed-questions")
 def reviewed_questions_page():
     _require_role_html(CONTENT_ADMIN_ROLES)

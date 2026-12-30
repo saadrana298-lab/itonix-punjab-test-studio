@@ -10,7 +10,7 @@ from flask import current_app, g
 from .time_utils import db_timestamp, utc_now
 
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
-CURRENT_SCHEMA_VERSION = 8
+CURRENT_SCHEMA_VERSION = 9
 
 
 class Database:
@@ -561,6 +561,19 @@ def _migrate_v8(connection):
     connection.execute("INSERT INTO schema_version(version) VALUES (8)")
 
 
+def _migrate_v9(connection):
+    if connection.execute("SELECT 1 FROM schema_version WHERE version=9").fetchone():
+        return
+    ts = "TIMESTAMPTZ" if connection.postgres else "TEXT"
+    connection.execute(f"""CREATE TABLE IF NOT EXISTS board_drafts (
+        id TEXT PRIMARY KEY, owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL, subject TEXT NOT NULL, lang TEXT NOT NULL,
+        snapshot TEXT NOT NULL, revision INTEGER NOT NULL, updated_at {ts} NOT NULL
+    )""")
+    connection.execute("CREATE INDEX IF NOT EXISTS board_drafts_owner ON board_drafts(owner_id,updated_at)")
+    connection.execute("INSERT INTO schema_version(version) VALUES (9)")
+
+
 def migrate(connection):
     """Apply all additive schema migrations safely and idempotently."""
     with connection.transaction():
@@ -580,3 +593,5 @@ def migrate(connection):
         _migrate_v7(connection)
         connection.lock('itonix-schema-v8')
         _migrate_v8(connection)
+        connection.lock('itonix-schema-v9')
+        _migrate_v9(connection)
