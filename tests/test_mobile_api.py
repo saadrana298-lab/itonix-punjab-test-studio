@@ -78,3 +78,60 @@ def test_mobile_generation_denied_when_quota_exhausted(app, monkeypatch):
     assert denied.status_code == 402
     assert denied.json["entitlement"]["free_remaining"] == 0
     assert client.get("/api/v1/documents").json["documents"] == []
+
+
+def _reviewed_mobile_draft(client, app):
+    from flask.testing import FlaskClient
+    from test_question_availability import BATCH, drafts
+
+    book, ids = drafts(client, app, kinds=("mcq",))
+    client.post(BATCH, data=dict(question_id=ids, confirm_review="1"))
+    client.post(f"/admin/drive/books/{book}/review", data=dict(
+        approve_current_edition="1", publication_status="published",
+        edition_source_url="https://pectaa.edu.pk/curriculum-compliance/"))
+    owner = FlaskClient(app)
+    headers = csrf(owner.post(AUTH + "signup", json=SIGNUP, headers=csrf(owner.get(AUTH + "session"))))
+    result = owner.post("/api/v1/papers", headers=headers, json=dict(
+        level="9", subject="Mathematics", mcq_count=1, short_count=0, long_count=0))
+    assert result.status_code == 200, result.json
+    path = "/api/v1/documents/" + result.json["public_id"]
+    choices = owner.get(path + "/alternatives?kind=mcq").json["choices"]
+    assert len(choices) == 2
+    selection = dict(kind="mcq", index=0, expected_revision=result.json["revision"],
+                     question_id=choices[0]["id"])
+    return owner, headers, path, selection
+
+
+def test_mobile_alternatives_are_private(client, app):
+    from flask.testing import FlaskClient
+
+    owner, _, path, selection = _reviewed_mobile_draft(client, app)
+    other = FlaskClient(app)
+    choices = path + "/alternatives?kind=mcq"
+    assert other.get(choices).status_code == 401
+    assert other.post(path + "/replace", json=selection).status_code == 401
+    registered = other.post(AUTH + "signup", json=dict(SIGNUP, email="other@example.test"),
+                            headers=csrf(other.get(AUTH + "session")))
+    assert registered.status_code == 201
+    assert other.get(choices).status_code == 404
+    assert other.post(path + "/replace", json=selection, headers=csrf(registered)).status_code == 404
+    assert owner.get(path).json["document"]["replace_count"] == 0
+
+
+def test_mobile_rechecks_choice_after_review_withdrawn(client, app):
+    from punjab_test_studio.web.database import db
+
+    owner, headers, path, selection = _reviewed_mobile_draft(client, app)
+    before = owner.get(path).json
+    with app.app_context(), db().transaction():
+        db().execute("UPDATE questions SET review_status='draft' WHERE id=?", (selection["question_id"],))
+    for invalid in (selection["question_id"], True, str(selection["question_id"])):
+        rejected = owner.post(path + "/replace", headers=headers, json=dict(selection, question_id=invalid))
+        assert rejected.status_code == 400
+    assert owner.get(path).json == before
+    choices = owner.get(path + "/alternatives?kind=mcq").json["choices"]
+    assert len(choices) == 1 and choices[0]["id"] != selection["question_id"]
+    valid = dict(selection, question_id=choices[0]["id"])
+    assert owner.post(path + "/replace", headers=headers, json=valid).status_code == 200
+    assert owner.post(path + "/replace", headers=headers, json=valid).status_code == 409
+    assert owner.get(path).json["document"]["replace_count"] == 1

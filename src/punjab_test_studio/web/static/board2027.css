@@ -1,3 +1,121 @@
-body{font:16px/1.55 system-ui;color:#172e44;max-width:960px;margin:3% auto;padding:16px}header,a{font-weight:700;color:#086458}section{background:#edf6f5;border-radius:12px;padding:18px}select,button{font:inherit;padding:7px;border:1px solid #9aa;border-radius:6px}button{color:white;background:#086458}button:disabled{opacity:.4}h3{border-bottom:2px solid #086458;break-after:avoid}.row{display:flex;gap:12px;padding:6px;break-inside:avoid}small{width:130px;color:#466}.entry{flex:1;border-bottom:1px solid #ccd;white-space:pre-wrap}.entry:empty:before{content:"Enter question";color:#899}@media print{section,small{display:none}body{margin:0;padding:0;font:11pt/1.5 serif}.row{display:list-item;margin-left:22px;list-style:decimal}.entry{border:none}h3{font-size:12pt}}
-
-.row{display:list-item}.solution{display:none;color:#155040;white-space:pre-wrap;padding:9px}small{display:block;width:auto}@media screen{.show .solution{display:block}}@media print{.solution{display:none!important}ol{padding-left:16px}}
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (by request)
+ * nav: ITONIX home · signature: editable exam sheet · states: loading, manual, draft, suggestions, print
+ * axes: evergreen ink, gold rule, unboxed document · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, stack file controls and wrap long formulas */
+:root {
+  --ink: #102f2d;
+  --soft: #415954;
+  --accent: #086458;
+  --rule: #c8d9d3;
+  --border: #6c847f;
+  --sage: #edf4f1;
+  --color-paper: #fdfefd;
+  --gold: #e8b85c;
+  --focus: #155794;
+  --ui: "Segoe UI", Arial, sans-serif;
+  --urdu: "Noto Nastaliq Urdu";
+  --exam: "Times New Roman", serif;
+}
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("fonts/NotoNastaliqUrdu-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body {
+  max-width: 64rem;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 3rem;
+  font: 1rem/1.55 var(--ui);
+  color: var(--ink);
+  background: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.skip { position: absolute; top: -10rem; background: var(--color-paper); }
+.skip:focus { top: 1rem; }
+header, nav, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+header { padding-block: 1.25rem; border-bottom: 3px solid var(--gold); font-weight: 650; }
+header div { text-align: end; }
+img { display: block; max-width: 100%; height: auto; }
+small { color: var(--soft); font-weight: 400; font-size: .875rem; }
+h1, h2, h3 { min-width: 0; overflow-wrap: break-word; text-wrap: balance; line-height: 1.25; }
+h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4vw, 2rem); }
+h2 { font-size: 1.375rem; margin: 1.75rem 0 0; }
+h3 { font-size: 1.125rem; border-bottom: 2px solid var(--accent); padding-bottom: .5rem; }
+.controls { margin-top: 1.25rem; background: var(--sage); border-radius: 1rem; padding: clamp(1rem, 3vw, 1.75rem); }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 1rem; }
+label, a, summary, button { font-weight: 600; }
+label { min-width: 0; }
+a, summary { color: var(--accent); text-underline-offset: .2em; }
+summary, nav a, header a, .actions label { padding-block: .625rem; min-height: 44px; }
+nav { justify-content: flex-start; gap: 1.25rem; }
+button, input, select { font: inherit; max-width: 100%; }
+button, select, input[type=file] {
+  display: block;
+  min-height: 46px;
+  padding: .55rem .85rem;
+  border-radius: .5rem;
+  border: 1px solid var(--border);
+  background: var(--color-paper);
+  color: var(--ink);
+}
+select, input[type=file] { margin-top: .375rem; width: 100%; font-weight: 400; }
+button, summary, select, .actions label, input { cursor: pointer; }
+button { color: var(--ink); border-color: var(--ink); }
+#print:enabled { background: var(--ink); color: var(--color-paper); }
+#print:enabled:hover, #build:hover { color: var(--color-paper); background: var(--accent); }
+#print:enabled:active, #build:active { color: var(--ink); background: var(--gold); }
+button:disabled { background: var(--rule); color: var(--soft); border-color: var(--rule); cursor: not-allowed; }
+p { margin: .875rem 0 0; }
+details { margin: .25rem 0 .875rem; padding-bottom: .625rem; border-bottom: 1px solid var(--rule); }
+details p { margin: .25rem 0 .75rem; }
+.actions label { display: flex; align-items: center; gap: .625rem; }
+input[type=checkbox] { flex: none; margin: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+#status { font-variant-numeric: tabular-nums; font-size: .9375rem; color: var(--soft); }
+ol { padding-inline-start: 1.75rem; }
+.row { padding-block: .25rem; }
+.row small { display: block; }
+.entry, .solution {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  font-family: var(--ui), var(--urdu);
+  line-height: 2;
+}
+.entry { min-height: 44px; border-bottom: 1px solid var(--rule); padding: .375rem; }
+.entry:empty::before { content: "Enter question"; color: var(--soft); }
+.entry:focus { background: var(--sage); }
+.solution { display: none; }
+@media screen {
+  .show .solution { display: block; background: var(--sage); padding: .75rem; }
+  .entry:dir(rtl), .solution:dir(rtl) { line-height: 2.4; font-size: 1.125rem; }
+}
+@media (max-width: 42rem) {
+  header div { text-align: start; }
+  .settings { grid-template-columns: minmax(0, 1fr); }
+  button { width: 100%; }
+  nav { gap: .25rem 1rem; }
+}
+@page { size: A4; margin: 14mm; }
+@media print {
+  .skip, .controls, .row small, .solution, .entry:empty::before { display: none !important; }
+  body { margin: 0; padding: 0; max-width: none; font: 11pt/1.35 var(--exam); }
+  header { padding: 0 0 .5rem; border-color: var(--ink); }
+  header img { width: 42mm; }
+  header a { min-height: 0; padding: 0; }
+  h2, h3 { break-after: avoid; margin: 10pt 0 4pt; font-size: 13pt; }
+  h3 { font-size: 12pt; padding-bottom: 3pt; }
+  ol { margin-block: 0; }
+  .row { break-inside: avoid; padding: 2pt 0; }
+  .entry { border: 0; padding: 0; min-height: 0; font-family: var(--exam), var(--urdu); line-height: 1.6; }
+  .entry:dir(rtl) { line-height: 2.3; }
+  .entry:focus { outline: 0; background: var(--color-paper); }
+}

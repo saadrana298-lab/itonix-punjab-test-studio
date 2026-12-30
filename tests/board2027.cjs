@@ -18,3 +18,18 @@ for(const state of ["Full textbook only","Hold for grade check","Excluded","Flag
  assert(!plan("Biology",[{...question,state}],"en").groups.flatMap(g=>g.items).some(Boolean));
 }
 assert.equal(plan("Biology",[{...question,state:"Practice"}],"en").groups.flatMap(g=>g.items).filter(Boolean).length,1);
+const candidate={...question,state:"Practice",urdu:{question:"سوال"}};
+const items=(bank,lang="en")=>plan("Biology",bank,lang).groups.flatMap(g=>g.items).filter(Boolean);
+assert.deepEqual(items([candidate,{...candidate,id:"copy"}]),["sample"]);
+assert.deepEqual(items([{...candidate,urdu:null}],"urdu"),[]);
+assert.deepEqual(items([{...candidate,en:{question:"a",options:"oops"}}]),[]);
+assert.deepEqual(items([{...candidate,id:1},{...candidate,id:"1",en:{question:"other"}}]),["sample"]);
+assert.deepEqual(items([candidate],"urdu"),["سوال"]);
+for(const [subject,lang,expected] of [["English","urdu","sample"],["Urdu","en","سوال"]]){
+  assert.equal(plan(subject,[{...candidate,subject,slot:[0,0]}],lang).groups[0].items[0],expected);
+}
+assert.deepEqual(profiles.Physics[3].at(-1).slots,["10–13","14–17","18–21"].map(r=>"two distinct chapters, "+r));
+assert.deepEqual(profiles.English[3][0].slots.filter(x=>x==="verbs").length,5);
+for(const unit of [4,7,10]){
+  assert.equal(plan("English",[{...candidate,subject:"English",unit,slot:[0,0]}],"en").groups[0].items[0],"");
+}
