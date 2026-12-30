@@ -14,6 +14,8 @@
 | RESTORE-1 | Lead | 1 | Clean sibling clone with isolated environment. 841 passed | No production writes |
 | SOURCE-2 | Lead | 1 | 66 additional paired passage checks | 786 open |
 | OCR-1 | Gemini | 1 | Offline ranker and 6 tests, 110109 reported tokens | Review leads only |
+| OCR-2 | Gemini then lead | 1 | Agent timed out without output. Local pass compared 912 page suggestions for 313 records | No automatic approvals |
+| SOURCE-3 | Lead | 1 | 109 biology and 6 computing ranges mapped | 671 without supporting checks |
 | LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.

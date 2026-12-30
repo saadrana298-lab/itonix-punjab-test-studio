@@ -35,13 +35,24 @@ def _terms(text: str) -> set[str]:
     return {tok for tok in _TOKEN_RE.findall(_normalize(text)) if tok not in _STOPWORDS}
 
 
+def _usable_page(text: str) -> bool:
+    """Exclude corrupted OCR and known viewer error payloads before scoring."""
+    if not text or not text.strip() or "\x00" in text:
+        return False
+    if text.count("\ufffd") > len(text) / 100:
+        return False
+    return not text.lstrip().casefold().startswith(
+        ("<!doctype html", "<html", "}catch(e){_._dumpexception")
+    )
+
+
 def rank(query: str, pages: dict[int, str], limit: int = 3) -> list[tuple[int, float]]:
     if not query or not pages or limit <= 0:
         return []
     q_terms = _terms(query)
     if len(q_terms) < 2:
         return []
-    page_terms = {page: _terms(text or "") for page, text in pages.items()}
+    page_terms = {page: _terms(text) for page, text in pages.items() if _usable_page(text)}
     n_pages = len(page_terms)
     idf = {
         term: math.log((n_pages + 1) / (sum(term in pts for pts in page_terms.values()) + 1)) + 1.0

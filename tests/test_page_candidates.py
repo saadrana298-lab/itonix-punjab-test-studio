@@ -68,3 +68,14 @@ def test_limit_tie_breaking_and_empty_inputs():
     assert rank("vector scalar", pages, limit=0) == []
     assert rank("", pages) == []
     assert rank("vector scalar", {}) == []
+
+
+def test_ignore_damaged_ocr_and_viewer_responses_without_reindexing():
+    pages = {
+        1: "vector scalar\x00",
+        2: "vector scalar \ufffd\ufffd",
+        3: "  <!DOCTYPE html>vector scalar",
+        4: "\n}catch(e){_._DumpException(e)} vector scalar",
+        5: "vector scalar",
+    }
+    assert rank("vector scalar", pages) == [(5, 1.0)]

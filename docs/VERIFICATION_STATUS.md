@@ -31,3 +31,11 @@ Of 898 records, 76 raised automated review flags in the candidate comparison. Th
 66 additional pairs were checked against existing references. Of the 112 checked, 33 overlap the historical practice sample. Five of the 112 have exclusion labels. No item was published. The count of 550 missing pairs is unchanged.
 
 Restricted the image decoders used by receipts, logos and watermarks. The 841-test suite passed against isolated PostgreSQL after this change. The six new offline ranking tests passed separately. Decoder restrictions do not patch the upstream ImageMath advisory. Keep the dependency audit blocking.
+
+## Candidate verification update
+
+The first 313 leads referenced 310 distinct pages. Local OCR was compared with 912 historical suggestions. 73 records had a suggestion within the supporting range, 14 had different supporting pages, 52 need priority review, 172 require further review and 2 lost their original leads due to corrupted input. The 140-page computing index was rebuilt from the PDF. No academic approvals were granted.
+
+The working register now includes 227 provisional topic or key checks. 109 new Biology entries rely on a staged Urdu scan. The original has 60 page streams of just 149 bytes, with a watermark-only page confirmed by inspection. Require independent edition checks. Six computing records have replacement ranges and arithmetic checks. Of the remaining 671 records, 435 lack paired page references.
+
+18 local ranking and evidence tests passed, including the corrupted input regression. These tests do not replace the release gate.
