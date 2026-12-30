@@ -24,7 +24,7 @@ _STOPWORDS = frozenset(_TOKEN_RE.findall(_normalize(
     "must my no nor not of on or our ours shall she should so some such than that "
     "the their theirs them then there these they this those through to too under "
     "up very was we were what when where which while who whom why will with would "
-    "you your yours "
+    "you your yours solve simplify calculate evaluate find question answer "
     "کا کے کی کو میں سے پر اور ہے ہیں تھا تھے تھی تھیں ہو ہوا ہوئے ہوئی کیا کس "
     "کون کب کہاں کیوں کیسے یہ وہ اس ان ہم تم آپ بھی تو ہی نہ نہیں یا لیکن مگر "
     "اگر جو جس جن تک لیے لئے کر"
@@ -63,6 +63,7 @@ def rank(query: str, pages: dict[int, str], limit: int = 3) -> list[tuple[int, f
         (page, math.fsum(idf[t] for t in matched) / total)
         for page, pts in page_terms.items()
         if len(matched := (q_terms & pts)) >= 2
+        and any(sum(c.isalpha() for c in term) >= 2 for term in matched)
     ]
     scored.sort(key=lambda item: (-item[1], item[0]))
     return scored[:limit]

@@ -39,3 +39,11 @@ The first 313 leads referenced 310 distinct pages. Local OCR was compared with 9
 The working register now includes 227 provisional topic or key checks. 109 new Biology entries rely on a staged Urdu scan. The original has 60 page streams of just 149 bytes, with a watermark-only page confirmed by inspection. Require independent edition checks. Six computing records have replacement ranges and arithmetic checks. Of the remaining 671 records, 435 lack paired page references.
 
 18 local ranking and evidence tests passed, including the corrupted input regression. These tests do not replace the release gate.
+
+## Priority review checkpoint
+
+The 52 priority records yielded 20 supporting ranges including a previously suggested page, 24 alternative ranges and eight holds. Another 39 maths questions have provisional concept references. Original examples, parallel editions, exact print offsets and exam eligibility still need review. The 310 provisional records include five excluded and 28 full-textbook-only items.
+
+Local OCR covers 1,012 English-medium PDF pages across six files. For 477 of the remaining 588 records, 408 produced leads. Of 236 remaining Pakistan Studies questions with existing references, 188 overlap a top-three suggestion. These are text comparisons only. Keep course-specific Urdu, chemistry and religious education work separate.
+
+Node passed and the isolated PostgreSQL suite passed 852 tests in 291.75 seconds. The security audit remains a separate gate.

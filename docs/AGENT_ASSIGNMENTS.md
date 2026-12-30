@@ -16,6 +16,8 @@
 | OCR-1 | Gemini | 1 | Offline ranker and 6 tests, 110109 reported tokens | Review leads only |
 | OCR-2 | Gemini then lead | 1 | Agent timed out without output. Local pass compared 912 page suggestions for 313 records | No automatic approvals |
 | SOURCE-3 | Lead | 1 | 109 biology and 6 computing ranges mapped | 671 without supporting checks |
+| OCR-3 | Gemini and lead | 1 | Numeric-only and generic prompt ranking regression tests. 20,237 provider tokens | Host fix passed |
+| SOURCE-4 | Lead | 1 | 52 priority reviews. 44 provisional ranges, 8 holds. Another 39 mapped beyond priority | No publication |
 | LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.
