@@ -323,3 +323,9 @@ def test_postgres_optimistic_concurrency_on_paper_edit(pg_app):
         results = list(pool.map(edit_rev1, range(6)))
     assert results.count(True) == 1
     assert results.count(False) == 5
+
+
+def test_mobile_postgres(pg_app):
+    from test_mobile_api import test_mobile_paper_and_quota
+
+    test_mobile_paper_and_quota(pg_app)
