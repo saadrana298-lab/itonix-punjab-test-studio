@@ -4,7 +4,7 @@ import io
 import re
 
 from flask.testing import FlaskClient
-from PIL import Image
+from raster_fixture import solid_png
 import pymupdf
 
 from punjab_test_studio.web.billing import grant_complimentary_membership, revoke_subscription
@@ -14,9 +14,7 @@ from test_security import register
 
 
 def _png_bytes(width=120, height=60, color=(16, 47, 45)) -> bytes:
-    buf = io.BytesIO()
-    Image.new("RGB", (width, height), color=color).save(buf, format="PNG")
-    return buf.getvalue()
+    return solid_png(width, height, color)
 
 
 def test_blank_marking_table_toggle_and_strictly_empty_numeric_cells(app):

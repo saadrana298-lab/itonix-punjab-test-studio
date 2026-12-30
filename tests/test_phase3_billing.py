@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import io
 
 from flask.testing import FlaskClient
-from PIL import Image
+from raster_fixture import solid_png
 
 from punjab_test_studio.web.billing import (
     FREE_CYCLE_LIMIT,
@@ -23,9 +23,7 @@ from test_security import register
 
 
 def _make_png_bytes() -> bytes:
-    buf = io.BytesIO()
-    Image.new("RGB", (60, 40), color=(16, 47, 45)).save(buf, format="PNG")
-    return buf.getvalue()
+    return solid_png(60, 40, (16, 47, 45))
 
 
 def _configure_checkout(admin_client, *, premium_price="1500", institute_price="5000"):

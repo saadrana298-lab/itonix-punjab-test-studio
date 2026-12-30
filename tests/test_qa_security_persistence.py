@@ -4,7 +4,7 @@ import io
 import sqlite3
 
 from flask.testing import FlaskClient
-from PIL import Image
+from raster_fixture import solid_png
 import pytest
 
 from punjab_test_studio.web.billing import (
@@ -21,9 +21,7 @@ from test_security import register
 
 
 def _png_bytes() -> bytes:
-    buf = io.BytesIO()
-    Image.new("RGBA", (32, 32), (16, 47, 45, 255)).save(buf, format="PNG")
-    return buf.getvalue()
+    return solid_png(32, 32, (16, 47, 45, 255))
 
 
 def _promote_super_admin(app, email: str) -> dict:

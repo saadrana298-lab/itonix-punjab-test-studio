@@ -223,7 +223,7 @@ def test_postgres_concurrent_free_quota_boundary(pg_app):
 
 def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path, monkeypatch):
     import io
-    from PIL import Image
+    from raster_fixture import solid_png
     from punjab_test_studio.web.billing import (
         DuplicateApprovalError, approve_payment_submission, submit_manual_payment,
         update_billing_settings, update_plan_config,
@@ -235,9 +235,7 @@ def test_postgres_concurrent_duplicate_payment_approval(pg_app, tmp_path, monkey
     register(admin, 'admin@example.test')
     buyer = FlaskClient(pg_app)
     register(buyer, 'pg-buyer@example.test')
-    buf = io.BytesIO()
-    Image.new('RGB', (40, 40), color=(16, 47, 45)).save(buf, format='PNG')
-    png = buf.getvalue()
+    png = solid_png(40, 40, (16, 47, 45))
 
     with pg_app.app_context():
         a = db().execute("SELECT * FROM users WHERE email='admin@example.test'").fetchone()

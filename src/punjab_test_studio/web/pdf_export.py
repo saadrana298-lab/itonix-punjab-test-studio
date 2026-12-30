@@ -1,4 +1,4 @@
-"""Branded A4 PDF export with ReportLab (English) and PyMuPDF HarfBuzz/FriBidi (Urdu Nastaliq/Bilingual).
+"""Branded A4 PDF export with PyMuPDF for English and complex scripts (Urdu Nastaliq/Bilingual).
 
 Key guarantees:
 - Official Noto Nastaliq Urdu + Noto Sans embedded fonts (SIL OFL 1.1 preserved in data/fonts/).
@@ -15,32 +15,10 @@ from html import escape as html_escape
 from io import BytesIO
 from pathlib import Path
 import re
-from xml.sax.saxutils import escape as xml_escape
-
 import pymupdf
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (
-    Image, KeepTogether, Paragraph,
-    SimpleDocTemplate, Spacer, Table, TableStyle,
-)
-
 ROOT = Path(__file__).resolve().parents[1]
 FONTS_DIR = ROOT / 'data/fonts'
 LOGO = ROOT / 'web/static/img/test-studio-logo.png'
-_logo_width, _logo_height = ImageReader(str(LOGO)).getSize()
-LOGO_RATIO = _logo_height / _logo_width
-
-for name, file in [('Noto', 'NotoSans-Regular.ttf'), ('NotoBold', 'NotoSans-Bold.ttf')]:
-    pdfmetrics.registerFont(TTFont(name, str(FONTS_DIR / file)))
-pdfmetrics.registerFontFamily('Noto', normal='Noto', bold='NotoBold', italic='Noto', boldItalic='NotoBold')
-
 _URDU_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]')
 # Isolates Latin/math/numeric runs (including surrounding parentheses like (Force) or (N)) inside RTL Urdu.
 _LTR_RUN_RE = re.compile(r'(\(?[A-Za-z0-9√][A-Za-z0-9\s.,:;+\-*/=^%()°²³√÷×<>_/\[\]]*[A-Za-z0-9°²³%)]|\(?[A-Za-z0-9]\)?)')
@@ -51,7 +29,6 @@ _SPACED_DIV_RE = re.compile(
     re.IGNORECASE,
 )
 _SIMPLE_POW_RE = re.compile(r'(?<=[A-Za-z0-9)])\^(-?\d{1,3})(?![\d^A-Za-z]|\.\d)')
-pdfmetrics.registerFont(TTFont('NotoMath', str(FONTS_DIR / 'NotoSansMath-Regular.ttf')))
 _MATH_GLYPHS = re.compile(r'[\u2190-\u22ff]+')
 _UNICODE_SUPERS = {'2': '²', '3': '³'}
 
@@ -191,184 +168,8 @@ def _resolve_branding(paper: dict) -> dict:
     }
 
 
-def _reportlab_blank_marking_table(normal_style, bold_style):
-    """Exact horizontal marking table with ALL numeric cells strictly EMPTY for handwriting."""
-    def p(txt, style=normal_style):
-        return Paragraph(xml_escape(txt), style)
-
-    rows = [
-        ['', p('MCQs', bold_style), p('Short Questions', bold_style), p('Long Questions', bold_style), p('Total', bold_style)],
-        [p('Total Marks', bold_style), '', '', '', ''],
-        [p('Obtained Marks', bold_style), '', '', '', ''],
-    ]
-    tbl = Table(rows, colWidths=[38 * mm, 34 * mm, 36 * mm, 36 * mm, 32 * mm], rowHeights=[8 * mm, 10.5 * mm, 10.5 * mm])
-    tbl.setStyle(TableStyle([
-        ('GRID', (0, 0), (-1, -1), 0.75, colors.HexColor('#102f2d')),
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#eef2f0')),
-        ('BACKGROUND', (0, 1), (0, 2), colors.HexColor('#f7faf8')),
-        ('ALIGN', (1, 0), (-1, -1), 'CENTER'),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('LEFTPADDING', (0, 0), (-1, -1), 6),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 6),
-    ]))
-    return tbl
-
-
-def _render_english_reportlab_pdf(paper: dict, branding: dict) -> bytes:
-    stream = BytesIO()
-    doc = SimpleDocTemplate(
-        stream, pagesize=A4, rightMargin=17 * mm, leftMargin=17 * mm,
-        topMargin=14 * mm, bottomMargin=20 * mm,
-        title=f"{paper['clsLabel']} {paper['subject']} - {branding['display_name']}",
-        author=branding['display_name'] if branding['is_custom'] else 'Itonix Solutions',
-    )
-    normal = ParagraphStyle('body', fontName='Noto', fontSize=10, leading=15, spaceAfter=6)
-    small = ParagraphStyle('small', parent=normal, fontSize=8, leading=12)
-    small_bold = ParagraphStyle('small_bold', parent=small, fontName='NotoBold')
-    centered = ParagraphStyle('center', parent=normal, alignment=TA_CENTER)
-    heading = ParagraphStyle('heading', parent=centered, fontName='NotoBold', fontSize=17, leading=23)
-    section = ParagraphStyle(
-        'section', parent=normal, fontName='NotoBold', fontSize=10,
-        leading=16, spaceBefore=12, spaceAfter=8, keepWithNext=True,
-        backColor=colors.HexColor('#eef2f0'), borderPadding=7,
-    )
-
-    def para(text, style=normal):
-        return Paragraph(xml_escape(str(text)).replace('\n', '<br/>'), style)
-
-    def question_text(text, style=normal):
-        # Format plain-text math before XML escaping; simple powers render as Unicode ²/³ or ReportLab <super>.
-        safe = xml_escape(format_math_display(text)).replace('\n', '<br/>')
-        safe = _SIMPLE_POW_RE.sub(r'<super>\1</super>', safe)
-        safe = _MATH_GLYPHS.sub(r'<font name="NotoMath">\g<0></font>', safe)
-        return Paragraph(safe, style)
-
-    custom_logo_bytes = branding['logo_bytes']
-    if custom_logo_bytes:
-        logo_reader = ImageReader(BytesIO(custom_logo_bytes))
-        lw, lh = logo_reader.getSize()
-        ratio = lh / float(lw)
-        hdr_w = min(45 * mm, 20 * mm / max(ratio, 0.2))
-        hdr_logo = Image(BytesIO(custom_logo_bytes), width=hdr_w, height=hdr_w * ratio)
-    else:
-        logo_reader = str(LOGO)
-        ratio = LOGO_RATIO
-        hdr_logo = '' if branding['is_custom'] else Image(str(LOGO), width=65 * mm, height=65 * mm * LOGO_RATIO)
-
-    def on_page(canvas, document):
-        if branding['watermark_enabled'] and branding['watermark_mode'] != 'none':
-            canvas.saveState()
-            canvas.setFillAlpha(branding['watermark_opacity'])
-            if branding['watermark_mode'] == 'text' and branding['watermark_text']:
-                mark = branding['watermark_text'][:80]
-                width = canvas.stringWidth(mark, 'NotoBold', 38)
-                canvas.setFont('NotoBold', 38 * min(1, A4[0] * 0.9 / max(1, width)))
-                canvas.setFillColor(colors.HexColor('#102f2d'), alpha=branding['watermark_opacity'])
-                canvas.translate(A4[0] / 2, A4[1] / 2)
-                canvas.rotate(35)
-                canvas.drawCentredString(0, 0, mark)
-            else:
-                wm_w = 130 * mm if custom_logo_bytes else 150 * mm
-                wm_h = wm_w * ratio
-                if wm_h > 140 * mm:
-                    wm_h = 140 * mm
-                    wm_w = wm_h / max(ratio, 0.1)
-                src = ImageReader(BytesIO(custom_logo_bytes)) if custom_logo_bytes else str(LOGO)
-                canvas.drawImage(
-                    src, (A4[0] - wm_w) / 2, (A4[1] - wm_h) / 2,
-                    width=wm_w, height=wm_h, preserveAspectRatio=True, mask='auto',
-                )
-            canvas.restoreState()
-
-        canvas.saveState()
-        canvas.setStrokeColor(colors.HexColor('#102f2d'))
-        canvas.line(17 * mm, 15 * mm, A4[0] - 17 * mm, 15 * mm)
-        canvas.setFont('Noto', 7)
-        if document.page > 1:
-            ver_tag = f" | Version {paper['version_label']}" if paper.get('version_label') else ""
-            canvas.drawString(17 * mm, A4[1] - 9 * mm, f"{paper['clsLabel']} | {paper['subject']} | {paper['board']}{ver_tag}")
-        canvas.setFillColor(colors.HexColor('#102f2d'))
-        canvas.drawString(17 * mm, 11 * mm, branding['footer_text'][:110])
-        canvas.drawRightString(A4[0] - 17 * mm, 11 * mm, f'Page {document.page}')
-        canvas.restoreState()
-
-    right_hdr_lines = [branding['header_note'], paper['board']]
-    if paper.get('version_label'):
-        right_hdr_lines.append(f"VERSION {paper['version_label']}")
-    header = Table([[hdr_logo, para('\n'.join(right_hdr_lines), small)]], colWidths=[112 * mm, 64 * mm])
-    header.setStyle(TableStyle([
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('LINEBELOW', (0, 0), (-1, -1), 1, colors.HexColor('#102f2d')),
-    ]))
-
-    ver_line = f" | VERSION {paper['version_label']}" if paper.get('version_label') else ""
-    year_line = f" | {paper['exam_year']}" if paper.get('exam_year') else ""
-    story = [header, Spacer(1, 5 * mm), para(branding['display_name'].upper(), centered)]
-    if branding['address'] or branding['contact_details']:
-        contact_line = ' · '.join(x for x in (branding['address'], branding['contact_details']) if x)
-        story.append(para(contact_line, ParagraphStyle('addr', parent=centered, fontSize=8, leading=11)))
-    story += [
-        para(paper['subject'].upper() + ver_line, heading),
-        para(paper['title'] + ' | ' + paper['clsLabel'] + year_line, centered),
-        para('Practice assessment | ' + paper['medium'], centered),
-        Spacer(1, 3 * mm),
-    ]
-    meta = Table([[para(f"Time: {paper['time']} minutes"), para(f"Total marks: {paper['marks']}")]], colWidths=[110 * mm, 66 * mm])
-    meta.setStyle(TableStyle([('LINEABOVE', (0, 0), (-1, -1), .6, colors.black), ('LINEBELOW', (0, 0), (-1, -1), .6, colors.black)]))
-    story += [meta, Spacer(1, 4 * mm)]
-
-    # Optional blank marking table (ALL numeric cells strictly empty for handwriting).
-    if paper.get('show_marking_table'):
-        story += [_reportlab_blank_marking_table(small, small_bold), Spacer(1, 4 * mm)]
-
-    instructions = paper.get('instructions') or (
-        'Attempt all questions. Choose one correct option per MCQ. '
-        'Write answers on a separate answer sheet. Marks are indicated for each section.'
-    )
-    story += [
-        para('Name: _______________________    Roll no.: ______________    Date: __________', small),
-        para('Instructions: ' + instructions, small),
-    ]
-
-    rules = paper.get('section_rules') or {}
-    for kind_key, label, items, structured, marks, explicit_total, instruction in [
-        ('mcq', 'SECTION A - OBJECTIVE', paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'), 'Choose the correct answer.'),
-        ('short', 'SECTION B - SHORT ANSWERS', paper['shorts'], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks'), 'Give brief answers to all questions.'),
-        ('long', 'SECTION C - LONG QUESTIONS', paper['longs'], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks'), 'Answer all questions in detail. Show working or diagrams where appropriate.'),
-    ]:
-        if not items:
-            continue
-        sec_rule = rules.get(kind_key)
-        total_sec, uniform = _section_stats(items, structured, marks, explicit_total)
-        if sec_rule and not sec_rule.get('compulsory', True):
-            marks_label = f"(Attempt any {sec_rule['attempt_count']} of {len(items)}: {sec_rule['attempt_count']} x {sec_rule['marks_each']} = {total_sec} marks)"
-            instruction = f"Attempt any {sec_rule['attempt_count']} out of {len(items)} questions."
-        else:
-            marks_label = f"({len(items)} x {marks} = {total_sec} marks)" if uniform else f"({total_sec} marks)"
-        # Fit the opening block to the space remaining on this page. A heading
-        # and its instructions travel with the first question if they don't fit.
-        opening = [para(f'{label}    {marks_label}', section), para(instruction, small)]
-        for index, item in enumerate(items, 1):
-            block = opening if index == 1 else []
-            if isinstance(item, dict):
-                suffix = "" if uniform else f"  [{int(item.get('marks', marks))} marks]"
-                block.append(question_text(f"{index}. {item['text']}{suffix}"))
-                options = [question_text(f"({chr(65 + i)}) {option}", small) for i, option in enumerate(item['options'])]
-                option_table = Table([options[:2], options[2:]], colWidths=[88 * mm, 88 * mm], splitInRow=1)
-                option_table.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 8)]))
-                block.extend([option_table, Spacer(1, 2 * mm)])
-            else:
-                q_marks = structured[index - 1].get('marks', marks) if index - 1 < len(structured) and isinstance(structured[index - 1], dict) else marks
-                suffix = "" if uniform else f"  [{int(q_marks)} marks]"
-                block.append(question_text(f'{index}. {item}{suffix}'))
-            story.append(KeepTogether(block))
-
-    doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
-    return stream.getvalue()
-
-
-def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
-    """Render RTL Urdu Nastaliq & mixed bilingual A4 PDF using PyMuPDF Story (HarfBuzz + FriBidi)."""
+def _render_paper(paper: dict, branding: dict) -> bytes:
+    english = not is_rtl_or_urdu_paper(paper)
     is_full_urdu = 'urdu' in str(paper.get('medium') or '').lower() and 'bilingual' not in str(paper.get('medium') or '').lower()
     direction = 'rtl' if (is_full_urdu or contains_urdu(paper.get('subject', ''))) else 'ltr'
     rules = paper.get('section_rules') or {}
@@ -410,6 +211,17 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     .q-item.ltr {{ text-align: left; line-height: 1.5; }}
     """
 
+    if english:
+        css += """
+        @font-face {font-family: NotoMath; src: url("NotoSansMath-Regular.ttf");}
+        .math {font-family: NotoMath;}
+        body {font-family: NotoSans; line-height: 1.45;}
+        .q-item, .q-item.ltr { margin: 2pt 0 4pt; line-height: 1.45; }
+        .opt-table td {padding: 1pt 6pt;}
+        .opt-table .ltr {font-size: 8.5pt;}
+        .sec-head {line-height: 1.4; margin: 8pt 0 4pt;}
+        .school {text-transform: uppercase;}
+        """
     # Keep short Urdu quizzes compact without reducing Nastaliq line spacing.
     if is_full_urdu and sum(len(paper.get(k) or []) for k in ("mcqs", "shorts", "longs")) <= 5:
         css += """
@@ -443,25 +255,36 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         'Attempt all questions. Choose one correct option per MCQ. Marks are indicated for each section.'
     )
 
+    if not paper.get("instructions") and any(not rule.get("compulsory", True) for rule in rules.values()):
+        instructions = ("ہر حصے کی ہدایات کے مطابق سوالات حل کریں۔" if is_full_urdu
+                        else "Follow the choice instructions for each section.")
+
     def numbered(label, text):
+        if english:
+            content = format_question_html(str(text))
+            content = _MATH_GLYPHS.sub(r'<span class="math">\g<0></span>', content)
+            return f'<div class="q-item ltr">{label} {content}</div>'
         if contains_urdu(text):
             return f'<div class="q-item" dir="rtl"><span class="ltr">{label}</span> {format_question_html(text)}</div>'
         return f'<div class="q-item ltr" dir="ltr">{label} {format_question_html(text)}</div>'
 
     sections_html = []
     if paper.get('mcqs'):
-        mcq_tot, _ = _section_stats(paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'))
+        mcq_tot, uniform = _section_stats(paper['mcqs'], paper['mcqs'], paper['mcqMarks'], paper.get('mcqTotalMarks'))
         m_rule = rules.get('mcq')
         m_attempt = ''
         if m_rule and not m_rule.get('compulsory', True):
             m_attempt = f' · <span class="ltr">Attempt any {int(m_rule["attempt_count"])} of {len(paper["mcqs"])}</span>'
         sec_title = f'حصہ معروضی · <span class="ltr">SECTION A — {mcq_tot} marks</span>{m_attempt}'
+        if english:
+            sec_title = f"SECTION A - OBJECTIVE — {mcq_tot} marks{m_attempt}"
         blocks = [f'<div class="sec-head">{sec_title}</div>']
         for idx, q in enumerate(paper['mcqs'], 1):
             opts = q['options']
+            suffix = '' if uniform else f" [{int(q.get('marks', paper['mcqMarks']))} marks]"
             blocks.append(
                 '<div class="q-block">'
-                + numbered(f'{idx}.', q["text"]) +
+                + numbered(f'{idx}.', q["text"] + suffix) +
                 '<table class="opt-table">'
                 f'<tr><td>{numbered("(A)", opts[0])}</td>'
                 f'<td>{numbered("(B)", opts[1])}</td></tr>'
@@ -473,25 +296,34 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
         sections_html.append('<div class="q-block">' + ''.join(blocks[:2]) + '</div>' + ''.join(blocks[2:]))
 
     for kind_key, ur_label, en_label, items, structured, marks, explicit_total in [
-        ('short', 'حصہ انشائیہ (مختصر سوالات)', 'SECTION B', paper.get('shorts') or [], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks')),
+        ('short', 'حصہ انشائیہ (مختصر سوالات)', 'SECTION B - SHORT QUESTIONS', paper.get('shorts') or [], paper.get('short_items') or [], paper['shortMarks'], paper.get('shortTotalMarks')),
         ('long', 'حصہ انشائیہ (تفصیلی سوالات)', 'SECTION C - LONG QUESTIONS', paper.get('longs') or [], paper.get('long_items') or [], paper['longMarks'], paper.get('longTotalMarks')),
     ]:
         if not items:
             continue
         sec_rule = rules.get(kind_key)
-        tot, _ = _section_stats(items, structured, marks, explicit_total)
+        tot, uniform = _section_stats(items, structured, marks, explicit_total)
         attempt_note = ''
         if sec_rule and not sec_rule.get('compulsory', True):
             attempt_note = f' · <span class="ltr">Attempt any {int(sec_rule["attempt_count"])} of {len(items)}</span>'
-        blocks = [f'<div class="sec-head">{ur_label} · <span class="ltr">{en_label} — {tot} marks</span>{attempt_note}</div>']
+        prefix = '' if english else ur_label + ' · '
+        blocks = [f'<div class="sec-head">{prefix}<span class="ltr">{en_label} — {tot} marks</span>{attempt_note}</div>']
         for idx, q_text in enumerate(items, 1):
-            blocks.append(numbered(f'{idx}.', q_text))
+            item = structured[idx - 1] if idx <= len(structured) else {}
+            suffix = '' if uniform else f" [{int(item.get('marks', marks))} marks]"
+            blocks.append(numbered(f'{idx}.', q_text + suffix))
         sections_html.append('<div class="q-block">' + ''.join(blocks[:2]) + '</div>' + ''.join(blocks[2:]))
 
     inst_cls = 'subline' if contains_urdu(instructions) else 'inst-ltr'
+    display = branding['display_name']
+    if english:
+        display = display.upper()
+    note = format_bidi_html(branding.get('header_note', ''))
+    year = html_escape(str(paper.get('exam_year') or ''))
     body_html = (
         '<div class="hdr">'
-        f'<div class="school" dir="{"rtl" if contains_urdu(branding["display_name"]) else "ltr"}">{format_bidi_html(branding["display_name"])}</div>'
+        f'<div class="subline">{note} {year}</div>'
+        f'<div class="school" dir="{"rtl" if contains_urdu(branding["display_name"]) else "ltr"}">{format_bidi_html(display)}</div>'
         f'{contact_html}'
         f'<div class="subject">{format_bidi_html(paper["subject"])}{ver_tag}</div>'
         f'<div class="subline-ltr">{format_bidi_html(paper["title"])} · <span class="ltr">{html_escape(paper["clsLabel"])} · {html_escape(paper["board"])} · {html_escape(paper["medium"])}</span></div>'
@@ -511,9 +343,13 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
     raw_buf = BytesIO()
     writer = pymupdf.DocumentWriter(raw_buf)
     mediabox = pymupdf.paper_rect('a4')
-    content_rect = pymupdf.Rect(42, 42, mediabox.width - 42, mediabox.height - 54)
+    content_rect = pymupdf.Rect(42, 50, mediabox.width - 42, mediabox.height - 54)
+    page_count = 0
     more = 1
     while more:
+        page_count += 1
+        if page_count > 200:
+            raise ValueError("Paper exceeds page limit.")
         dev = writer.begin_page(mediabox)
         more, _ = story.place(content_rect)
         story.draw(dev)
@@ -565,20 +401,19 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
                     (mediabox.width - wm_w) / 2, (mediabox.height - wm_h) / 2,
                     (mediabox.width + wm_w) / 2, (mediabox.height + wm_h) / 2,
                 )
-                # Blend image transparency softly via Pillow so it remains faint on print.
-                from PIL import Image as PILImage
-                with PILImage.open(BytesIO(wm_bytes), formats=("PNG", "JPEG", "WEBP")) as im:
-                    rgba = im.convert('RGBA')
-                    alpha = rgba.getchannel('A').point(lambda px: int(px * branding['watermark_opacity']))
-                    rgba.putalpha(alpha)
-                    faint_buf = BytesIO()
-                    rgba.save(faint_buf, format='PNG')
-                    page.insert_image(rect, stream=faint_buf.getvalue(), keep_proportion=True, overlay=False)
+                page.insert_image(rect, stream=wm_bytes, keep_proportion=True, overlay=False)
+                # A background image has its own content stream. Limit alpha to that stream.
+                stream = page.get_contents()[0]
+                opacity = branding['watermark_opacity']
+                resources = int(pdf_doc.xref_get_key(page.xref, "Resources")[1].split()[0])
+                pdf_doc.xref_set_key(resources, "ExtGState/LogoOpacity", f"<< /ca {opacity:.4f} >>")
+                pdf_doc.update_stream(stream, b"q /LogoOpacity gs\n" +
+                                      pdf_doc.xref_stream(stream) + b"\nQ")
 
         # Header logo on page 1.
-        if idx == 1 and branding['logo_bytes']:
+        if idx == 1 and (branding['logo_bytes'] or not branding['is_custom']):
             logo_rect = pymupdf.Rect(42, 16, 132, 46)
-            page.insert_image(logo_rect, stream=branding['logo_bytes'], keep_proportion=True)
+            page.insert_image(logo_rect, stream=wm_bytes, keep_proportion=True)
 
         # Footer rule + text + page number.
         page.draw_line(
@@ -605,6 +440,7 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
             f'Page {idx}', fontsize=7.5, color=(0.06, 0.18, 0.17),
         )
 
+    pdf_doc.subset_fonts()
     out_bytes = pdf_doc.tobytes(garbage=3, deflate=True)
     pdf_doc.close()
     return out_bytes
@@ -613,6 +449,4 @@ def _render_urdu_bilingual_pdf(paper: dict, branding: dict) -> bytes:
 def paper_pdf(paper: dict) -> bytes:
     """Export an A4 student paper PDF (never contains answer keys)."""
     branding = _resolve_branding(paper)
-    if is_rtl_or_urdu_paper(paper):
-        return _render_urdu_bilingual_pdf(paper, branding)
-    return _render_english_reportlab_pdf(paper, branding)
+    return _render_paper(paper, branding)

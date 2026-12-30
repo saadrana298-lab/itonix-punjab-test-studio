@@ -1,20 +1,19 @@
 """Private receipt validation and storage (local folder or private Vercel Blob)."""
 
 import hashlib
-from io import BytesIO
 from pathlib import Path
 import re
 import uuid
 
 from flask import current_app
-from PIL import Image, UnidentifiedImageError
+from .raster import decode_raster
 
 MAX_RECEIPT_BYTES = 3_500_000  # 3.5 MB (fits cleanly under Vercel 4 MB limit)
 _KEY_RE = re.compile(r"^receipts/[a-f0-9]{32}\.(png|jpg|webp|pdf)$")
 
 
 def validate_receipt_bytes(data: bytes, filename: str = "") -> dict:
-    """Validate receipt size and actual file contents via magic bytes + Pillow/PDF header."""
+    """Validate receipt size and actual file contents via magic bytes + raster/PDF header."""
     if not data:
         raise ValueError("Please attach a payment receipt (PNG, JPEG, WebP, or PDF).")
     if len(data) > MAX_RECEIPT_BYTES:
@@ -34,13 +33,8 @@ def validate_receipt_bytes(data: bytes, filename: str = "") -> dict:
 
     if ext in ("png", "jpg", "webp"):
         try:
-            expected = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[ext]
-            with Image.open(BytesIO(data), formats=(expected,)) as img:
-                img.verify()
-                fmt = (img.format or "").upper()
-                if fmt != expected:
-                    raise ValueError("Image format does not match file signature.")
-        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
+            decode_raster(data)
+        except ValueError as exc:
             raise ValueError("The uploaded receipt image appears corrupted or invalid.") from exc
 
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(str(filename or f"receipt.{ext}")).name).strip("-.")
