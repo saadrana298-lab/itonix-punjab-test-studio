@@ -2,11 +2,15 @@
 
 | ID | Owner | Attempts | Result | Decision |
 |---|---|---:|---|---|
-| INT-1 | Lead | 1 | PR 11 adds acceptance cases atop PR 10 | Fast-forward locally |
-| QA-1 | Gemini | 2 | First quota check inconclusive, second worker started | Await validation |
-| UI-1 | UI and lead | 1 | Synthetic layouts | Review |
-| API-1 | Android review | 1 | Separate API branch, no native client | Test compatibility |
+| INT-1 | Lead | 1 | PR 11 adds acceptance cases atop PR 10 | Integrated in PR 10 branch |
+| QA-1 | Gemini | 2 | Quota retry succeeded. Ten synthetic checks plus one host collision regression passed | Integrated for triage |
+| UI-1 | UI and lead | 1 | 32 browser combinations | Local pass |
+| API-1 | Android review | 1 | Separate API branch, no native client | Host tests passed |
 | REF-1 | Research | 1 | Official notifications | Preserve provenance |
-| LEGACY | Academic review | 0 | Original dataset unavailable | No regeneration |
+| SCREEN-1 | Lead | 1 | 350 screened, 21 priority holds | Await originals |
+| BROWSER-1 | Lead | 2 | Initial local route timed out. Corrected local routing and passed 16 combinations | No release approval |
+| LEGACY | Academic review | 1 | 2,955 files verified, 52 batches reconciled | No regeneration |
 
 Keep item-level attempts, errors and decisions in the private ledger. Never publish bank content.
+
+Gemini worker model `gemini-4-carbon-medium` reported approximately 283,554 tokens summed across calls. Included quota only. Codex usage tracked separately, no measured total available.

@@ -2,13 +2,18 @@
 
 Integration branch `feature/phase2-integration`. See [evidence](VERIFICATION_STATUS.md), [owners](AGENT_ASSIGNMENTS.md) and [release checks](RELEASE_CHECKLIST.md).
 
-| Task | Owner | Total | Completed | Verified | Remaining | Blocker | Status |
+| Task | Assigned agent | Total items | Completed | Verified | Remaining | Blockers | Status |
 |---|---|---:|---:|---:|---:|---|---|
 | PR head review | Lead | 2 | 2 | 2 | 0 | None | PR 10 and 11 compared |
 | Published chapter and medium pairs at 15/15/8 | Academic QA | 195 | 137 | 137 counts | 58 | Content review | Partial |
-| Legacy combined records | Academic QA | 898 reported | Unknown | 0 | Unknown | Private originals | Held |
+| Live practice screening | Lead | 350 | 350 | 350 structural | 0 | None | 21 flagged for priority review |
+| Practice source review | Academic QA | 350 | 0 | 0 | 350 | Independent page review | Hold |
+| Recovered combined records | Lead | 898 | 898 | 898 IDs | 0 | None | 742 base + 156 additions |
+| Bulk draft reconciliation | Lead | 52 | 52 | 52 | 0 | None | No regeneration |
+| Dual page references | Academic QA | 898 | 304 | 304 ranges | 594 | Needs source mapping | Held |
+| Integrated automated tests | Lead | 841 | 841 | 841 | 0 | None | PostgreSQL included |
 | Board profiles | Research | 8 | 8 practice | 8 written totals | 8 item audits | Dated scheme checks | Practice only |
 | Android API | Backend | 1 | 1 | 1 | 0 | No physical device | API tested |
-| Browser checks | UI | 2 viewports | 2 | 2 | 0 | Device testing pending | Chrome emulation passed |
+| Browser checks | UI | 32 cases | 32 | 32 | 0 | Device testing pending | Chrome emulation passed |
 
-Counts refer to published chapters only. Count checks do not certify source evidence. Historical categories may overlap.
+Counts refer to published chapters only. Count checks do not certify source evidence. Practice items overlap the combined set.
